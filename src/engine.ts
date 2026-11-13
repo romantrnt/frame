@@ -1,4 +1,9 @@
-type ScoreFunction = (overlap: number, favorite: number, ratingTenths: number, seed: number) => number;
+type ScoreFunction = (
+  overlap: number,
+  favorite: number,
+  ratingTenths: number,
+  seed: number,
+) => number;
 
 let wasmScore: ScoreFunction | null = null;
 let initialization: Promise<boolean> | null = null;
@@ -37,11 +42,19 @@ function finiteInteger(value: number, minimum: number, maximum: number): number 
 }
 
 /** Rating uses the familiar 0–10 scale; overlap is the number of shared genres. */
-export function recommendationScore(overlap: number, favorite: boolean, rating: number, seed = 0): number {
+export function recommendationScore(
+  overlap: number,
+  favorite: boolean,
+  rating: number,
+  seed = 0,
+): number {
   const genres = finiteInteger(overlap, 0, 3);
   const ratingTenths = finiteInteger(Math.round(rating * 10), 0, 100);
   const stableSeed = Number.isFinite(seed) ? Math.trunc(seed) | 0 : 0;
   if (wasmScore) return wasmScore(genres, favorite ? 1 : 0, ratingTenths, stableSeed);
   const discovery = ((stableSeed % 7) + 7) % 7;
-  return Math.min(99, 30 + genres * 12 + (favorite ? 10 : 0) + Math.floor(ratingTenths / 5) + discovery);
+  return Math.min(
+    99,
+    30 + genres * 12 + (favorite ? 10 : 0) + Math.floor(ratingTenths / 5) + discovery,
+  );
 }

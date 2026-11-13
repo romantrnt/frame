@@ -1,0 +1,247 @@
+.cinema-intro {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  height: 100dvh;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  overflow: hidden;
+  background: transparent;
+  color: #f3f3f5;
+  isolation: isolate;
+  overscroll-behavior: contain;
+}
+
+.cinema-intro:not([open]) {
+  display: none;
+}
+
+.cinema-intro[open] {
+  display: block;
+}
+
+.cinema-intro::backdrop {
+  background: transparent;
+}
+
+.cinema-intro__veil,
+.cinema-intro__art,
+.cinema-intro__canvas,
+.cinema-intro__end {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.cinema-intro__veil {
+  background: #0d0e11;
+  animation: cinema-intro-reveal var(--intro-duration) linear both;
+}
+
+.cinema-intro__art {
+  overflow: hidden;
+  animation: cinema-intro-shots var(--intro-duration) linear both;
+}
+
+.cinema-intro__fallback {
+  position: absolute;
+  inset: 12% 7%;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  grid-template-rows: 1fr 1fr;
+  gap: 18px;
+  opacity: 1;
+  animation: cinema-intro-fallback var(--intro-duration) cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.cinema-intro__still {
+  position: relative;
+  min-height: 0;
+  min-width: 0;
+  overflow: hidden;
+  background: #17191d;
+  border: 1px solid var(--intro-edge, #afb2bb);
+}
+
+.cinema-intro__still img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.cinema-intro__canvas {
+  opacity: 0;
+}
+
+.cinema-intro__canvas canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.cinema-intro[data-rendered='true'] .cinema-intro__canvas {
+  opacity: 1;
+}
+
+.cinema-intro[data-rendered='true'] .cinema-intro__fallback {
+  visibility: hidden;
+  opacity: 0;
+}
+
+.cinema-intro__end {
+  display: grid;
+  place-items: center;
+}
+
+.cinema-intro__wordmark {
+  position: relative;
+  font-family: Manrope, sans-serif;
+  font-size: clamp(48px, 8vw, 96px);
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: 0.12em;
+  padding-left: 0.12em;
+  animation: cinema-intro-wordmark var(--intro-duration) linear both;
+  will-change: transform, opacity;
+}
+
+.cinema-intro__frame {
+  position: absolute;
+  width: min(76vw, 580px);
+  aspect-ratio: 2 / 1;
+  border: 1px solid #f3f3f55c;
+  animation: cinema-intro-frame var(--intro-duration) cubic-bezier(0.22, 1, 0.36, 1) both;
+  will-change: transform, opacity;
+}
+
+.cinema-intro__skip {
+  position: absolute;
+  z-index: 3;
+  top: max(28px, env(safe-area-inset-top));
+  right: max(32px, env(safe-area-inset-right));
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 10px 15px;
+  border: 1px solid #ffffff29;
+  border-radius: 10px;
+  background: #15171bea;
+  color: #f3f3f5;
+  font-family: Manrope, sans-serif;
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 1.4;
+  cursor: pointer;
+  transition: background 150ms ease-out;
+}
+
+.cinema-intro__skip:hover {
+  background: #2b2e34;
+}
+
+.cinema-intro__skip:focus-visible {
+  outline: 2px solid #f3f3f5;
+  outline-offset: 4px;
+}
+
+@keyframes cinema-intro-shots {
+  0%,
+  63% {
+    opacity: 1;
+  }
+  72%,
+  100% {
+    opacity: 0;
+  }
+}
+
+@keyframes cinema-intro-reveal {
+  0%,
+  90% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+@keyframes cinema-intro-fallback {
+  0% {
+    transform: scale(0.96);
+  }
+  75%,
+  100% {
+    transform: scale(1.18);
+  }
+}
+
+@keyframes cinema-intro-wordmark {
+  0%,
+  65% {
+    opacity: 0;
+    transform: translateY(9px) scale(0.98);
+  }
+  72%,
+  90% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(0) scale(1.04);
+  }
+}
+
+@keyframes cinema-intro-frame {
+  0%,
+  65% {
+    opacity: 0;
+    transform: scale(0.97);
+  }
+  72%,
+  90% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(7);
+  }
+}
+
+@media (max-width: 640px) {
+  .cinema-intro__skip {
+    top: max(20px, env(safe-area-inset-top));
+    right: max(20px, env(safe-area-inset-right));
+  }
+
+  .cinema-intro__fallback {
+    inset: 17% -12% 14%;
+    gap: 10px;
+  }
+
+  .cinema-intro__wordmark {
+    font-size: clamp(42px, 11vw, 68px);
+  }
+
+  .cinema-intro__frame {
+    width: 83vw;
+    aspect-ratio: 1.8 / 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cinema-intro *,
+  .cinema-intro *::before,
+  .cinema-intro *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}

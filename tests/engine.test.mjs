@@ -26,7 +26,10 @@ const javascript = ts.transpileModule(source, {
   compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.ESNext },
 }).outputText;
 let moduleNumber = 0;
-const loadEngine = () => import(`data:text/javascript;base64,${Buffer.from(javascript).toString('base64')}#${moduleNumber++}`);
+const loadEngine = () =>
+  import(
+    `data:text/javascript;base64,${Buffer.from(javascript).toString('base64')}#${moduleNumber++}`
+  );
 
 test('JavaScript fallback matches actual WASM across inputs and engine switches truthfully', async () => {
   const engine = await loadEngine();
@@ -37,7 +40,10 @@ test('JavaScript fallback matches actual WASM across inputs and engine switches 
       for (const rating of [-1, 0, 5.8, 8.8, 9.9, 15]) {
         for (const seed of [-31, -1, 0, 1, 16, 2_147_483_647]) {
           scenarios.push([overlap, favorite, rating, seed]);
-          assert.equal(engine.recommendationScore(overlap, favorite, rating, seed), score(overlap, +favorite, Math.round(rating * 10), seed));
+          assert.equal(
+            engine.recommendationScore(overlap, favorite, rating, seed),
+            score(overlap, +favorite, Math.round(rating * 10), seed),
+          );
         }
       }
     }
@@ -55,7 +61,10 @@ test('JavaScript fallback matches actual WASM across inputs and engine switches 
     assert.equal(requests, 1);
     assert.equal(engine.engineStatus(), 'wasm');
     for (const args of scenarios) {
-      assert.equal(engine.recommendationScore(...args), score(args[0], +args[1], Math.round(args[2] * 10), args[3]));
+      assert.equal(
+        engine.recommendationScore(...args),
+        score(args[0], +args[1], Math.round(args[2] * 10), args[3]),
+      );
     }
   } finally {
     globalThis.fetch = originalFetch;

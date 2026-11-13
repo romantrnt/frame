@@ -1,110 +1,1360 @@
-import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
-import { Link } from 'react-router-dom';
-import { ArrowDownToLine, ArrowUpRight, Bookmark, Check, ChevronRight, Eye, EyeOff, Film, History, LayoutDashboard, MessageSquare, MonitorPlay, Pencil, Play, Search, Settings2, Shield, SlidersHorizontal, Volume2, X } from 'lucide-react';
+import { useEffect, useId, useMemo, useRef, useState, type FormEvent, type ReactNode } from 'react';
+import { Link, NavLink, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
+import {
+  ArrowDownToLine,
+  ArrowUpRight,
+  Bookmark,
+  Bug,
+  Check,
+  ChevronLeft,
+  ChevronRight,
+  CircleAlert,
+  Film,
+  FlaskConical,
+  History,
+  LoaderCircle,
+  Moon,
+  Orbit,
+  Pencil,
+  Search,
+  Settings2,
+  Shield,
+  Star,
+  UserRound,
+  X,
+  type LucideIcon,
+} from 'lucide-react';
 import type { Show } from '../data';
+import { loadProfile, saveProfile, type Profile } from '../stores/profile';
+import {
+  loadPreferences,
+  savePreferences,
+  resetPreferences,
+  type Preferences,
+} from '../stores/preferences';
+import { getAdminCatalog, updateCatalogEntry } from '../services/api';
 import './account.css';
 
+export { loadProfile } from '../stores/profile';
 type PageProps = { notify: (message: string) => void };
-type Profile = { name: string; avatar: string; bio: string };
-type Preferences = { autoplay: boolean; skipIntro: boolean; subtitles: boolean; reduceMotion: boolean; spoilerSafe: boolean; volume: number; quality: string; language: string };
-type CatalogOverride = { title: string; rating: number; visible: boolean };
-type Comment = { id: number; name: string; title: string; body: string; date: string; hidden: boolean };
-const avatars = [ { id: 'orbit', name: 'Орбита', symbol: '✳', color: '#c6a8ff', background: '#382b4e' }, { id: 'portal', name: 'Портал', symbol: '◎', color: '#bcf470', background: '#263421' }, { id: 'ladybug', name: 'Леди Баг', symbol: '✿', color: '#ff8096', background: '#48232d' }, { id: 'star', name: 'Звезда', symbol: '✦', color: '#ffd98a', background: '#463826' }, { id: 'chemistry', name: 'Химия', symbol: 'Br', color: '#8bd5c3', background: '#213c36' }, { id: 'moon', name: 'Луна', symbol: '☾', color: '#a8c2ff', background: '#273550' } ];
-const defaultProfile: Profile = { name: 'Киноман', avatar: 'orbit', bio: '' };
-const defaultPreferences: Preferences = { autoplay: true, skipIntro: false, subtitles: false, reduceMotion: false, spoilerSafe: true, volume: 75, quality: 'auto', language: 'ru' };
-const seedComments: Comment[] = [
-  { id: 1, name: 'Даша', title: 'Рик и Морти', body: 'Каждый раз замечаю что-то новое на заднем плане. Обожаю эти детали.', date: '', hidden: false },
-  { id: 2, name: 'Марк', title: 'Во все тяжкие', body: 'Пересмотрел финал. Эта история всё ещё не отпускает.', date: '', hidden: false },
-  { id: 3, name: 'Соня', title: 'Леди Баг и Супер-Кот', body: 'Париж на закате в этом сериале — отдельная любовь.', date: '', hidden: false },
+type AvatarOption = {
+  id: Profile['avatar'];
+  name: string;
+  icon: LucideIcon;
+  color: string;
+  background: string;
+  symbol: string;
+};
+export const avatarOptions: AvatarOption[] = [
+  {
+    id: 'orbit',
+    name: 'Профиль',
+    icon: UserRound,
+    color: '#d9dce5',
+    background: '#30333a',
+    symbol: '',
+  },
+  {
+    id: 'portal',
+    name: 'Портал',
+    icon: Orbit,
+    color: '#c5df9c',
+    background: '#293326',
+    symbol: '',
+  },
+  {
+    id: 'ladybug',
+    name: 'Леди Баг',
+    icon: Bug,
+    color: '#f0a4ad',
+    background: '#39272d',
+    symbol: '',
+  },
+  { id: 'star', name: 'Звезда', icon: Star, color: '#e6cb90', background: '#383126', symbol: '' },
+  {
+    id: 'chemistry',
+    name: 'Химия',
+    icon: FlaskConical,
+    color: '#a1d1bf',
+    background: '#25332f',
+    symbol: '',
+  },
+  { id: 'moon', name: 'Луна', icon: Moon, color: '#aebde8', background: '#2a3040', symbol: '' },
 ];
-function readSaved<T,>(key: string, fallback: T): T { try { const value = localStorage.getItem(key); return value ? JSON.parse(value) as T : fallback; } catch { return fallback; } }
-function writeSaved(key: string, value: unknown) { try { localStorage.setItem(key, JSON.stringify(value)); } catch { /* Browser storage may be unavailable. */ } }
-function usePreferences() {
-  const [preferences, setPreferences] = useState<Preferences>(() => ({ ...defaultPreferences, ...readSaved<Partial<Preferences>>('frame:settings', {}) }));
-  function update<K extends keyof Preferences>(key: K, value: Preferences[K]) {
-    setPreferences(previous => { const next = { ...previous, [key]: value }; writeSaved('frame:settings', next); window.dispatchEvent(new CustomEvent('frame:settings-updated', { detail: next })); return next; });
-  }
-  function reset() { setPreferences(defaultPreferences); writeSaved('frame:settings', defaultPreferences); window.dispatchEvent(new CustomEvent('frame:settings-updated', { detail: defaultPreferences })); }
-  return { preferences, update, reset };
+
+export function ProfileAvatar({
+  id,
+  size = 'normal',
+}: {
+  id: string;
+  size?: 'small' | 'normal' | 'large';
+}) {
+  const option = avatarOptions.find((avatar) => avatar.id === id) ?? avatarOptions[0];
+  return (
+    <span
+      className={`account-avatar account-avatar--${size}`}
+      style={{ color: option.color, backgroundColor: option.background }}
+      aria-hidden="true"
+    >
+      <option.icon />
+    </span>
+  );
 }
-function Modal({ title, children, onClose }: { title: string; children: ReactNode; onClose: () => void }) {
-  const dialog = useRef<HTMLDialogElement>(null);
-  useEffect(() => { dialog.current?.showModal(); const previous = document.body.style.overflow; document.body.style.overflow = 'hidden'; return () => { document.body.style.overflow = previous; }; }, []);
-  return <dialog ref={dialog} className="account-dialog" onCancel={onClose} onClick={event => { if (event.target === event.currentTarget) onClose(); }}>
-    <div className="account-dialog-inner"><div className="account-dialog-heading"><h2>{title}</h2><button className="icon-btn" aria-label="Закрыть" onClick={onClose}><X size={20} /></button></div>{children}</div>
-  </dialog>;
+
+function AccountNavigation() {
+  return (
+    <aside className="account-sidebar">
+      <nav aria-label="Личный кабинет">
+        <NavLink to="/profile">
+          <UserRound aria-hidden="true" />
+          Профиль
+        </NavLink>
+        <NavLink to="/settings">
+          <Settings2 aria-hidden="true" />
+          Настройки
+        </NavLink>
+        <NavLink to="/library">
+          <Bookmark aria-hidden="true" />
+          Коллекция
+        </NavLink>
+        <NavLink to="/history">
+          <History aria-hidden="true" />
+          История
+        </NavLink>
+        <NavLink
+          to="/admin"
+          className={({ isActive }) => `account-nav-admin${isActive ? ' active' : ''}`}
+        >
+          <Shield aria-hidden="true" />
+          Управление
+        </NavLink>
+      </nav>
+    </aside>
+  );
 }
-function Avatar({ id, size = 'normal' }: { id: string; size?: 'normal' | 'large' }) {
-  const avatar = avatars.find(item => item.id === id) || avatars[0];
-  return <span className={`account-avatar ${size === 'large' ? 'account-avatar-large' : ''}`} style={{ color: avatar.color, background: avatar.background }} aria-hidden="true">{avatar.symbol}</span>;
+
+function AccountLayout({
+  title,
+  description,
+  children,
+  actions,
+  wide = false,
+}: {
+  title: string;
+  description?: string;
+  children: ReactNode;
+  actions?: ReactNode;
+  wide?: boolean;
+}) {
+  return (
+    <div className={`page-container account-page${wide ? ' account-page--wide' : ''}`}>
+      <header className="account-heading">
+        <div>
+          <h1>{title}</h1>
+          {description && <p>{description}</p>}
+        </div>
+        {actions}
+      </header>
+      <div className="account-layout">
+        <AccountNavigation />
+        <div className="account-main">{children}</div>
+      </div>
+    </div>
+  );
+}
+
+function Dialog({
+  title,
+  children,
+  onClose,
+  busy = false,
+  description,
+  className = '',
+}: {
+  title: string;
+  children: ReactNode;
+  onClose: () => void;
+  busy?: boolean;
+  description?: string;
+  className?: string;
+}) {
+  const ref = useRef<HTMLDialogElement>(null);
+  const heading = useRef<HTMLHeadingElement>(null);
+  const titleId = useId();
+  const descriptionId = useId();
+  useEffect(() => {
+    const dialog = ref.current;
+    const previous = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    const overflow = document.body.style.overflow;
+    dialog?.showModal();
+    document.body.style.overflow = 'hidden';
+    heading.current?.focus();
+    return () => {
+      dialog?.close();
+      document.body.style.overflow = overflow;
+      previous?.focus();
+    };
+  }, []);
+  return (
+    <dialog
+      ref={ref}
+      className={`account-dialog ${className}`}
+      aria-labelledby={titleId}
+      aria-describedby={description ? descriptionId : undefined}
+      onCancel={(event) => {
+        event.preventDefault();
+        if (!busy) onClose();
+      }}
+      onClick={(event) => {
+        if (busy || event.target !== event.currentTarget) return;
+        const bounds = event.currentTarget.getBoundingClientRect();
+        if (
+          event.clientX < bounds.left ||
+          event.clientX > bounds.right ||
+          event.clientY < bounds.top ||
+          event.clientY > bounds.bottom
+        )
+          onClose();
+      }}
+    >
+      <div className="account-dialog-heading">
+        <h2 id={titleId} ref={heading} tabIndex={-1}>
+          {title}
+        </h2>
+        <button
+          type="button"
+          className="icon-btn"
+          aria-label="Закрыть"
+          disabled={busy}
+          onClick={onClose}
+        >
+          <X aria-hidden="true" />
+        </button>
+      </div>
+      {description && (
+        <p id={descriptionId} className="account-dialog-description">
+          {description}
+        </p>
+      )}
+      {children}
+    </dialog>
+  );
+}
+
+function ConfirmDialog({
+  title,
+  description,
+  confirmLabel,
+  onConfirm,
+  onCancel,
+  busy = false,
+  error,
+}: {
+  title: string;
+  description: string;
+  confirmLabel: string;
+  onConfirm: () => void;
+  onCancel: () => void;
+  busy?: boolean;
+  error?: string;
+}) {
+  return (
+    <Dialog title={title} description={description} onClose={onCancel} busy={busy}>
+      {error && <ErrorNotice>{error}</ErrorNotice>}
+      <div className="account-dialog-actions">
+        <button type="button" className="btn btn-secondary" onClick={onCancel} disabled={busy}>
+          Отмена
+        </button>
+        <button type="button" className="btn btn-primary" onClick={onConfirm} disabled={busy}>
+          {busy && <LoaderCircle className="account-spinner" aria-hidden="true" />}
+          {busy ? 'Сохранение…' : confirmLabel}
+        </button>
+      </div>
+    </Dialog>
+  );
+}
+
+function ErrorNotice({ children, action }: { children: ReactNode; action?: ReactNode }) {
+  return (
+    <div className="account-error" role="alert">
+      <CircleAlert aria-hidden="true" />
+      <div>{children}</div>
+      {action}
+    </div>
+  );
+}
+
+function persistenceError(error: unknown, subject = 'Изменения'): string {
+  const status =
+    typeof error === 'object' && error !== null && 'status' in error ? Number(error.status) : 0;
+  if (status === 401 || status === 403)
+    return 'Нет доступа к изменению каталога. Обратись к администратору.';
+  if (status === 409) return 'Запись уже изменилась. Обнови каталог и повтори изменение.';
+  if (error instanceof Error && /quota|storage|хран|мест|доступ.*данн/i.test(error.message))
+    return `${subject} не сохранены. Проверь доступное место и разрешение на хранение данных.`;
+  return `${subject} не сохранены. Повтори попытку.`;
+}
+
+function useUnsavedChanges(dirty: boolean) {
+  const navigate = useNavigate();
+  const location = useLocation();
+  const [pendingPath, setPendingPath] = useState<string | null>(null);
+  useEffect(() => {
+    if (!dirty) return;
+    const beforeUnload = (event: BeforeUnloadEvent) => {
+      event.preventDefault();
+      event.returnValue = '';
+    };
+    const onClick = (event: MouseEvent) => {
+      if (
+        event.defaultPrevented ||
+        event.button !== 0 ||
+        event.metaKey ||
+        event.ctrlKey ||
+        event.shiftKey ||
+        event.altKey ||
+        !(event.target instanceof Element)
+      )
+        return;
+      const anchor = event.target.closest<HTMLAnchorElement>('a[href]');
+      if (!anchor || anchor.target === '_blank' || anchor.hasAttribute('download')) return;
+      const destination = new URL(anchor.href, window.location.href);
+      if (destination.origin !== window.location.origin) return;
+      const route = destination.hash.startsWith('#/')
+        ? destination.hash.slice(1)
+        : destination.pathname + destination.search + destination.hash;
+      if (route.split('?')[0] === location.pathname) return;
+      event.preventDefault();
+      event.stopPropagation();
+      setPendingPath(route);
+    };
+    window.addEventListener('beforeunload', beforeUnload);
+    document.addEventListener('click', onClick, true);
+    return () => {
+      window.removeEventListener('beforeunload', beforeUnload);
+      document.removeEventListener('click', onClick, true);
+    };
+  }, [dirty, location.pathname]);
+  return pendingPath ? (
+    <ConfirmDialog
+      title="Выйти без сохранения?"
+      description="Изменения в этой форме не будут сохранены."
+      confirmLabel="Выйти без сохранения"
+      onCancel={() => setPendingPath(null)}
+      onConfirm={() => {
+        const path = pendingPath;
+        setPendingPath(null);
+        navigate(path);
+      }}
+    />
+  ) : null;
+}
+
+function SaveBar({
+  dirty,
+  busy,
+  onReset,
+  status,
+}: {
+  dirty: boolean;
+  busy: boolean;
+  onReset: () => void;
+  status?: string;
+}) {
+  return (
+    <div className="account-savebar">
+      <span aria-live="polite">
+        {busy
+          ? 'Сохранение изменений…'
+          : dirty
+            ? 'Есть несохранённые изменения'
+            : status || 'Нет несохранённых изменений'}
+      </span>
+      <div>
+        <button
+          type="button"
+          className="btn btn-secondary"
+          disabled={!dirty || busy}
+          onClick={onReset}
+        >
+          Отменить
+        </button>
+        <button type="submit" className="btn btn-primary" disabled={!dirty || busy}>
+          {busy ? (
+            <LoaderCircle className="account-spinner" aria-hidden="true" />
+          ) : (
+            <Check aria-hidden="true" />
+          )}
+          {busy ? 'Сохранение…' : 'Сохранить'}
+        </button>
+      </div>
+    </div>
+  );
 }
 
 export function ProfilePage({ notify }: PageProps) {
-  const [profile, setProfile] = useState<Profile>(() => ({ ...defaultProfile, ...readSaved<Partial<Profile>>('frame:profile', {}) }));
-  const [editing, setEditing] = useState(false);
-  const [draft, setDraft] = useState(profile);
-  const rawHistory = readSaved<unknown>('frame:history', []);
-  const history = Array.isArray(rawHistory) ? rawHistory : [];
-  const rawLibrary = readSaved<unknown>('frame:library', ['rick', 'ladybug']);
-  const libraryCount = Array.isArray(rawLibrary) ? rawLibrary.length : rawLibrary && typeof rawLibrary === 'object' ? Object.keys(rawLibrary).length : 0;
-  const uniqueShows = new Set(history.map(item => item.showId || item.id).filter(Boolean)).size;
-  const completedEpisodes = history.filter(item => Number(item.progress) >= 95).length;
-  function saveProfile(event: FormEvent) {
-    event.preventDefault(); const next = { ...draft, name: draft.name.trim() || defaultProfile.name, bio: draft.bio.trim() };
-    setProfile(next); writeSaved('frame:profile', next); window.dispatchEvent(new CustomEvent('frame:profile-updated', { detail: next })); window.dispatchEvent(new CustomEvent('frame:profile', { detail: next })); setEditing(false); notify('Профиль обновлён');
+  const [saved, setSaved] = useState(loadProfile);
+  const [draft, setDraft] = useState<Profile>(saved);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const [errors, setErrors] = useState<{ name?: string; bio?: string }>({});
+  const nameRef = useRef<HTMLInputElement>(null);
+  const bioRef = useRef<HTMLTextAreaElement>(null);
+  const dirty =
+    draft.name !== saved.name || draft.bio !== saved.bio || draft.avatar !== saved.avatar;
+  const leaveConfirmation = useUnsavedChanges(dirty);
+  async function submit(event: FormEvent) {
+    event.preventDefault();
+    if (busy) return;
+    const validation = {
+      name: !draft.name.trim()
+        ? 'Введи имя профиля'
+        : draft.name.trim().length > 40
+          ? 'Имя должно быть короче 41 символа'
+          : undefined,
+      bio: draft.bio.length > 160 ? 'Описание должно быть короче 161 символа' : undefined,
+    };
+    setErrors(validation);
+    if (validation.name) {
+      nameRef.current?.focus();
+      return;
+    }
+    if (validation.bio) {
+      bioRef.current?.focus();
+      return;
+    }
+    setBusy(true);
+    setError('');
+    try {
+      const next = await saveProfile({ ...draft, name: draft.name.trim(), bio: draft.bio.trim() });
+      setSaved(next);
+      setDraft(next);
+      notify('Профиль сохранён');
+    } catch (failure) {
+      setError(persistenceError(failure, 'Данные профиля'));
+    } finally {
+      setBusy(false);
+    }
   }
-  return <div className="content-page account-page">
-    <div className="account-page-top"><div><h1>Профиль</h1></div><Link className="icon-btn account-outlined-icon" to="/settings" aria-label="Настройки профиля"><Settings2 size={22} /></Link></div>
-    <section className="profile-identity">
-      <div className="profile-avatar-wrap"><Avatar id={profile.avatar} size="large" /><button className="profile-avatar-edit" aria-label="Изменить аватар" onClick={() => { setDraft(profile); setEditing(true); }}><Pencil size={16} /></button></div>
-      <div className="profile-intro"><h2>{profile.name}</h2>{profile.bio && <p>{profile.bio}</p>}<button className="btn btn-tonal" onClick={() => { setDraft(profile); setEditing(true); }}><Pencil size={16} /> Редактировать профиль</button></div>
-    </section>
-    <section className="profile-body">
-      <div><div className="account-section-heading"><h2>Просмотры</h2></div><div className="profile-stats"><div><strong>{uniqueShows}</strong><span>начато просмотров</span></div><div><strong>{libraryCount}</strong><span>в моей коллекции</span></div><div><strong>{completedEpisodes}</strong><span>серий досмотрено</span></div></div>
-      <div className="profile-links"><Link to="/library"><Bookmark size={22} /><div><strong>Моя коллекция</strong><span>Сохранённые фильмы и сериалы</span></div><ChevronRight size={20} /></Link><Link to="/history"><History size={22} /><div><strong>История просмотров</strong><span>Серии и сохранённый прогресс</span></div><ChevronRight size={20} /></Link><Link to="/settings"><SlidersHorizontal size={22} /><div><strong>Настройки просмотра</strong><span>Воспроизведение, субтитры и внешний вид</span></div><ChevronRight size={20} /></Link></div></div>
-      <aside className="profile-note"><h3>Добавить в коллекцию</h3><p>Нажми на закладку у фильма или сериала. Сохранённое появится в разделе «Коллекция».</p><Link className="btn btn-primary" to="/catalog">Открыть каталог <ArrowUpRight size={18} /></Link></aside>
-    </section>
-    {editing && <Modal title="Редактирование профиля" onClose={() => setEditing(false)}><form onSubmit={saveProfile}><label className="account-field">Имя<input autoFocus maxLength={28} value={draft.name} onChange={event => setDraft({ ...draft, name: event.target.value })} placeholder="Как тебя называть?" required /></label><label className="account-field">О себе<input maxLength={100} value={draft.bio} onChange={event => setDraft({ ...draft, bio: event.target.value })} placeholder="Короткое описание" /></label><fieldset className="avatar-fieldset"><legend>Аватар</legend><div className="avatar-options">{avatars.map(avatar => <button type="button" key={avatar.id} className={draft.avatar === avatar.id ? 'selected' : ''} aria-label={avatar.name} aria-pressed={draft.avatar === avatar.id} onClick={() => setDraft({ ...draft, avatar: avatar.id })}><Avatar id={avatar.id} />{draft.avatar === avatar.id && <span className="avatar-check"><Check size={12} /></span>}</button>)}</div></fieldset><div className="account-dialog-actions"><button type="button" className="btn btn-tonal" onClick={() => setEditing(false)}>Отмена</button><button type="submit" className="btn btn-primary">Сохранить</button></div></form></Modal>}
-  </div>;
+  function reset() {
+    setDraft(saved);
+    setErrors({});
+    setError('');
+  }
+  return (
+    <AccountLayout title="Профиль" description="Имя и аватар для твоей коллекции">
+      <form className="account-form" onSubmit={submit} noValidate aria-busy={busy}>
+        <section className="account-section">
+          <div className="account-section-head">
+            <h2>Основное</h2>
+          </div>
+          <fieldset className="account-avatar-field" disabled={busy}>
+            <legend>Аватар</legend>
+            <div className="account-avatar-picker">
+              <ProfileAvatar id={draft.avatar} size="large" />
+              <div className="account-avatar-options">
+                {avatarOptions.map((option) => (
+                  <label
+                    key={option.id}
+                    className={`account-avatar-option${draft.avatar === option.id ? ' selected' : ''}`}
+                    title={option.name}
+                  >
+                    <input
+                      type="radio"
+                      name="avatar"
+                      value={option.id}
+                      checked={draft.avatar === option.id}
+                      onChange={() => setDraft((previous) => ({ ...previous, avatar: option.id }))}
+                    />
+                    <ProfileAvatar id={option.id} />
+                    <span className="account-sr-only">{option.name}</span>
+                    {draft.avatar === option.id && (
+                      <span className="account-avatar-check">
+                        <Check aria-hidden="true" />
+                      </span>
+                    )}
+                  </label>
+                ))}
+              </div>
+            </div>
+          </fieldset>
+          <div className="account-form-fields">
+            <div className="account-field">
+              <label htmlFor="profile-name">Имя</label>
+              <input
+                id="profile-name"
+                ref={nameRef}
+                name="name"
+                autoComplete="nickname"
+                maxLength={40}
+                value={draft.name}
+                disabled={busy}
+                aria-invalid={Boolean(errors.name)}
+                aria-describedby={errors.name ? 'profile-name-error' : 'profile-name-hint'}
+                onChange={(event) => {
+                  setDraft((previous) => ({ ...previous, name: event.target.value }));
+                  setErrors((previous) => ({ ...previous, name: undefined }));
+                }}
+              />
+              <span className="account-field-hint" id="profile-name-hint">
+                До 40 символов
+              </span>
+              {errors.name && (
+                <span className="account-field-error" id="profile-name-error">
+                  {errors.name}
+                </span>
+              )}
+            </div>
+            <div className="account-field">
+              <label htmlFor="profile-bio">
+                О себе <span>необязательно</span>
+              </label>
+              <textarea
+                id="profile-bio"
+                ref={bioRef}
+                name="bio"
+                autoComplete="off"
+                maxLength={160}
+                rows={3}
+                value={draft.bio}
+                disabled={busy}
+                aria-invalid={Boolean(errors.bio)}
+                aria-describedby={errors.bio ? 'profile-bio-error' : 'profile-bio-count'}
+                onChange={(event) => {
+                  setDraft((previous) => ({ ...previous, bio: event.target.value }));
+                  setErrors((previous) => ({ ...previous, bio: undefined }));
+                }}
+              />
+              <span className="account-field-hint account-character-count" id="profile-bio-count">
+                {draft.bio.length} / 160
+              </span>
+              {errors.bio && (
+                <span className="account-field-error" id="profile-bio-error">
+                  {errors.bio}
+                </span>
+              )}
+            </div>
+          </div>
+        </section>
+        {error && <ErrorNotice>{error}</ErrorNotice>}
+        <SaveBar dirty={dirty} busy={busy} onReset={reset} />
+      </form>
+      {leaveConfirmation}
+    </AccountLayout>
+  );
 }
 
-function SettingSwitch({ title, description, checked, onChange, icon }: { title: string; description: string; checked: boolean; onChange: () => void; icon?: ReactNode }) {
-  return <div className="setting-row"><div className="setting-description">{icon && <span className="setting-icon">{icon}</span>}<div><strong>{title}</strong><p>{description}</p></div></div><button type="button" role="switch" aria-checked={checked} aria-label={title} className={`setting-switch ${checked ? 'is-on' : ''}`} onClick={onChange}><span>{checked && <Check size={14} />}</span></button></div>;
+function PreferenceSwitch({
+  name,
+  title,
+  description,
+  checked,
+  onChange,
+  disabled = false,
+}: {
+  name: string;
+  title: string;
+  description: string;
+  checked: boolean;
+  onChange: (checked: boolean) => void;
+  disabled?: boolean;
+}) {
+  return (
+    <label className="account-setting-row" htmlFor={name}>
+      <span className="account-setting-copy">
+        <strong>{title}</strong>
+        <span>{description}</span>
+      </span>
+      <span className="account-switch">
+        <input
+          id={name}
+          type="checkbox"
+          role="switch"
+          name={name}
+          checked={checked}
+          onChange={(event) => onChange(event.target.checked)}
+          disabled={disabled}
+        />
+        <span className="account-switch-track" aria-hidden="true">
+          <span>
+            <Check />
+          </span>
+        </span>
+      </span>
+    </label>
+  );
 }
+
 export function SettingsPage({ notify }: PageProps) {
-  const { preferences, update, reset } = usePreferences();
-  const [section, setSection] = useState('playback');
-  const [showReset, setShowReset] = useState(false);
-  useEffect(() => { document.documentElement.classList.toggle('reduce-motion', preferences.reduceMotion); }, [preferences.reduceMotion]);
-  const tabs = [ { id: 'playback', icon: Play, label: 'Воспроизведение' }, { id: 'appearance', icon: MonitorPlay, label: 'Внешний вид' }, { id: 'privacy', icon: Shield, label: 'Данные и приватность' } ];
-  return <div className="content-page account-page"><div className="account-page-top"><div><h1>Настройки</h1></div><span className="account-saved"><Check size={15} /> Сохраняются автоматически</span></div>
-    <div className="settings-layout"><aside className="settings-nav"><nav aria-label="Разделы настроек">{tabs.map(tab => <button key={tab.id} className={section === tab.id ? 'active' : ''} onClick={() => setSection(tab.id)} aria-current={section === tab.id ? 'page' : undefined}><tab.icon size={19} />{tab.label}<ChevronRight size={16} /></button>)}</nav></aside>
-    <div className="settings-main">
-      {section === 'playback' && <section className="settings-section"><div className="settings-section-title"><MonitorPlay size={27} /><div><h2>Воспроизведение</h2><p>Параметры по умолчанию для плеера</p></div></div><div className="settings-group"><SettingSwitch title="Следующая серия автоматически" description="Запускать следующую серию после окончания текущей" checked={preferences.autoplay} onChange={() => update('autoplay', !preferences.autoplay)} /><SettingSwitch title="Субтитры по умолчанию" description="Включать субтитры при запуске видео, если они доступны" checked={preferences.subtitles} onChange={() => update('subtitles', !preferences.subtitles)} /></div><div className="settings-group"><div className="setting-row setting-volume"><div className="setting-description"><Volume2 size={20} /><div><strong>Громкость по умолчанию</strong><p>Применяется при открытии плеера</p></div></div><div className="setting-range"><input aria-label="Громкость по умолчанию" type="range" min={0} max={100} value={preferences.volume} onChange={event => update('volume', Number(event.target.value))} /><output>{preferences.volume}%</output></div></div></div></section>}
-      {section === 'appearance' && <section className="settings-section"><div className="settings-section-title"><MonitorPlay size={18} /><div><h2>Внешний вид</h2><p>Оформление и поведение интерфейса</p></div></div><div className="settings-theme-preview"><div className="theme-preview-frame"><span /><div><i /><i /><i /></div></div><div><strong>Тёмная тема</strong><span className="theme-active"><Check size={14} /> Активная тема</span></div></div><div className="settings-group"><SettingSwitch title="Уменьшить анимацию" description="Более спокойные переходы и меньше движения в интерфейсе" checked={preferences.reduceMotion} onChange={() => update('reduceMotion', !preferences.reduceMotion)} /><SettingSwitch title="Скрывать спойлеры" description="Скрывать кадры серий до наведения или выбора" checked={preferences.spoilerSafe} onChange={() => update('spoilerSafe', !preferences.spoilerSafe)} /></div></section>}
-      {section === 'privacy' && <section className="settings-section"><div className="settings-section-title"><Shield size={27} /><div><h2>Данные и приватность</h2><p>Управление историей и настройками просмотра</p></div></div><div className="settings-group"><Link className="setting-row settings-action-link" to="/history"><div className="setting-description"><History size={21} /><div><strong>Управлять историей</strong><p>Посмотреть и удалить записи о просмотрах</p></div></div><ChevronRight size={20} /></Link><div className="setting-row"><div className="setting-description"><div><strong>Вернуть исходные настройки</strong><p>Коллекция, профиль и история останутся на месте</p></div></div><button className="btn btn-tonal" onClick={() => setShowReset(true)}>Сбросить</button></div></div></section>}
-    </div></div>{showReset && <Modal title="Сбросить настройки?" onClose={() => setShowReset(false)}><p className="account-dialog-copy">Громкость, воспроизведение и внешний вид вернутся к исходным значениям. Твоя коллекция и история сохранятся.</p><div className="account-dialog-actions"><button className="btn btn-tonal" onClick={() => setShowReset(false)}>Отмена</button><button className="btn btn-primary" onClick={() => { reset(); setShowReset(false); notify('Исходные настройки восстановлены'); }}>Сбросить настройки</button></div></Modal>}</div>;
+  const [params, setParams] = useSearchParams();
+  const section = ['playback', 'appearance', 'data'].includes(params.get('section') || '')
+    ? params.get('section')!
+    : 'playback';
+  const [saved, setSaved] = useState(loadPreferences);
+  const [draft, setDraft] = useState<Preferences>(saved);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const [resetOpen, setResetOpen] = useState(false);
+  const [resetError, setResetError] = useState('');
+  const dirty = Object.keys(saved).some(
+    (key) => draft[key as keyof Preferences] !== saved[key as keyof Preferences],
+  );
+  const leaveConfirmation = useUnsavedChanges(dirty);
+  function update<K extends keyof Preferences>(key: K, value: Preferences[K]) {
+    setDraft((previous) => ({ ...previous, [key]: value }));
+    setError('');
+  }
+  async function submit(event: FormEvent) {
+    event.preventDefault();
+    if (busy) return;
+    setBusy(true);
+    setError('');
+    try {
+      const next = await savePreferences(draft);
+      setSaved(next);
+      setDraft(next);
+      notify('Настройки сохранены');
+    } catch (failure) {
+      setError(persistenceError(failure, 'Настройки'));
+    } finally {
+      setBusy(false);
+    }
+  }
+  async function reset() {
+    setBusy(true);
+    setResetError('');
+    try {
+      const next = await resetPreferences();
+      setSaved(next);
+      setDraft(next);
+      setError('');
+      setResetOpen(false);
+      notify('Настройки сброшены');
+    } catch (failure) {
+      setResetError(persistenceError(failure, 'Настройки'));
+    } finally {
+      setBusy(false);
+    }
+  }
+  return (
+    <AccountLayout title="Настройки" description="Воспроизведение и интерфейс">
+      <nav className="account-tabs" aria-label="Разделы настроек">
+        {[
+          { id: 'playback', label: 'Воспроизведение' },
+          { id: 'appearance', label: 'Интерфейс' },
+          { id: 'data', label: 'Данные' },
+        ].map((tab) => (
+          <button
+            key={tab.id}
+            type="button"
+            aria-current={section === tab.id ? 'page' : undefined}
+            className={section === tab.id ? 'active' : ''}
+            onClick={() => {
+              const next = new URLSearchParams(params);
+              next.set('section', tab.id);
+              setParams(next, { replace: true });
+            }}
+          >
+            {tab.label}
+          </button>
+        ))}
+      </nav>
+      <form className="account-form" onSubmit={submit} aria-busy={busy}>
+        {section === 'playback' && (
+          <section className="account-section" aria-label="Воспроизведение">
+            <PreferenceSwitch
+              name="autoplay"
+              title="Автоматически следующая серия"
+              description="Продолжать просмотр после окончания серии"
+              checked={draft.autoplay}
+              onChange={(value) => update('autoplay', value)}
+              disabled={busy}
+            />
+            <PreferenceSwitch
+              name="subtitles"
+              title="Субтитры по умолчанию"
+              description="Включать субтитры при запуске видео"
+              checked={draft.subtitles}
+              onChange={(value) => update('subtitles', value)}
+              disabled={busy}
+            />
+            <div className="account-setting-row">
+              <div className="account-setting-copy">
+                <label htmlFor="default-volume">Громкость по умолчанию</label>
+                <span>Применяется при открытии плеера</span>
+              </div>
+              <div className="account-volume">
+                <input
+                  id="default-volume"
+                  name="volume"
+                  type="range"
+                  min={0}
+                  max={100}
+                  step={1}
+                  value={draft.volume}
+                  disabled={busy}
+                  onChange={(event) => update('volume', Number(event.target.value))}
+                />
+                <output htmlFor="default-volume">{draft.volume}%</output>
+              </div>
+            </div>
+          </section>
+        )}
+        {section === 'appearance' && (
+          <section className="account-section" aria-label="Интерфейс">
+            <PreferenceSwitch
+              name="reduce-motion"
+              title="Уменьшить движение"
+              description="Отключить необязательные анимации"
+              checked={draft.reduceMotion}
+              onChange={(value) => update('reduceMotion', value)}
+              disabled={busy}
+            />
+            <PreferenceSwitch
+              name="spoiler-safe"
+              title="Скрывать спойлеры"
+              description="Размывать кадры серий до наведения или выбора"
+              checked={draft.spoilerSafe}
+              onChange={(value) => update('spoilerSafe', value)}
+              disabled={busy}
+            />
+          </section>
+        )}
+        {section === 'data' && (
+          <section className="account-section" aria-label="Данные">
+            <Link to="/history" className="account-setting-row account-setting-link">
+              <span className="account-setting-copy">
+                <strong>История просмотра</strong>
+                <span>Просмотреть или удалить сохранённые позиции</span>
+              </span>
+              <ChevronRight aria-hidden="true" />
+            </Link>
+            <div className="account-setting-row">
+              <div className="account-setting-copy">
+                <strong>Исходные настройки</strong>
+                <span>Профиль, коллекция и история сохранятся</span>
+              </div>
+              <button
+                className="btn btn-secondary"
+                type="button"
+                onClick={() => {
+                  setResetOpen(true);
+                  setResetError('');
+                }}
+                disabled={busy}
+              >
+                Сбросить
+              </button>
+            </div>
+          </section>
+        )}
+        {error && <ErrorNotice>{error}</ErrorNotice>}
+        <SaveBar
+          dirty={dirty}
+          busy={busy}
+          onReset={() => {
+            setDraft(saved);
+            setError('');
+          }}
+        />
+      </form>
+      {resetOpen && (
+        <ConfirmDialog
+          title="Сбросить настройки?"
+          description="Воспроизведение и интерфейс вернутся к исходным настройкам. Профиль, коллекция и история сохранятся."
+          confirmLabel="Сбросить настройки"
+          busy={busy}
+          error={resetError}
+          onCancel={() => setResetOpen(false)}
+          onConfirm={reset}
+        />
+      )}
+      {leaveConfirmation}
+    </AccountLayout>
+  );
 }
 
-export function AdminPage({ notify, shows }: PageProps & { shows: Show[] }) {
-  const [tab, setTab] = useState('overview');
-  const [query, setQuery] = useState('');
-  const [visibility, setVisibility] = useState('all');
-  const [overrides, setOverrides] = useState<Record<string, CatalogOverride>>(() => readSaved('frame:admin:catalog', {}));
-  const [comments, setComments] = useState<Comment[]>(() => readSaved('frame:admin:comments', seedComments));
+type EditDraft = { title: string; rating: string; visible: boolean };
+function CatalogEditor({
+  entry,
+  onClose,
+  onSaved,
+}: {
+  entry: Show;
+  onClose: () => void;
+  onSaved: (entry: Show) => void;
+}) {
+  const initial: EditDraft = {
+    title: entry.title,
+    rating: String(entry.rating),
+    visible: entry.visible !== false,
+  };
+  const [draft, setDraft] = useState(initial);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const [errors, setErrors] = useState<{ title?: string; rating?: string }>({});
+  const [discard, setDiscard] = useState(false);
+  const titleRef = useRef<HTMLInputElement>(null);
+  const ratingRef = useRef<HTMLInputElement>(null);
+  const dirty =
+    draft.title !== initial.title ||
+    draft.rating !== initial.rating ||
+    draft.visible !== initial.visible;
+  const leaveConfirmation = useUnsavedChanges(dirty);
+  const close = () => {
+    if (!busy) dirty ? setDiscard(true) : onClose();
+  };
+  async function submit(event: FormEvent) {
+    event.preventDefault();
+    if (busy) return;
+    const validation = {
+      title: !draft.title.trim()
+        ? 'Введи название'
+        : draft.title.trim().length > 100
+          ? 'Название должно быть короче 101 символа'
+          : undefined,
+      rating:
+        draft.rating.trim() === '' ||
+        !Number.isFinite(Number(draft.rating)) ||
+        Number(draft.rating) < 0 ||
+        Number(draft.rating) > 10
+          ? 'Введи рейтинг от 0 до 10'
+          : Math.abs(Number(draft.rating) * 10 - Math.round(Number(draft.rating) * 10)) > 0.000001
+            ? 'Оставь не больше одного знака после запятой'
+            : undefined,
+    };
+    setErrors(validation);
+    if (validation.title) {
+      titleRef.current?.focus();
+      return;
+    }
+    if (validation.rating) {
+      ratingRef.current?.focus();
+      return;
+    }
+    setBusy(true);
+    setError('');
+    try {
+      const next = await updateCatalogEntry(entry.id, {
+        title: draft.title.trim(),
+        rating: Number(draft.rating),
+        visible: draft.visible,
+      });
+      onSaved(next);
+    } catch (failure) {
+      setError(persistenceError(failure));
+    } finally {
+      setBusy(false);
+    }
+  }
+  return (
+    <>
+      <Dialog
+        title="Изменить запись"
+        onClose={close}
+        busy={busy}
+        className="account-catalog-dialog"
+      >
+        <div className="account-edit-summary">
+          <img src={entry.poster} width={48} height={72} alt="" />
+          <div>
+            <strong>{entry.originalTitle}</strong>
+            <span>
+              {entry.year} · {entry.type === 'series' ? 'Сериал' : 'Фильм'}
+            </span>
+          </div>
+          <Link
+            to={`/title/${entry.id}`}
+            className="icon-btn"
+            aria-label={`Открыть ${entry.title}`}
+          >
+            <ArrowUpRight aria-hidden="true" />
+          </Link>
+        </div>
+        <form onSubmit={submit} noValidate aria-busy={busy}>
+          <div className="account-field">
+            <label htmlFor="edit-title">Название</label>
+            <input
+              id="edit-title"
+              ref={titleRef}
+              name="title"
+              autoComplete="off"
+              value={draft.title}
+              disabled={busy}
+              maxLength={100}
+              aria-invalid={Boolean(errors.title)}
+              aria-describedby={errors.title ? 'edit-title-error' : undefined}
+              onChange={(event) => {
+                setDraft((previous) => ({ ...previous, title: event.target.value }));
+                setErrors((previous) => ({ ...previous, title: undefined }));
+              }}
+            />
+            {errors.title && (
+              <span id="edit-title-error" className="account-field-error">
+                {errors.title}
+              </span>
+            )}
+          </div>
+          <div className="account-field account-rating-field">
+            <label htmlFor="edit-rating">Рейтинг</label>
+            <div className="account-rating-input">
+              <input
+                id="edit-rating"
+                ref={ratingRef}
+                name="rating"
+                type="number"
+                inputMode="decimal"
+                min={0}
+                max={10}
+                step={0.1}
+                value={draft.rating}
+                disabled={busy}
+                aria-invalid={Boolean(errors.rating)}
+                aria-describedby={errors.rating ? 'edit-rating-error' : 'edit-rating-hint'}
+                onChange={(event) => {
+                  setDraft((previous) => ({ ...previous, rating: event.target.value }));
+                  setErrors((previous) => ({ ...previous, rating: undefined }));
+                }}
+              />
+              <span>из 10</span>
+            </div>
+            <span className="account-field-hint" id="edit-rating-hint">
+              Один знак после запятой
+            </span>
+            {errors.rating && (
+              <span id="edit-rating-error" className="account-field-error">
+                {errors.rating}
+              </span>
+            )}
+          </div>
+          <PreferenceSwitch
+            name="catalog-visible"
+            title="Показывать в каталоге"
+            description="Запись появится в поиске и подборках"
+            checked={draft.visible}
+            disabled={busy}
+            onChange={(visible) => setDraft((previous) => ({ ...previous, visible }))}
+          />
+          {error && <ErrorNotice>{error}</ErrorNotice>}
+          <div className="account-dialog-actions">
+            <button type="button" className="btn btn-secondary" onClick={close} disabled={busy}>
+              Отмена
+            </button>
+            <button type="submit" className="btn btn-primary" disabled={busy || !dirty}>
+              {busy && <LoaderCircle className="account-spinner" aria-hidden="true" />}
+              {busy ? 'Сохранение…' : 'Сохранить изменения'}
+            </button>
+          </div>
+        </form>
+      </Dialog>
+      {discard && (
+        <ConfirmDialog
+          title="Закрыть без сохранения?"
+          description="Изменения этой записи будут отменены."
+          confirmLabel="Закрыть без сохранения"
+          onCancel={() => setDiscard(false)}
+          onConfirm={onClose}
+        />
+      )}
+      {leaveConfirmation}
+    </>
+  );
+}
+
+export function AdminPage({ notify }: PageProps & { shows?: Show[] }) {
+  const [params, setParams] = useSearchParams();
+  const query = params.get('q') || '';
+  const type = ['series', 'movie'].includes(params.get('type') || '') ? params.get('type')! : 'all';
+  const visibility = ['visible', 'hidden'].includes(params.get('visibility') || '')
+    ? params.get('visibility')!
+    : 'all';
+  const sort = ['title', 'rating', 'year'].includes(params.get('sort') || '')
+    ? params.get('sort')!
+    : 'title';
+  const pageFromURL = Math.max(1, Math.floor(Number(params.get('page')) || 1));
+  const [entries, setEntries] = useState<Show[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState('');
+  const [actionError, setActionError] = useState('');
+  const [revision, setRevision] = useState(0);
+  const [busyId, setBusyId] = useState<string | null>(null);
   const [editing, setEditing] = useState<Show | null>(null);
-  const [editValues, setEditValues] = useState<CatalogOverride>({ title: '', rating: 0, visible: true });
-  const effectiveShows = shows.map(show => ({ ...show, ...overrides[show.id], visible: overrides[show.id]?.visible ?? true }));
-  const filteredShows = effectiveShows.filter(show => `${show.title} ${show.originalTitle}`.toLowerCase().includes(query.toLowerCase()) && (visibility === 'all' || (visibility === 'visible' ? show.visible : !show.visible)));
-  function openEditor(show: Show) { setEditing(show); setEditValues(overrides[show.id] || { title: show.title, rating: show.rating, visible: true }); }
-  function saveCatalog(event: FormEvent) { event.preventDefault(); if (!editing) return; const next = { ...overrides, [editing.id]: { ...editValues, title: editValues.title.trim() } }; setOverrides(next); writeSaved('frame:admin:catalog', next); window.dispatchEvent(new CustomEvent('frame:catalog-updated', { detail: next })); setEditing(null); notify('Изменения сохранены'); }
-  function toggleComment(id: number) { const next = comments.map(comment => comment.id === id ? { ...comment, hidden: !comment.hidden } : comment); setComments(next); writeSaved('frame:admin:comments', next); notify(next.find(comment => comment.id === id)?.hidden ? 'Комментарий скрыт' : 'Комментарий восстановлен'); }
-  function exportCatalog() { const blob = new Blob([JSON.stringify(effectiveShows, null, 2)], { type: 'application/json' }); const url = URL.createObjectURL(blob); const link = document.createElement('a'); link.href = url; link.download = 'frame-catalog.json'; link.click(); setTimeout(() => URL.revokeObjectURL(url), 1000); notify('Каталог экспортирован'); }
-  const visibleCount = effectiveShows.filter(show => show.visible).length;
-  return <div className="content-page account-page admin-page"><div className="account-page-top"><div><h1>Управление каталогом</h1></div></div><div className="admin-description"><p>Названия, рейтинги, доступность и комментарии</p><button className="btn btn-tonal" onClick={exportCatalog}><ArrowDownToLine size={17} /> Экспорт каталога</button></div><nav className="account-tabs" aria-label="Разделы управления">{[{ id: 'overview', label: 'Обзор', icon: LayoutDashboard }, { id: 'catalog', label: 'Каталог', icon: Film }, { id: 'comments', label: 'Комментарии', icon: MessageSquare }].map(item => <button className={tab === item.id ? 'active' : ''} key={item.id} onClick={() => setTab(item.id)} aria-current={tab === item.id ? 'page' : undefined}><item.icon size={18} />{item.label}{item.id === 'catalog' && <span>{shows.length}</span>}</button>)}</nav>
-    {tab === 'overview' && <div className="admin-overview"><section className="admin-status"><div><div><h2>Доступность каталога</h2><p>{visibleCount} из {shows.length} позиций доступны в каталоге</p></div></div><button className="btn btn-primary" onClick={() => setTab('catalog')}>Управлять каталогом <ChevronRight size={17} /></button></section><div className="admin-metrics"><div><strong>{shows.length}</strong><span>фильмов и сериалов</span></div><div><strong>{shows.reduce((count, show) => count + (show.type === 'series' ? show.seasons : 0), 0)}</strong><span>сезонов в каталоге</span></div><div><strong>{visibleCount}</strong><span>доступно зрителям</span></div><div><strong>{Object.keys(overrides).length}</strong><span>изменено</span></div></div><div className="admin-overview-bottom"><section><div className="account-section-heading"><h2>Основные сериалы</h2><button className="admin-text-button" onClick={() => setTab('catalog')}>Весь каталог <ArrowUpRight size={16} /></button></div><div className="admin-featured-list">{effectiveShows.slice(0, 4).map(show => <button key={show.id} onClick={() => openEditor(show)}><img src={show.poster} alt="" /><div><strong>{show.title}</strong><span>{show.year} · {show.genres.slice(0, 2).join(', ')}</span></div><span className={`admin-state ${!show.visible ? 'muted' : ''}`}>{show.visible ? 'В каталоге' : 'Скрыто'}</span><Pencil size={16} /></button>)}</div></section></div></div>}
-    {tab === 'catalog' && <section className="admin-catalog"><div className="admin-table-toolbar"><label className="admin-search"><Search size={19} /><input placeholder="Поиск по названию" aria-label="Поиск в каталоге" value={query} onChange={event => setQuery(event.target.value)} />{query && <button className="icon-btn" aria-label="Очистить поиск" onClick={() => setQuery('')}><X size={16} /></button>}</label><select aria-label="Видимость в каталоге" value={visibility} onChange={event => setVisibility(event.target.value)}><option value="all">Все записи</option><option value="visible">В каталоге</option><option value="hidden">Скрытые</option></select><span>{filteredShows.length} из {shows.length}</span></div><div className="admin-table-wrap"><table><thead><tr><th>Название</th><th>Жанр</th><th>Рейтинг</th><th>Сезоны</th><th>Статус</th><th><span className="account-sr-only">Действия</span></th></tr></thead><tbody>{filteredShows.map(show => <tr key={show.id}><td><div className="admin-table-title"><img src={show.poster} alt="" /><div><strong>{show.title}</strong><span>{show.originalTitle} · {show.year}</span></div></div></td><td>{show.genres[0]}</td><td><span className="admin-rating">★ {Number(show.rating).toFixed(1)}</span></td><td>{show.seasons}</td><td><span className={`admin-state ${!show.visible ? 'muted' : ''}`}><span />{show.visible ? 'В каталоге' : 'Скрыто'}</span></td><td><button className="icon-btn" aria-label={`Редактировать ${show.title}`} onClick={() => openEditor(show)}><Pencil size={17} /></button></td></tr>)}</tbody></table></div>{filteredShows.length === 0 && <div className="account-empty"><Search size={28} /><h3>Записи не найдены</h3><p>Измени запрос или выбери все записи</p><button className="btn btn-tonal" onClick={() => { setQuery(''); setVisibility('all'); }}>Сбросить фильтры</button></div>}</section>}
-    {tab === 'comments' && <section className="admin-comments"><div className="account-section-heading"><div><h2>Обсуждения</h2></div><span>{comments.filter(comment => !comment.hidden).length} видимых</span></div>{comments.map(comment => <article key={comment.id} className={`admin-comment ${comment.hidden ? 'is-hidden' : ''}`}><span className="comment-avatar">{comment.name[0]}</span><div className="admin-comment-body"><div><strong>{comment.name}</strong>{comment.hidden && <span className="comment-hidden-label">Скрыт</span>}</div><span className="comment-show">{comment.title}</span><p>{comment.body}</p></div><button className="btn btn-tonal" onClick={() => toggleComment(comment.id)}>{comment.hidden ? <Eye size={16} /> : <EyeOff size={16} />}{comment.hidden ? 'Восстановить' : 'Скрыть'}</button></article>)}</section>}
-    {editing && <Modal title="Редактировать запись" onClose={() => setEditing(null)}><form onSubmit={saveCatalog}><div className="admin-edit-preview"><img src={editing.poster} alt="" /><div><strong>{editing.originalTitle}</strong><span>{editing.year} · {editing.age}</span></div></div><label className="account-field">Название<input required autoFocus maxLength={100} value={editValues.title} onChange={event => setEditValues({ ...editValues, title: event.target.value })} /></label><label className="account-field">Рейтинг<input type="number" min="0" max="10" step="0.1" required value={editValues.rating} onChange={event => setEditValues({ ...editValues, rating: Number(event.target.value) })} /></label><SettingSwitch title="Показывать в каталоге" description="Показывать фильм или сериал в подборках и поиске" checked={editValues.visible} onChange={() => setEditValues({ ...editValues, visible: !editValues.visible })} /><div className="account-dialog-actions"><button type="button" className="btn btn-tonal" onClick={() => setEditing(null)}>Отмена</button><button type="submit" className="btn btn-primary">Сохранить изменения</button></div></form></Modal>}
-  </div>;
+  const hasLoaded = useRef(false);
+  useEffect(() => {
+    const controller = new AbortController();
+    setLoading(true);
+    setLoadError('');
+    getAdminCatalog(controller.signal)
+      .then((catalog) => {
+        if (!controller.signal.aborted) {
+          setEntries(catalog);
+          hasLoaded.current = true;
+        }
+      })
+      .catch((error) => {
+        if (controller.signal.aborted) return;
+        const status =
+          typeof error === 'object' && error !== null && 'status' in error
+            ? Number(error.status)
+            : 0;
+        setLoadError(
+          status === 401 || status === 403
+            ? 'Нет доступа к управлению каталогом.'
+            : 'Каталог не загрузился. Повтори попытку.',
+        );
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) setLoading(false);
+      });
+    return () => controller.abort();
+  }, [revision]);
+  useEffect(() => {
+    const refresh = () => setRevision((value) => value + 1);
+    const storage = (event: StorageEvent) => {
+      if (event.key === 'frame:admin:catalog' || event.key === null) refresh();
+    };
+    window.addEventListener('frame:catalog-updated', refresh);
+    window.addEventListener('storage', storage);
+    return () => {
+      window.removeEventListener('frame:catalog-updated', refresh);
+      window.removeEventListener('storage', storage);
+    };
+  }, []);
+  function filter(key: string, value: string) {
+    const next = new URLSearchParams(params);
+    value && value !== 'all' ? next.set(key, value) : next.delete(key);
+    next.delete('page');
+    setParams(next, { replace: true });
+  }
+  const filtered = useMemo(
+    () =>
+      entries
+        .filter(
+          (entry) =>
+            (type === 'all' || entry.type === type) &&
+            (visibility === 'all' ||
+              (visibility === 'visible' ? entry.visible !== false : entry.visible === false)) &&
+            `${entry.title} ${entry.originalTitle}`
+              .toLocaleLowerCase('ru')
+              .includes(query.trim().toLocaleLowerCase('ru')),
+        )
+        .sort((a, b) =>
+          sort === 'rating'
+            ? b.rating - a.rating
+            : sort === 'year'
+              ? b.year - a.year
+              : a.title.localeCompare(b.title, 'ru'),
+        ),
+    [entries, type, visibility, query, sort],
+  );
+  const pageCount = Math.max(1, Math.ceil(filtered.length / 12));
+  const page = Math.min(pageFromURL, pageCount);
+  const visibleEntries = filtered.slice((page - 1) * 12, page * 12);
+  const visibleCount = entries.filter((entry) => entry.visible !== false).length;
+  async function toggleVisibility(entry: Show) {
+    if (busyId) return;
+    setBusyId(entry.id);
+    setActionError('');
+    try {
+      const next = await updateCatalogEntry(entry.id, { visible: entry.visible === false });
+      setEntries((previous) => previous.map((item) => (item.id === next.id ? next : item)));
+      notify(next.visible ? 'Запись показана в каталоге' : 'Запись скрыта из каталога');
+    } catch (failure) {
+      setActionError(persistenceError(failure));
+    } finally {
+      setBusyId(null);
+    }
+  }
+  function exportCatalog() {
+    const blob = new Blob(
+      [JSON.stringify({ exportedAt: new Date().toISOString(), catalog: entries }, null, 2)],
+      { type: 'application/json' },
+    );
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = 'frame-catalog.json';
+    link.click();
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+    notify('Каталог экспортирован');
+  }
+  function resetFilters() {
+    const next = new URLSearchParams(params);
+    ['q', 'type', 'visibility', 'sort', 'page'].forEach((key) => next.delete(key));
+    setParams(next, { replace: true });
+  }
+  return (
+    <AccountLayout
+      title="Управление каталогом"
+      wide
+      actions={
+        <button
+          type="button"
+          className="btn btn-secondary"
+          disabled={!entries.length || loading}
+          onClick={exportCatalog}
+        >
+          <ArrowDownToLine aria-hidden="true" />
+          Экспорт
+        </button>
+      }
+    >
+      <div className="account-catalog-header">
+        <div>
+          <h2>Фильмы и сериалы</h2>
+          <p>
+            {hasLoaded.current
+              ? `${entries.length} записей · ${visibleCount} в каталоге`
+              : loading
+                ? 'Загрузка каталога…'
+                : 'Каталог недоступен'}
+          </p>
+        </div>
+        {loading && hasLoaded.current && (
+          <LoaderCircle className="account-spinner" aria-label="Обновление каталога" />
+        )}
+      </div>
+      <nav className="account-tabs" aria-label="Тип контента">
+        {[
+          { id: 'all', label: 'Все', count: entries.length },
+          {
+            id: 'series',
+            label: 'Сериалы',
+            count: entries.filter((entry) => entry.type === 'series').length,
+          },
+          {
+            id: 'movie',
+            label: 'Фильмы',
+            count: entries.filter((entry) => entry.type === 'movie').length,
+          },
+        ].map((tab) => (
+          <button
+            key={tab.id}
+            type="button"
+            aria-pressed={type === tab.id}
+            className={type === tab.id ? 'active' : ''}
+            onClick={() => filter('type', tab.id)}
+          >
+            {tab.label}
+            <span>{tab.count}</span>
+          </button>
+        ))}
+      </nav>
+      <div className="account-catalog-toolbar">
+        <label className="account-search">
+          <Search aria-hidden="true" />
+          <span className="account-sr-only">Поиск по названию</span>
+          <input
+            type="search"
+            name="catalog-query"
+            autoComplete="off"
+            placeholder="Поиск по названию…"
+            value={query}
+            onChange={(event) => filter('q', event.target.value)}
+          />
+          {query && (
+            <button
+              type="button"
+              className="icon-btn"
+              aria-label="Очистить поиск"
+              onClick={() => filter('q', '')}
+            >
+              <X aria-hidden="true" />
+            </button>
+          )}
+        </label>
+        <label className="account-filter">
+          <span>Доступность</span>
+          <select
+            name="visibility"
+            value={visibility}
+            onChange={(event) => filter('visibility', event.target.value)}
+          >
+            <option value="all">Все записи</option>
+            <option value="visible">В каталоге</option>
+            <option value="hidden">Скрытые</option>
+          </select>
+        </label>
+        <label className="account-filter">
+          <span>Сортировка</span>
+          <select name="sort" value={sort} onChange={(event) => filter('sort', event.target.value)}>
+            <option value="title">По названию</option>
+            <option value="rating">По рейтингу</option>
+            <option value="year">По году</option>
+          </select>
+        </label>
+      </div>
+      {loadError && (
+        <ErrorNotice
+          action={
+            <button
+              type="button"
+              className="btn btn-secondary"
+              onClick={() => setRevision((value) => value + 1)}
+            >
+              Повторить
+            </button>
+          }
+        >
+          {loadError}
+        </ErrorNotice>
+      )}
+      {actionError && <ErrorNotice>{actionError}</ErrorNotice>}
+      {loading && !hasLoaded.current ? (
+        <div className="account-loading" role="status">
+          <LoaderCircle className="account-spinner" aria-hidden="true" />
+          <span>Загрузка каталога…</span>
+        </div>
+      ) : (
+        !loadError && (
+          <>
+            {filtered.length > 0 ? (
+              <div
+                className="account-table-scroll"
+                tabIndex={0}
+                role="region"
+                aria-label="Каталог фильмов и сериалов"
+                aria-busy={loading}
+              >
+                <table className="account-catalog-table">
+                  <thead>
+                    <tr>
+                      <th scope="col">Название</th>
+                      <th scope="col">Тип</th>
+                      <th scope="col" className="account-cell-number">
+                        Рейтинг
+                      </th>
+                      <th scope="col">Доступность</th>
+                      <th scope="col">
+                        <span className="account-sr-only">Действия</span>
+                      </th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {visibleEntries.map((entry) => (
+                      <tr key={entry.id}>
+                        <td>
+                          <div className="account-catalog-title">
+                            <img src={entry.poster} alt="" width={40} height={60} loading="lazy" />
+                            <div>
+                              <Link to={`/title/${entry.id}`}>{entry.title}</Link>
+                              <span>
+                                {entry.originalTitle} · {entry.year}
+                              </span>
+                            </div>
+                          </div>
+                        </td>
+                        <td className="account-cell-type">
+                          {entry.type === 'series' ? 'Сериал' : 'Фильм'}
+                        </td>
+                        <td className="account-cell-number">{entry.rating.toFixed(1)}</td>
+                        <td>
+                          <button
+                            type="button"
+                            className={`account-visibility${entry.visible === false ? ' is-hidden' : ''}`}
+                            disabled={Boolean(busyId)}
+                            onClick={() => toggleVisibility(entry)}
+                            aria-label={`${entry.visible === false ? 'Показать' : 'Скрыть'} «${entry.title}»`}
+                            title={
+                              entry.visible === false ? 'Показать в каталоге' : 'Скрыть из каталога'
+                            }
+                          >
+                            {busyId === entry.id ? (
+                              <LoaderCircle className="account-spinner" aria-hidden="true" />
+                            ) : (
+                              <span aria-hidden="true" />
+                            )}
+                            {entry.visible === false ? 'Скрыто' : 'В каталоге'}
+                          </button>
+                        </td>
+                        <td>
+                          <button
+                            type="button"
+                            className="icon-btn account-edit-button"
+                            disabled={busyId === entry.id}
+                            aria-label={`Изменить «${entry.title}»`}
+                            onClick={() => {
+                              setEditing(entry);
+                              setActionError('');
+                            }}
+                          >
+                            <Pencil aria-hidden="true" />
+                          </button>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            ) : (
+              <div className="account-empty">
+                <Film aria-hidden="true" />
+                <h3>{entries.length ? 'Ничего не найдено' : 'В каталоге пока нет записей'}</h3>
+                {entries.length > 0 && (
+                  <>
+                    <p>Измени запрос или сбрось фильтры</p>
+                    <button type="button" className="btn btn-secondary" onClick={resetFilters}>
+                      Сбросить фильтры
+                    </button>
+                  </>
+                )}
+              </div>
+            )}
+            {filtered.length > 0 && (
+              <div className="account-pagination">
+                <span>
+                  {(page - 1) * 12 + 1}–{Math.min(page * 12, filtered.length)} из {filtered.length}
+                </span>
+                <nav aria-label="Страницы каталога">
+                  <button
+                    type="button"
+                    className="icon-btn"
+                    aria-label="Предыдущая страница"
+                    disabled={page <= 1}
+                    onClick={() => {
+                      const next = new URLSearchParams(params);
+                      next.set('page', String(page - 1));
+                      setParams(next);
+                    }}
+                  >
+                    <ChevronLeft aria-hidden="true" />
+                  </button>
+                  <span>
+                    {page} / {pageCount}
+                  </span>
+                  <button
+                    type="button"
+                    className="icon-btn"
+                    aria-label="Следующая страница"
+                    disabled={page >= pageCount}
+                    onClick={() => {
+                      const next = new URLSearchParams(params);
+                      next.set('page', String(page + 1));
+                      setParams(next);
+                    }}
+                  >
+                    <ChevronRight aria-hidden="true" />
+                  </button>
+                </nav>
+              </div>
+            )}
+          </>
+        )
+      )}
+      {editing && (
+        <CatalogEditor
+          key={editing.id}
+          entry={editing}
+          onClose={() => setEditing(null)}
+          onSaved={(next) => {
+            setEntries((previous) =>
+              previous.map((entry) => (entry.id === next.id ? next : entry)),
+            );
+            setEditing(null);
+            notify('Изменения сохранены');
+          }}
+        />
+      )}
+    </AccountLayout>
+  );
 }
