@@ -98,6 +98,7 @@ describe('playback preferences', () => {
     expect(loadPreferences()).toMatchObject({ subtitles: false, volume: 75 });
     await user.click(screen.getByRole('button', { name: 'Сохранить', exact: true }));
     await waitFor(() => expect(loadPreferences()).toMatchObject({ subtitles: true, volume: 40 }));
+    expect(screen.getByRole('button', { name: 'Плеер', exact: true })).toHaveFocus();
     await user.click(screen.getByRole('button', { name: 'Данные', exact: true }));
     await user.click(screen.getByRole('button', { name: 'Сбросить', exact: true }));
     const dialog = screen.getByRole('dialog', { name: 'Сбросить настройки?' });

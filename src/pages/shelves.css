@@ -551,6 +551,11 @@
 .catalog-page .catalog-toolbar .filter-button {
   order: 1;
   width: auto;
+  position: relative;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 8px 11px;
+  border-radius: 12px;
 }
 .catalog-page .catalog-toolbar .filter-button.selected {
   border-color: var(--outline);
@@ -564,10 +569,6 @@
   .catalog-page .catalog-toolbar .segmented {
     order: 2;
     flex: 1 0 100%;
-  }
-  .catalog-page .catalog-toolbar .filter-button {
-    min-height: 44px;
-    padding: 8px 14px;
   }
   .catalog-switch button {
     width: 40px;
@@ -702,5 +703,69 @@
   .catalog-page :is(.catalog-switch button, .register-line > button, .contact-caption button),
   .library-page .pick-tools button {
     transition: none;
+  }
+}
+
+.collections-page .programme-menu > div > button {
+  padding-inline: 12px;
+  transition: background-color 0.13s;
+}
+.collection-preview {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex: none;
+  min-width: 66px;
+}
+.collection-preview img {
+  width: 31px;
+  aspect-ratio: 2/3;
+  border-radius: 5px;
+  object-fit: cover;
+  box-shadow:
+    0 0 0 2px var(--bg),
+    0 1px 6px #0002;
+}
+.collection-preview img + img {
+  margin-left: -12px;
+}
+.collection-preview svg {
+  margin-left: 10px;
+  color: var(--muted);
+  opacity: 0.55;
+  transition: transform 0.15s;
+}
+.collections-page .programme-menu button[aria-pressed='true'],
+.library-page .programme-menu > div > button[aria-pressed='true'] {
+  color: var(--selected-ink);
+  background: var(--selected-fill);
+  box-shadow: inset 3px 0 var(--accent);
+}
+.collections-page .programme-menu button[aria-pressed='true'] svg {
+  opacity: 1;
+  color: currentColor;
+}
+.programme .programme-menu button:active {
+  background: var(--surface-high);
+}
+@media (hover: hover) {
+  .collections-page .programme-menu button[aria-pressed='false']:hover {
+    background: var(--surface);
+  }
+  .collections-page .programme-menu button:hover svg {
+    opacity: 1;
+    transform: translateX(3px);
+  }
+}
+@media (max-width: 420px) {
+  .collection-preview img {
+    width: 25px;
+  }
+  .collection-preview svg {
+    margin-left: 6px;
+  }
+  .collections-page .programme-menu > div > button {
+    padding: 10px;
+    gap: 4px;
   }
 }

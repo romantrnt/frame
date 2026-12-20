@@ -28,6 +28,21 @@ try {
     await page.keyboard.press('Escape');
   };
   await goto('');
+  for (const [width, trigger, menu] of [
+    [390, '.mobile-menu-button', '#mobile-navigation'],
+    [1440, '.avatar-button', '#profile-menu'],
+  ]) {
+    await page.setViewportSize({ width, height: 900 });
+    const opener = page.locator(trigger);
+    await opener.click();
+    await page
+      .locator(menu + ' a')
+      .first()
+      .focus();
+    await page.keyboard.press('Escape');
+    await page.locator(menu).waitFor({ state: 'hidden' });
+    assert.ok(await opener.evaluate((e) => e === document.activeElement));
+  }
   const poster = page.locator('.cinema-grid .poster-art a').first();
   await poster.hover({ position: { x: 15, y: 45 } });
   const still = poster.locator('.poster-scan img');
@@ -135,8 +150,40 @@ try {
     });
     assert.deepEqual(issues, [], String(width) + 'px: ' + issues);
   }
-  assert.deepEqual(errors, []);
   console.log('22 viewport sizes, header controls and full catalog OK');
+
+  const shelf = await browser.newPage({ viewport: { width: 1230, height: 800 } });
+  shelf.setDefaultTimeout(8000);
+  shelf.on('pageerror', (e) => errors.push(e.message));
+  await shelf.goto(new URL('/#/catalog', base).href);
+  const saves = shelf.locator('.register-line > button');
+  await saves.first().click();
+  await saves.nth(1).click();
+  await shelf.locator('.shelf-link').click();
+  const saved = shelf.locator('.programme-results .save-small');
+  await saved.nth(1).waitFor();
+  await shelf.keyboard.press('Tab');
+  await saved.first().focus();
+  await shelf.keyboard.press('Enter');
+  await saved.nth(1).waitFor({ state: 'detached' });
+  assert.ok(
+    await shelf
+      .locator('.poster-art > a')
+      .first()
+      .evaluate((e) => e === document.activeElement),
+  );
+  await saved.first().focus();
+  await shelf.keyboard.press('Enter');
+  await saved.first().waitFor({ state: 'detached' });
+  assert.ok(
+    await shelf
+      .locator('.programme-menu button')
+      .first()
+      .evaluate((e) => e === document.activeElement),
+  );
+  await shelf.close();
+  assert.deepEqual(errors, []);
+  console.log('Keyboard removal moves focus to the next title, then back to the empty shelf');
 } finally {
   await browser.close();
 }

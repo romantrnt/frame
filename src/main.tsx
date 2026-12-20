@@ -8,6 +8,7 @@ import { ErrorBoundary } from './components/ui/ErrorBoundary';
 import './styles.css';
 import './cinema.css';
 import './pages/shelves.css';
+import './components/ui/navigation.css';
 import { Projectionist } from './components/Projectionist';
 import { bootstrap } from './services/session';
 const root = ReactDOM.createRoot(document.getElementById('root')!);

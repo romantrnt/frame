@@ -11,12 +11,14 @@ function warnBeforeUnload(event: BeforeUnloadEvent) {
 
 export function AccessRecovery({ code, onDone }: { code?: string; onDone: () => void }) {
   const modal = useRef<HTMLDialogElement>(null);
+  const heading = useRef<HTMLHeadingElement>(null);
   const manual = useRef<HTMLElement>(null);
   const [copyStatus, setCopyStatus] = useState<'idle' | 'copied' | 'manual'>('idle');
 
   useEffect(() => {
     const element = modal.current;
     element?.showModal();
+    heading.current?.focus();
     if (code) window.addEventListener('beforeunload', warnBeforeUnload);
     return () => {
       if (element?.open) element.close();
@@ -56,7 +58,9 @@ export function AccessRecovery({ code, onDone }: { code?: string; onDone: () => 
       aria-describedby="recovery-help"
       onCancel={(event) => event.preventDefault()}
     >
-      <h2 id="recovery-title">{t('Код восстановления')}</h2>
+      <h2 ref={heading} id="recovery-title" tabIndex={-1}>
+        {t('Код восстановления')}
+      </h2>
       <p id="recovery-help" className="account-dialog-description">
         {code
           ? t(

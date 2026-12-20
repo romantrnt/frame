@@ -48,6 +48,22 @@ afterEach(() => {
 });
 
 describe('rendered application accessibility', () => {
+  it('restores focus to the trigger when escaping from a navigation menu', async () => {
+    const user = userEvent.setup();
+    renderApp('/');
+    await screen.findByRole('heading', { level: 1 });
+    for (const name of ['Меню профиля', 'Открыть навигацию']) {
+      const trigger = screen.getByRole('button', { name });
+      await user.click(trigger);
+      await user.tab();
+      expect(trigger).toHaveAttribute('aria-expanded', 'true');
+      expect(trigger).not.toHaveFocus();
+      await user.keyboard('{Escape}');
+      expect(trigger).toHaveAttribute('aria-expanded', 'false');
+      expect(trigger).toHaveFocus();
+    }
+  });
+
   it('labels catalog controls and expanded filters without ARIA violations', async () => {
     const user = userEvent.setup();
     renderApp('/catalog');

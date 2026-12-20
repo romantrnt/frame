@@ -60,6 +60,19 @@ try {
     const panel = p.locator('#playback-settings');
     assert.ok(await panel.evaluate((el) => el.clientWidth >= el.scrollWidth - 1));
     assert.deepEqual(await vid.boundingBox(), rectBefore);
+    if (width <= 390) {
+      const bounds = await panel.boundingBox();
+      const actions = await p.locator('.moment-actions').boundingBox();
+      assert.ok(bounds.y >= rectBefore.y + rectBefore.height - 1);
+      assert.ok(bounds.y + bounds.height <= actions.y + 1, 'menu must not cover moment actions');
+    }
+    if (!touch) {
+      await button('1×').focus();
+      await p.keyboard.press('ArrowRight');
+      await panel.locator('button[aria-pressed=true][aria-label="1.25×"]:focus').waitFor();
+      assert.equal(await vid.evaluate((v) => v.playbackRate), 1.25);
+      assert.ok(Math.abs((await vid.evaluate((v) => v.currentTime)) - 73.2) < 0.1);
+    }
     await click(button('1.5×'));
     assert.equal(await vid.evaluate((v) => v.playbackRate), 1.5);
     await panel.locator('button[aria-pressed=true][aria-label="1.5×"]').waitFor();

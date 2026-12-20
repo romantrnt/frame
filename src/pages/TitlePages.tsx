@@ -436,7 +436,9 @@ function TitleContent({ show, library, toggleLibrary, notify }: BrowseProps & { 
             <button
               type="button"
               className="list-action"
-              aria-label={t('Сохранить в список')}
+              aria-label={
+                saved || list.includes(show.id) ? t('Изменить списки') : t('Сохранить в список')
+              }
               aria-keyshortcuts="S"
               data-key="S"
               aria-haspopup="dialog"
@@ -453,7 +455,6 @@ function TitleContent({ show, library, toggleLibrary, notify }: BrowseProps & { 
               type="button"
               className="list-action"
               aria-label={t('Поделиться')}
-              title={t('Поделиться')}
               onClick={() => void shareCurrentPage(notify)}
             >
               <Share2 size={21} />
@@ -798,9 +799,14 @@ function WatchContent({ show, library, toggleLibrary, notify }: BrowseProps & { 
       )}
       <div className="watch-content">
         <header className="watch-heading">
-          <Link to={`/title/${show.id}`} className="title-back">
-            <ArrowLeft size={18} />
-            <span>{show.type === 'movie' ? t('К описанию') : show.title}</span>
+          <Link
+            to={`/title/${show.id}`}
+            className="title-back"
+            aria-label={show.type === 'movie' ? t('К описанию') : show.title}
+            data-hint={show.type === 'movie' ? '' : undefined}
+          >
+            <ArrowLeft size={21} />
+            {show.type === 'series' && <span>{show.title}</span>}
           </Link>
           <Link to="/" className="watch-home" aria-label={t('FRAME — главная')}>
             frame.
@@ -824,14 +830,8 @@ function WatchContent({ show, library, toggleLibrary, notify }: BrowseProps & { 
               theaterAvailable={theaterAvailable}
               onTheaterChange={toggleTheater}
             />
-            <Moments
-              key={selected.id + ':' + initialTime}
-              identity={JSON.stringify([show.id, season, selected.episode])}
-              host={watchRef}
-              notify={notify}
-            />
             <div className="watch-episode-info">
-              <div>
+              <div className="watch-episode-title">
                 <h1>{selected.title}</h1>
                 <div className="watch-episode-meta">
                   {show.type === 'series' && (
@@ -848,10 +848,38 @@ function WatchContent({ show, library, toggleLibrary, notify }: BrowseProps & { 
                       {Math.round(selected.durationSeconds / 60)} {t('мин')}
                     </span>
                   )}
+                  {show.type === 'series' && (
+                    <div className="watch-episode-navigation">
+                      <button
+                        className="icon-btn"
+                        data-hint
+                        aria-label={t('Предыдущая')}
+                        disabled={!previous}
+                        onClick={() => {
+                          if (previous) selectEpisode(previous);
+                        }}
+                      >
+                        <SkipBack size={17} />
+                      </button>
+                      <button
+                        className="icon-btn"
+                        data-hint
+                        aria-label={t('Следующая серия')}
+                        disabled={!next}
+                        onClick={nextEpisode}
+                      >
+                        <SkipForward size={17} />
+                      </button>
+                    </div>
+                  )}
                 </div>
-                <p>{selected.description || show.description}</p>
-                <FilmCreditLink show={show} />
               </div>
+              <Moments
+                key={selected.id + ':' + initialTime}
+                identity={JSON.stringify([show.id, season, selected.episode])}
+                host={watchRef}
+                notify={notify}
+              />
               <div className="watch-save-actions">
                 <button
                   className="icon-btn"
@@ -859,28 +887,14 @@ function WatchContent({ show, library, toggleLibrary, notify }: BrowseProps & { 
                   aria-pressed={saved}
                   onClick={() => toggleLibrary(show.id)}
                 >
-                  {saved ? <Check size={20} /> : <Bookmark size={20} />}
+                  <Bookmark size={20} fill={saved ? 'currentColor' : 'none'} />
                 </button>
+              </div>
+              <div className="watch-description">
+                <p>{selected.description || show.description}</p>
+                <FilmCreditLink show={show} />
               </div>
             </div>
-            {show.type === 'series' && (
-              <div className="watch-episode-navigation">
-                <button
-                  className="btn btn-glass"
-                  disabled={!previous}
-                  onClick={() => {
-                    if (previous) selectEpisode(previous);
-                  }}
-                >
-                  <SkipBack size={17} />
-                  {t('Предыдущая')}
-                </button>
-                <button className="btn btn-world" disabled={!next} onClick={nextEpisode}>
-                  {t('Следующая серия')}
-                  <SkipForward size={17} />
-                </button>
-              </div>
-            )}
           </div>
 
           {show.type === 'series' && (

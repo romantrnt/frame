@@ -72,6 +72,10 @@ describe('Self-service accounts', () => {
     await user.type(screen.getByLabelText('Пароль', { exact: true }), 'short');
     await user.click(screen.getByRole('button', { name: 'Зарегистрироваться' }));
     expect(screen.getByRole('alert')).toHaveTextContent('от 12 до 200 символов');
+    expect(screen.getByLabelText('Пароль', { exact: true })).toHaveFocus();
+    expect(screen.getByLabelText('Пароль', { exact: true })).toHaveAccessibleDescription(
+      'Пароль должен содержать от 12 до 200 символов.',
+    );
     expect(fake.api).not.toHaveBeenCalled();
 
     await user.clear(screen.getByLabelText('Пароль', { exact: true }));
@@ -79,6 +83,7 @@ describe('Self-service accounts', () => {
     await user.click(screen.getByRole('button', { name: 'Зарегистрироваться' }));
     const dialog = await screen.findByRole('dialog', { name: 'Код восстановления' });
     expect(within(dialog).getByText(code)).toBeVisible();
+    expect(within(dialog).getByRole('heading')).toHaveFocus();
     expect(screen.getByLabelText('Пароль', { exact: true })).toHaveValue('');
     expect(fake.api).toHaveBeenCalledExactlyOnceWith('/register', {
       username: 'viewer.qa',
@@ -102,6 +107,22 @@ describe('Self-service accounts', () => {
     expect(within(dialog).getByText(replacement)).toBeVisible();
     expect(within(dialog).queryByText(code)).not.toBeInTheDocument();
     expect(fake.announce).toHaveBeenCalledOnce();
+  });
+
+  it('focuses a server rejection and keeps the recovery form editable', async () => {
+    fake.api.mockRejectedValue(new Error('Не удалось восстановить доступ.'));
+    const user = userEvent.setup();
+    page();
+    await user.click(screen.getByRole('button', { name: 'Забыли пароль?' }));
+    const field = screen.getByLabelText('Код восстановления', { exact: true });
+    await user.type(field, code);
+    await user.type(screen.getByLabelText('Новый пароль', { exact: true }), password);
+    await user.click(screen.getByRole('button', { name: 'Восстановить доступ' }));
+    expect(await screen.findByRole('alert')).toHaveFocus();
+    expect(field).toHaveValue(code);
+    await user.click(screen.getByRole('button', { name: 'Ко входу' }));
+    expect(screen.getByRole('heading', { name: 'Вход в Frame' })).toHaveFocus();
+    expect(field).not.toBeInTheDocument();
   });
 
   it('requires the current password to rotate and removes the code on completion', async () => {

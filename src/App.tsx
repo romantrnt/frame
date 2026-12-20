@@ -3,16 +3,7 @@ import { LanguageSelect, useLanguage } from './i18n';
 import { Credits } from './components/Projection';
 import { demoMode, session, serverMode } from './services/session';
 import { Access } from './pages/Access';
-import {
-  lazy,
-  Suspense,
-  useCallback,
-  useDeferredValue,
-  useEffect,
-  useMemo,
-  useRef,
-  useState,
-} from 'react';
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   Routes,
   Route,
@@ -28,7 +19,7 @@ import {
   X,
   Sun,
   Moon,
-  Check,
+  Info,
   ArrowUpRight,
   Menu,
   Settings,
@@ -45,18 +36,49 @@ import { useCatalog } from './hooks/useCatalog';
 import { useLibrary } from './hooks/useLibrary';
 import { initEngine } from './engine';
 import { loadPreferences } from './stores/preferences';
+import { avatarOptions } from './components/avatars';
 import { loadProfile } from './stores/profile';
 import { Artwork, PageSkeleton } from './components/Shared';
 import { Dialog } from './components/ui/Dialog';
 import { ErrorBoundary } from './components/ui/ErrorBoundary';
 
+// A transition keeps the previous screen interactive. Only announce a slow chunk
+// if the viewer is still going to the same destination.
+function pageChunk<T>(load: Promise<T>) {
+  const destination = window.location.hash;
+  const timer = window.setTimeout(() => {
+    if (destination === window.location.hash) {
+      window.dispatchEvent(new CustomEvent('frame:route-wait', { detail: destination }));
+    }
+  }, 350);
+  return load.finally(() => window.clearTimeout(timer));
+}
+
+function RouteProgress() {
+  const route = useLocation();
+  const [waiting, setWaiting] = useState('');
+  useEffect(() => {
+    const show = (event: Event) => setWaiting((event as CustomEvent<string>).detail);
+    const clear = () => setWaiting('');
+    window.addEventListener('frame:route-wait', show);
+    window.addEventListener('popstate', clear);
+    return () => {
+      window.removeEventListener('frame:route-wait', show);
+      window.removeEventListener('popstate', clear);
+    };
+  }, []);
+  useEffect(() => setWaiting(''), [route.key]);
+  if (!waiting || waiting === '#' + route.pathname + route.search + route.hash) return null;
+  return <progress className="route-progress" aria-label={t('Загрузка страницы')} />;
+}
+
 const FilmCredits = lazy(() =>
-  import('./pages/FilmCredits').then((m) => ({ default: m.FilmCredits })),
+  pageChunk(import('./pages/FilmCredits')).then((m) => ({ default: m.FilmCredits })),
 );
 const CinemaIntro = lazy(() => import('./components/intro/CinemaIntro'));
-const browse = () => import('./pages/BrowsePages');
-const titlePages = () => import('./pages/TitlePages');
-const account = () => import('./pages/AccountPages');
+const browse = () => pageChunk(import('./pages/BrowsePages'));
+const titlePages = () => pageChunk(import('./pages/TitlePages'));
+const account = () => pageChunk(import('./pages/AccountPages'));
 const HomePage = lazy(() => browse().then((module) => ({ default: module.HomePage })));
 const PersonPage = lazy(() => browse().then((module) => ({ default: module.PersonPage })));
 const CatalogPage = lazy(() => browse().then((module) => ({ default: module.CatalogPage })));
@@ -83,14 +105,6 @@ const pageTitles: Record<string, string> = {
   '/settings': 'Настройки',
   '/admin': 'Управление',
 };
-const avatarColors: Record<string, string> = {
-  orbit: '#b8bfcb',
-  portal: '#b8e986',
-  ladybug: '#ff647e',
-  star: '#f2b8db',
-  chemistry: '#a6c39b',
-  moon: '#b5c9f0',
-};
 const getViewer = loadProfile;
 const getRecent = (): string[] => {
   const value = readStorage<unknown>('frame:recent-searches', []);
@@ -112,6 +126,10 @@ export default function App() {
   const location = useLocation();
   const navigate = useNavigate();
   const [viewer, setViewer] = useState(getViewer);
+  const Avatar =
+    !session.user && viewer.avatar === 'orbit' && viewer.name === 'Киноман'
+      ? User
+      : (avatarOptions.find((item) => item.id === viewer.avatar)?.icon ?? User);
   const [intro, setIntro] = useState(false);
   const finishIntro = useCallback(() => setIntro(false), []);
   const [syncFailed, setSyncFailed] = useState(false);
@@ -128,7 +146,6 @@ export default function App() {
   const [search, setSearch] = useState(false);
   const [query, setQuery] = useState('');
   const [recentIds, setRecentIds] = useState(getRecent);
-  const deferredQuery = useDeferredValue(query);
   const [activeResult, setActiveResult] = useState(-1);
   const [profile, setProfile] = useState(false);
   const [mobile, setMobile] = useState(false);
@@ -136,6 +153,8 @@ export default function App() {
   const [online, setOnline] = useState(() => navigator.onLine);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const searchInput = useRef<HTMLInputElement>(null);
+  const avatarButton = useRef<HTMLButtonElement>(null);
+  const mobileButton = useRef<HTMLButtonElement>(null);
   const profileRef = useRef<HTMLDivElement>(null);
   const mainRef = useRef<HTMLElement>(null);
   const initialRoute = useRef(true);
@@ -220,6 +239,7 @@ export default function App() {
     };
   }, []);
   useEffect(() => {
+    if (!initialRoute.current) setToast('');
     setShortcuts(false);
     setSearch(false);
     setProfile(false);
@@ -286,13 +306,15 @@ export default function App() {
         if (!document.querySelector('dialog[open]:not(.search-dialog)')) focusSearch();
       }
       if (event.key === 'Escape') {
+        if (profile) avatarButton.current?.focus({ preventScroll: true });
+        if (mobile) mobileButton.current?.focus({ preventScroll: true });
         setSearch(false);
         setProfile(false);
         setMobile(false);
       }
     };
-    const outside = (event: PointerEvent) => {
-      setShortcuts(false);
+    const outside = (event: PointerEvent | FocusEvent) => {
+      if (event.type === 'pointerdown') setShortcuts(false);
       if (
         event.target instanceof Element &&
         !event.target.closest('#mobile-navigation,.mobile-menu-button')
@@ -303,16 +325,23 @@ export default function App() {
     };
     document.addEventListener('keydown', keyboard);
     document.addEventListener('pointerdown', outside);
+    document.addEventListener('focusin', outside);
     return () => {
       document.removeEventListener('keydown', keyboard);
       document.removeEventListener('pointerdown', outside);
+      document.removeEventListener('focusin', outside);
     };
-  }, [navigate, location.pathname, isCatalog, isWatch]);
-  const results = useMemo(
-    () => catalog.filter(index.find(deferredQuery)).slice(0, 8),
-    [index, catalog, deferredQuery],
+  }, [navigate, location.pathname, isCatalog, isWatch, profile, mobile]);
+  const matching = useMemo(
+    () => (search ? catalog.filter(index.find(query)) : []),
+    [index, catalog, query, search],
   );
-  useEffect(() => setActiveResult(-1), [deferredQuery]);
+  const results = matching.slice(0, 8);
+  useEffect(() => {
+    setActiveResult(-1);
+    const body = searchInput.current?.closest('dialog')?.querySelector('.search-body');
+    if (body) body.scrollTop = 0;
+  }, [query, search]);
   useEffect(() => {
     if (activeResult >= 0)
       document
@@ -330,6 +359,18 @@ export default function App() {
     setSearch(false);
     setQuery('');
     navigate(`/title/${id}`);
+  };
+  const closeNavigation = (event: React.MouseEvent) => {
+    if (
+      event.target instanceof Element &&
+      event.target.closest('a') &&
+      !event.ctrlKey &&
+      !event.metaKey &&
+      !event.shiftKey
+    ) {
+      setMobile(false);
+      setProfile(false);
+    }
   };
   const recent = Array.isArray(recentIds)
     ? recentIds.map((id) => catalog.find((show) => show.id === id)).filter(Boolean)
@@ -415,54 +456,62 @@ export default function App() {
                 aria-label={t('Меню профиля')}
                 aria-expanded={profile}
                 aria-controls="profile-menu"
-                style={
-                  {
-                    '--avatar-color': avatarColors[viewer.avatar] || avatarColors.orbit,
-                  } as React.CSSProperties
-                }
+                ref={avatarButton}
                 onClick={() => {
                   setMobile(false);
                   setProfile((value) => !value);
                 }}
               >
-                <User size={20} />
+                <Avatar size={20} />
               </button>
               {profile && (
-                <nav id="profile-menu" className="popover profile-menu" aria-label={t('Профиль')}>
+                <nav
+                  onClick={closeNavigation}
+                  id="profile-menu"
+                  className="popover profile-menu"
+                  aria-label={t('Профиль')}
+                >
                   <div className="profile-menu-name">
-                    {session.user?.username ||
-                      (viewer.name === 'Киноман' ? t('Киноман') : viewer.name)}
+                    {viewer.name === 'Киноман'
+                      ? session.user?.username || t('Киноман')
+                      : viewer.name}
+                    {session.user &&
+                      viewer.name !== 'Киноман' &&
+                      session.user.username !== viewer.name && (
+                        <small>{session.user.username}</small>
+                      )}
                   </div>
                   <LanguageSelect />
                   {serverMode && (
-                    <Link to="/access">
+                    <NavLink to="/access">
                       <User size={18} />
                       {session.user ? t('Аккаунт и выход') : t('Войти')}
-                    </Link>
+                    </NavLink>
                   )}
-                  <Link to="/profile">
-                    <User size={18} />
+                  <NavLink to="/profile">
+                    <Avatar size={18} />
                     {t('Мой профиль')}
-                  </Link>
-                  <Link to="/history">
+                  </NavLink>
+                  <NavLink to="/history">
                     <Clock size={18} />
                     {t('История просмотра')}
-                  </Link>
-                  <Link to="/settings">
+                  </NavLink>
+                  <NavLink to="/settings">
                     <Settings size={18} />
                     {t('Настройки')}
-                  </Link>
+                  </NavLink>
                   {!demoMode && (!serverMode || session.user?.admin) && (
-                    <Link to="/admin" onPointerEnter={() => void account()}>
+                    <NavLink to="/admin" onPointerEnter={() => void import('./pages/AccountPages')}>
                       <Shield size={18} />
                       {t('Управление')}
-                    </Link>
+                    </NavLink>
                   )}
                 </nav>
               )}
             </div>
             <button
               type="button"
+              ref={mobileButton}
               className="icon-btn mobile-menu-button"
               aria-label={mobile ? t('Закрыть навигацию') : t('Открыть навигацию')}
               aria-expanded={mobile}
@@ -478,7 +527,12 @@ export default function App() {
         </header>
       )}
       {mobile && !isWatch && (
-        <nav id="mobile-navigation" className="mobile-nav" aria-label={t('Навигация')}>
+        <nav
+          onClick={closeNavigation}
+          id="mobile-navigation"
+          className="mobile-nav"
+          aria-label={t('Навигация')}
+        >
           <NavLink to="/" end>
             <Home size={20} />
             {t('Главная')}
@@ -528,9 +582,11 @@ export default function App() {
           {t('Нет подключения к сети. Сохранённые данные доступны.')}
         </div>
       )}
+      <RouteProgress />
       <main id="main-content" ref={mainRef} tabIndex={-1}>
-        <ErrorBoundary key={location.pathname}>
-          <Suspense fallback={<PageSkeleton />}>
+        {/* Keep the current page visible while React resolves a lazy route. */}
+        <Suspense fallback={<PageSkeleton />}>
+          <ErrorBoundary key={location.pathname}>
             <Routes>
               <Route path="/" element={<HomePage {...api} />} />
               <Route path="/credits" element={<FilmCredits />} />
@@ -561,8 +617,8 @@ export default function App() {
               )}
               <Route path="*" element={<NotFoundPage />} />
             </Routes>
-          </Suspense>
-        </ErrorBoundary>
+          </ErrorBoundary>
+        </Suspense>
       </main>
       {!isWatch && (
         <footer>
@@ -607,53 +663,61 @@ export default function App() {
         initialFocus={searchInput}
       >
         <div className="search-input-row">
-          <Search size={23} />
-          <input
-            ref={searchInput}
-            value={query}
-            aria-label={t('Название, жанр или актёр')}
-            role="combobox"
-            aria-autocomplete="list"
-            aria-expanded={results.length > 0 && !loading && !error}
-            aria-controls={results.length > 0 && !loading && !error ? 'search-results' : undefined}
-            aria-activedescendant={
-              results[activeResult] ? `search-result-${activeResult}` : undefined
-            }
-            placeholder={t('Фильм, сериал или жанр')}
-            onChange={(event) => setQuery(event.target.value)}
-            onKeyDown={(event) => {
-              if (event.key === 'ArrowDown') {
-                event.preventDefault();
-                setActiveResult((value) => Math.min(value + 1, results.length - 1));
+          <div className="search-field">
+            <Search size={20} />
+            <input
+              ref={searchInput}
+              value={query}
+              maxLength={200}
+              enterKeyHint="search"
+              autoComplete="off"
+              aria-label={t('Название, жанр или актёр')}
+              role="combobox"
+              aria-autocomplete="list"
+              aria-expanded={results.length > 0 && !loading && !error}
+              aria-controls={
+                results.length > 0 && !loading && !error ? 'search-results' : undefined
               }
-              if (event.key === 'ArrowUp') {
-                event.preventDefault();
-                setActiveResult((value) => Math.max(value - 1, 0));
+              aria-activedescendant={
+                results[activeResult] ? `search-result-${activeResult}` : undefined
               }
-              if (event.key === 'Enter' && results[activeResult < 0 ? 0 : activeResult])
-                openResult(results[activeResult < 0 ? 0 : activeResult].id);
-            }}
-          />
-          {query && (
-            <button
-              type="button"
-              className="icon-btn"
-              aria-label={t('Очистить поиск')}
-              onClick={() => {
-                setQuery('');
-                searchInput.current?.focus();
+              placeholder={t('Поиск по каталогу')}
+              onChange={(event) => setQuery(event.target.value)}
+              onKeyDown={(event) => {
+                if (event.nativeEvent.isComposing || !results.length || loading || error) return;
+                if (event.key === 'ArrowDown') {
+                  event.preventDefault();
+                  setActiveResult((value) => (value + 1) % results.length);
+                }
+                if (event.key === 'ArrowUp') {
+                  event.preventDefault();
+                  setActiveResult((value) => (value <= 0 ? results.length - 1 : value - 1));
+                }
+                if (event.key === 'Enter' && results[activeResult < 0 ? 0 : activeResult])
+                  openResult(results[activeResult < 0 ? 0 : activeResult].id);
               }}
-            >
-              <X size={17} />
-            </button>
-          )}
+            />
+            {query && (
+              <button
+                type="button"
+                className="icon-btn"
+                aria-label={t('Очистить поиск')}
+                onClick={() => {
+                  setQuery('');
+                  searchInput.current?.focus();
+                }}
+              >
+                <X size={17} />
+              </button>
+            )}
+          </div>
           <button
             type="button"
-            className="icon-btn close-search"
+            className="close-search"
             aria-label={t('Закрыть поиск')}
             onClick={() => setSearch(false)}
           >
-            <X size={21} />
+            {t('Отмена')}
           </button>
         </div>
         <div className="search-body">
@@ -664,6 +728,7 @@ export default function App() {
                 <button
                   className="text-button"
                   onClick={() => {
+                    searchInput.current?.focus();
                     writeStorage('frame:recent-searches', []);
                     setRecentIds([]);
                   }}
@@ -686,7 +751,13 @@ export default function App() {
           )}
           <div className="search-section-head">
             <h2>{query ? t('Результаты поиска') : t('В каталоге')}</h2>
-            <span aria-live="polite">{query ? results.length : ''}</span>
+            <span aria-live="polite">
+              {query
+                ? matching.length > results.length
+                  ? results.length + ' / ' + matching.length
+                  : matching.length
+                : ''}
+            </span>
           </div>
           {loading ? (
             <p className="search-empty" role="status">
@@ -718,20 +789,20 @@ export default function App() {
                       <small>
                         {show.year}
                         <span>{show.genres[0]}</span>
-                        <span>{show.age}</span>
+                        {show.age && <span>{show.age}</span>}
                       </small>
                     </span>
-                    <span className="search-rating">
-                      {show.rating ? show.rating.toFixed(1) : ''}
-                    </span>
+                    {show.rating > 0 && (
+                      <span className="search-rating">{show.rating.toFixed(1)}</span>
+                    )}
                     <ArrowUpRight size={18} />
                   </div>
                 </li>
               ))}
             </ul>
           ) : (
-            <div className="search-empty">
-              <Search size={28} />
+            <div className="search-empty" role="status">
+              <Projectionist />
               <h3>{t('Ничего не найдено')}</h3>
               <p>{t('Попробуй другое название или жанр.')}</p>
             </div>
@@ -746,7 +817,7 @@ export default function App() {
       <div className="toast-region" aria-live="polite" aria-atomic="true">
         {toast && (
           <div className="snackbar">
-            <Check size={18} />
+            <Info size={18} aria-hidden="true" />
             <span>{toast}</span>
             <button
               type="button"

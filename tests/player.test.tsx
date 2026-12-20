@@ -206,6 +206,27 @@ describe('real and accessible controls', () => {
     expect(panel.querySelector('details')).toBeNull();
   });
 
+  it('moves focus and playback speed together without seeking', async () => {
+    render(<VideoPlayer {...props} />);
+    const video = await ready();
+    fireEvent.click(screen.getByRole('button', { name: 'Настройки плеера' }));
+    const panel = within(screen.getByRole('dialog'));
+    const initial = video.currentTime;
+    for (const [key, rate] of [
+      ['ArrowRight', 1.25],
+      ['End', 2],
+      ['Home', 0.5],
+    ] as const) {
+      fireEvent.keyDown(document.activeElement!, { key });
+      fireEvent.rateChange(video);
+      const active = panel.getByRole('button', { name: rate + '×' });
+      expect(active).toHaveFocus();
+      expect(active).toHaveAttribute('aria-pressed', 'true');
+      expect(video.playbackRate).toBe(rate);
+      expect(video.currentTime).toBe(initial);
+    }
+  });
+
   it('only exposes supported media settings and changes native playback rate', async () => {
     render(<VideoPlayer {...props} />);
     const video = await ready();

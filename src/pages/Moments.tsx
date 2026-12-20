@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type RefObject } from 'react';
-import { ScanLine, Link2, Check, X } from 'lucide-react';
+import { Camera, Link2, Check, X } from 'lucide-react';
 import { deviceKey } from '../services/session';
 import { formatPlaybackTime } from '../components/player/useMediaPlayback';
 import { t } from '../i18n';
@@ -150,18 +150,18 @@ export function Moments({
             data-confirmed={feedback === 'save'}
             aria-keyshortcuts="B"
             data-key="B"
+            data-hint
             aria-label={t('Сохранить момент')}
           >
-            {feedback === 'save' ? <Check size={19} /> : <ScanLine size={19} />}
-            <span>{t('Сохранить момент')}</span>
+            {feedback === 'save' ? <Check size={19} /> : <Camera size={20} />}
           </button>
           <button
             onClick={share}
             data-confirmed={feedback === 'copy'}
+            data-hint
             aria-label={t('Ссылка на момент')}
           >
-            {feedback === 'copy' ? <Check size={18} /> : <Link2 size={18} />}
-            <span>{t('Ссылка на момент')}</span>
+            {feedback === 'copy' ? <Check size={18} /> : <Link2 size={20} />}
           </button>
         </div>
       )}

@@ -266,6 +266,8 @@ export const ui: Record<string, [string, string]> = {
     'Couldn’t copy the link. Copy it from the address bar.',
     '无法复制链接，请从地址栏复制。',
   ],
+  'Изменить списки': ['Edit lists', '编辑列表'],
+  'Убрать из очереди': ['Remove from queue', '移出待看列表'],
   'Сохранить в список': ['Save to list', '保存至列表'],
   Поделиться: ['Share', '分享'],
   Трейлер: ['Trailer', '预告片'],

@@ -2479,6 +2479,20 @@ html.night :is(.account-page, .account-dialog, .access-page) .btn-primary:not(:d
   margin: -6px 0 0;
   font-size: 0.8125rem;
 }
+.access-form .access-field-error,
+.access-window .access-form .access-request-error {
+  color: var(--account-error);
+  font-size: 0.875rem;
+  line-height: 1.5;
+}
+.access-window .access-request-error:focus {
+  outline: 2px solid var(--accent);
+  outline-offset: 4px;
+}
+.access-window .access-form > h1:focus,
+.recovery-receipt h2:focus {
+  outline: none;
+}
 .access-window .access-form [aria-invalid='true'] {
   border-color: var(--account-error);
 }
@@ -2607,5 +2621,26 @@ html.night :is(.account-page, .account-dialog, .access-page) .btn-primary:not(:d
 @media (max-width: 420px) {
   .account-page .account-sidebar nav:has(.account-nav-admin) a {
     font-size: 11px;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .access-window :is(.access-actions button, .access-secondary button),
+  .account-avatar-option .account-avatar {
+    transition:
+      transform 100ms ease,
+      background-color 100ms ease;
+  }
+  .access-window :is(.access-actions button, .access-secondary button):not(:disabled):active,
+  .account-avatar-option:has(input:not(:disabled)):active .account-avatar {
+    transform: translateY(1px);
+  }
+}
+
+@media (max-width: 340px) {
+  .account-avatar-options {
+    display: grid;
+    grid-template-columns: repeat(3, 44px);
+    gap: 6px;
   }
 }
