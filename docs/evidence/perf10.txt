@@ -1,0 +1,5 @@
+4x CPU, 4.8 Mbps, 100 ms. Watch link visible ms 3982
+click to playback ms 3932
+seek to 350 s ms 721 pre-buffer seconds 13.206
+continuous playback seconds 90
+[{"iteration":0,"heapMiB":"5.90","documents":3,"nodes":764,"jsEventListeners":381},{"iteration":4,"heapMiB":"6.47","documents":10,"nodes":816,"jsEventListeners":381},{"iteration":8,"heapMiB":"6.78","documents":10,"nodes":816,"jsEventListeners":381},{"iteration":12,"heapMiB":"6.84","documents":10,"nodes":816,"jsEventListeners":381}]

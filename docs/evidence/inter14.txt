@@ -1,0 +1,4 @@
+Poster scrub, intro clock and Escape OK
+Cross-language search, genre, person, reload OK
+Scene deep link, bookmark, duplicate, revisit, clipboard, reload, remove OK
+22 viewport sizes, header controls and full catalog OK

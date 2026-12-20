@@ -1,0 +1,28 @@
+services:
+  app:
+    environment:
+      ENGINE_URL: http://engine:7859
+      ENGINE_TOKEN: ${ENGINE_TOKEN:?Set ENGINE_TOKEN}
+  engine:
+    build: ./engine
+    restart: unless-stopped
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    read_only: true
+    tmpfs: [/tmp:size=16m]
+    environment:
+      FRAME_ENGINE_TOKEN: ${ENGINE_TOKEN:?Set ENGINE_TOKEN}
+      FRAME_ENGINE_DHT: ${FRAME_ENGINE_DHT:-0}
+      FRAME_ENGINE_TRACKERS: ${FRAME_ENGINE_TRACKERS:-}
+      FRAME_ENGINE_CACHE_MIB: ${FRAME_ENGINE_CACHE_MIB:-4096}
+      FRAME_ENGINE_UPLOAD_KIB: ${FRAME_ENGINE_UPLOAD_KIB:-128}
+      FRAME_ENGINE_MAX_SESSIONS: ${FRAME_ENGINE_MAX_SESSIONS:-2}
+    volumes: [cache:/cache]
+    mem_limit: 1g
+    cpus: 1.5
+    pids_limit: 128
+    logging:
+      driver: json-file
+      options: {max-size: "10m", max-file: "3"}
+volumes:
+  cache: {}

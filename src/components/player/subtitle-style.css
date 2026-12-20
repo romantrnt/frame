@@ -1,0 +1,87 @@
+.fp-settings .fp-subtitle-style {
+  min-width: 0;
+  margin: 10px 0 4px;
+  padding: 8px 0 0;
+  border: 0;
+  border-top: 1px solid #ffffff22;
+}
+
+.fp-subtitle-style legend {
+  color: #f6f6f5;
+  padding-right: 10px;
+  font-size: 0.875rem;
+  font-weight: 650;
+}
+
+.fp-subtitle-style .fp-subtitle-sample {
+  position: relative;
+  min-height: 59px;
+  border-radius: 6px;
+  background: linear-gradient(120deg, #2c3747, #69564a 62%, #323b49);
+  overflow: hidden;
+}
+
+.fp-subtitle-sample span {
+  position: absolute;
+  left: 50%;
+  top: 74%;
+  transform: translate(-50%, -50%);
+  padding: 2px 5px;
+  background: var(--frame-cue-bg);
+  color: white;
+  font-size: calc(var(--frame-cue-size) * 0.84);
+  white-space: nowrap;
+  text-shadow: 0 1px 3px #000;
+}
+
+.fp-subtitle-sample[data-position='center'] span {
+  top: 50%;
+}
+
+.fp-subtitle-sample[data-position='top'] span {
+  top: 27%;
+}
+
+.fp-subtitle-style input[type='range'] {
+  min-width: 70px;
+  width: min(46%, 123px);
+  accent-color: #e8ded0;
+}
+
+.fp-subtitle-style output {
+  display: inline-block;
+  margin-left: 3px;
+  color: #bec3cf;
+  font-size: 0.75rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.fp-subtitle-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 5px;
+}
+
+.fp-subtitle-actions button {
+  min-height: 36px;
+  padding: 4px 8px;
+  background: #25272c;
+  color: #f5f5f3;
+  border: 1px solid #ffffff2d;
+  border-radius: 5px;
+  font-size: 0.75rem;
+}
+
+.fp-subtitle-actions button:last-child {
+  background: #f0eae0;
+  color: #17171a;
+  border-color: transparent;
+}
+
+.fp-subtitle-notice {
+  margin: 6px 0 0;
+  color: #d8dbe3;
+  font-size: 0.75rem;
+}

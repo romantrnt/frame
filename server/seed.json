@@ -1,0 +1,609 @@
+{
+  "items": [
+    {
+      "id": "spring",
+      "title": "Весна",
+      "originalTitle": "Spring",
+      "year": 2019,
+      "rating": 0,
+      "genres": [
+        "Анимация",
+        "Фэнтези",
+        "Короткий метр"
+      ],
+      "seasons": 1,
+      "age": "",
+      "poster": "/films/spring-poster.webp",
+      "backdrop": "/films/spring-backdrop.webp",
+      "color": "#d6b896",
+      "description": "В горной долине зима никак не кончается. Юная пастушка и её пёс отправляются в лес, где спят древние духи, от которых зависит приход весны.",
+      "type": "movie",
+      "tagline": "",
+      "duration": 8,
+      "episodeNames": [
+        "Весна"
+      ],
+      "directors": [
+        "Энди Горачек"
+      ],
+      "cast": [],
+      "visible": true,
+      "availableSeasons": [
+        1
+      ],
+      "episodes": [
+        {
+          "id": "spring-feature",
+          "showId": "spring",
+          "season": 1,
+          "episode": 0,
+          "title": "Весна",
+          "durationSeconds": 464.167,
+          "thumbnail": "/films/spring-backdrop.webp",
+          "availability": "available"
+        }
+      ]
+    },
+    {
+      "id": "sintel",
+      "title": "Синтел",
+      "originalTitle": "Sintel",
+      "year": 2010,
+      "rating": 0,
+      "genres": [
+        "Анимация",
+        "Фэнтези",
+        "Приключения",
+        "Короткий метр"
+      ],
+      "seasons": 1,
+      "age": "",
+      "poster": "/films/sintel-poster.webp",
+      "backdrop": "/films/sintel-backdrop.webp",
+      "color": "#daa36c",
+      "description": "Синтел выхаживает раненого дракончика, но однажды его уносит взрослый дракон. Поиски приводят девушку через горные перевалы к пещере, где ей предстоит сделать выбор.",
+      "type": "movie",
+      "tagline": "",
+      "duration": 15,
+      "episodeNames": [
+        "Синтел"
+      ],
+      "directors": [
+        "Колин Леви"
+      ],
+      "trailer": "/films/sintel-trailer.mp4",
+      "cast": [
+        "Халина Рейн",
+        "Рутгер Хауэр"
+      ],
+      "visible": true,
+      "availableSeasons": [
+        1
+      ],
+      "episodes": [
+        {
+          "id": "sintel-feature",
+          "showId": "sintel",
+          "season": 1,
+          "episode": 0,
+          "title": "Синтел",
+          "durationSeconds": 888,
+          "thumbnail": "/films/sintel-backdrop.webp",
+          "availability": "available"
+        }
+      ]
+    },
+    {
+      "id": "charge",
+      "title": "Заряд",
+      "originalTitle": "Charge",
+      "year": 2022,
+      "rating": 0,
+      "genres": [
+        "Анимация",
+        "Фантастика",
+        "Короткий метр"
+      ],
+      "seasons": 1,
+      "age": "",
+      "poster": "/films/charge-poster.webp",
+      "backdrop": "/films/charge-backdrop.webp",
+      "color": "#75c7e8",
+      "description": "В мире, где энергия на исходе, старик пробирается на фабрику батарей. Одно неверное движение будит охранного робота.",
+      "type": "movie",
+      "tagline": "",
+      "duration": 4,
+      "episodeNames": [
+        "Заряд"
+      ],
+      "directors": [
+        "Хьяльти Хьяульмарссон"
+      ],
+      "cast": [],
+      "visible": true,
+      "availableSeasons": [
+        1
+      ],
+      "episodes": [
+        {
+          "id": "charge-feature",
+          "showId": "charge",
+          "season": 1,
+          "episode": 0,
+          "title": "Заряд",
+          "durationSeconds": 263,
+          "thumbnail": "/films/charge-backdrop.webp",
+          "availability": "available"
+        }
+      ]
+    },
+    {
+      "id": "big-buck-bunny",
+      "title": "Большой Бак Банни",
+      "originalTitle": "Big Buck Bunny",
+      "year": 2008,
+      "rating": 0,
+      "genres": [
+        "Анимация",
+        "Комедия",
+        "Короткий метр"
+      ],
+      "seasons": 1,
+      "age": "",
+      "poster": "/films/big-buck-bunny-poster.webp",
+      "backdrop": "/films/big-buck-bunny-backdrop.webp",
+      "color": "#a4bc8c",
+      "description": "Кролик Бак любит тишину и бабочек. Когда трое лесных задир портят ему утро, Бак решает преподать им урок.",
+      "type": "movie",
+      "tagline": "",
+      "duration": 10,
+      "episodeNames": [
+        "Большой Бак Банни"
+      ],
+      "directors": [
+        "Саша Гедде"
+      ],
+      "cast": [],
+      "visible": true,
+      "availableSeasons": [
+        1
+      ],
+      "episodes": [
+        {
+          "id": "big-buck-bunny-feature",
+          "showId": "big-buck-bunny",
+          "season": 1,
+          "episode": 0,
+          "title": "Большой Бак Банни",
+          "durationSeconds": 596,
+          "thumbnail": "/films/big-buck-bunny-backdrop.webp",
+          "availability": "available"
+        }
+      ]
+    },
+    {
+      "id": "tears-of-steel",
+      "title": "Стальные слёзы",
+      "originalTitle": "Tears of Steel",
+      "year": 2012,
+      "rating": 0,
+      "genres": [
+        "Фантастика",
+        "Драма",
+        "Короткий метр"
+      ],
+      "seasons": 1,
+      "age": "",
+      "poster": "/films/tears-of-steel-poster.webp",
+      "backdrop": "/films/tears-of-steel-backdrop.webp",
+      "color": "#a6b9c8",
+      "description": "В Амстердаме будущего люди пытаются остановить восстание роботов, воссоздавая одну сцену из прошлого. Началась она с разговора на мосту.",
+      "type": "movie",
+      "tagline": "",
+      "duration": 12,
+      "episodeNames": [
+        "Стальные слёзы"
+      ],
+      "directors": [
+        "Иэн Хьюберт"
+      ],
+      "cast": [
+        "Дерек де Линт",
+        "Серхио Хасселбайнк",
+        "Дениз Реберген"
+      ],
+      "visible": true,
+      "availableSeasons": [
+        1
+      ],
+      "episodes": [
+        {
+          "id": "tears-of-steel-feature",
+          "showId": "tears-of-steel",
+          "season": 1,
+          "episode": 0,
+          "title": "Стальные слёзы",
+          "durationSeconds": 734,
+          "thumbnail": "/films/tears-of-steel-backdrop.webp",
+          "availability": "available"
+        }
+      ]
+    },
+    {
+      "id": "cosmos-laundromat",
+      "title": "Космическая прачечная",
+      "originalTitle": "Cosmos Laundromat: First Cycle",
+      "year": 2015,
+      "rating": 0,
+      "genres": [
+        "Анимация",
+        "Фантастика",
+        "Драма",
+        "Короткий метр"
+      ],
+      "seasons": 1,
+      "age": "",
+      "poster": "/films/cosmos-laundromat-poster.webp",
+      "backdrop": "/films/cosmos-laundromat-backdrop.webp",
+      "color": "#c17d6b",
+      "description": "На пустынном острове баран Франк встречает торговца Виктора. Тот предлагает Франку прожить множество жизней, каждая в новом мире и всего на несколько минут.",
+      "type": "movie",
+      "tagline": "",
+      "duration": 12,
+      "episodeNames": [
+        "Космическая прачечная"
+      ],
+      "directors": [
+        "Матьё Овре"
+      ],
+      "cast": [
+        "Пьер Бокма",
+        "Рейнаут Схолтен ван Ашат",
+        "Браха ван Дусбург"
+      ],
+      "visible": true,
+      "availableSeasons": [
+        1
+      ],
+      "episodes": [
+        {
+          "id": "cosmos-laundromat-feature",
+          "showId": "cosmos-laundromat",
+          "season": 1,
+          "episode": 0,
+          "title": "Космическая прачечная",
+          "durationSeconds": 730,
+          "thumbnail": "/films/cosmos-laundromat-backdrop.webp",
+          "availability": "available"
+        }
+      ]
+    },
+    {
+      "id": "elephants-dream",
+      "title": "Сон слонов",
+      "originalTitle": "Elephants Dream",
+      "year": 2006,
+      "rating": 0,
+      "genres": [
+        "Анимация",
+        "Фантастика",
+        "Короткий метр"
+      ],
+      "seasons": 1,
+      "age": "",
+      "poster": "/films/elephants-dream-poster.webp",
+      "backdrop": "/films/elephants-dream-backdrop.webp",
+      "color": "#b99d77",
+      "description": "Пруг ведёт юного Эмо по огромной машине, полной живых механизмов. Эмо всё меньше верит рассказам своего проводника.",
+      "type": "movie",
+      "tagline": "",
+      "duration": 11,
+      "episodeNames": [
+        "Сон слонов"
+      ],
+      "directors": [
+        "Бассам Курдали"
+      ],
+      "cast": [
+        "Тиго Гернандт",
+        "Кас Янсен"
+      ],
+      "visible": true,
+      "availableSeasons": [
+        1
+      ],
+      "episodes": [
+        {
+          "id": "elephants-dream-feature",
+          "showId": "elephants-dream",
+          "season": 1,
+          "episode": 0,
+          "title": "Сон слонов",
+          "durationSeconds": 654,
+          "thumbnail": "/films/elephants-dream-backdrop.webp",
+          "availability": "available"
+        }
+      ]
+    },
+    {
+      "id": "caminandes",
+      "title": "Каминандес",
+      "originalTitle": "Caminandes",
+      "year": 2013,
+      "rating": 0,
+      "genres": [
+        "Анимация",
+        "Комедия",
+        "Короткий метр"
+      ],
+      "seasons": 1,
+      "age": "",
+      "poster": "/films/caminandes-poster.webp",
+      "backdrop": "/films/caminandes-backdrop.webp",
+      "color": "#dfad74",
+      "description": "Короткие истории о ламе Коро, которая ищет еду в Патагонии. По пути ей попадаются машины, электрическая ограда и пингвин с таким же хорошим аппетитом.",
+      "type": "series",
+      "tagline": "",
+      "duration": 2,
+      "episodeNames": [
+        "Лама и дорога (Llama Drama)",
+        "За оградой (Gran Dillama)",
+        "Друзья (Llamigos)"
+      ],
+      "directors": [
+        "Пабло Васкес"
+      ],
+      "cast": [],
+      "visible": true,
+      "availableSeasons": [
+        1
+      ],
+      "episodes": [
+        {
+          "id": "caminandes-1",
+          "showId": "caminandes",
+          "season": 1,
+          "episode": 0,
+          "title": "Лама и дорога (Llama Drama)",
+          "durationSeconds": 90,
+          "thumbnail": "/films/caminandes-1.webp",
+          "availability": "available",
+          "description": "Лама Коро пытается перебраться на другую сторону дороги в Патагонии."
+        },
+        {
+          "id": "caminandes-2",
+          "showId": "caminandes",
+          "season": 1,
+          "episode": 1,
+          "title": "За оградой (Gran Dillama)",
+          "durationSeconds": 146,
+          "thumbnail": "/films/caminandes-2.webp",
+          "availability": "available",
+          "description": "Между Коро и вкусной травой всего одна ограда. У ограды есть сюрприз."
+        },
+        {
+          "id": "caminandes-3",
+          "showId": "caminandes",
+          "season": 1,
+          "episode": 2,
+          "title": "Друзья (Llamigos)",
+          "durationSeconds": 150,
+          "thumbnail": "/films/caminandes-3.webp",
+          "availability": "available",
+          "description": "В зимней Патагонии Коро и пингвин Оти охотятся за последней ягодой."
+        }
+      ]
+    }
+  ],
+  "playback": [
+    {
+      "showId": "spring",
+      "season": 1,
+      "episode": 0,
+      "title": "Весна",
+      "durationSeconds": 464.167,
+      "isDemo": false,
+      "attribution": "Spring © Blender Foundation · CC BY 4.0",
+      "poster": "/films/spring-backdrop.webp",
+      "sources": [
+        {
+          "src": "/films/spring.mp4",
+          "type": "video/mp4",
+          "height": 360,
+          "label": "Локальная копия"
+        },
+        {
+          "src": "https://video.blender.org/object-storage/web_videos/3d95fb3d-c866-42c8-9db1-fe82f48ccb95-480.mp4",
+          "type": "video/mp4",
+          "height": 480,
+          "label": "Blender"
+        }
+      ],
+      "tracks": []
+    },
+    {
+      "showId": "sintel",
+      "season": 1,
+      "episode": 0,
+      "title": "Синтел",
+      "durationSeconds": 888,
+      "isDemo": false,
+      "attribution": "Sintel © Blender Foundation · CC BY 3.0",
+      "poster": "/films/sintel-backdrop.webp",
+      "sources": [
+        {
+          "src": "https://video.blender.org/object-storage/web_videos/0eb052d0-fd51-43e6-aa33-ecdbf77a5d40-480.mp4",
+          "type": "video/mp4",
+          "height": 480,
+          "label": "Blender"
+        }
+      ],
+      "tracks": [
+        {
+          "src": "/films/sintel-ru.vtt",
+          "kind": "subtitles",
+          "srcLang": "ru",
+          "label": "Русские"
+        },
+        {
+          "src": "/films/sintel-en.vtt",
+          "kind": "subtitles",
+          "srcLang": "en",
+          "label": "Английские"
+        }
+      ]
+    },
+    {
+      "showId": "charge",
+      "season": 1,
+      "episode": 0,
+      "title": "Заряд",
+      "durationSeconds": 263,
+      "isDemo": false,
+      "attribution": "Charge © Blender Foundation · CC BY",
+      "poster": "/films/charge-backdrop.webp",
+      "sources": [
+        {
+          "src": "https://video.blender.org/object-storage/web_videos/70528f27-fd51-479f-8146-abb5a7a81fff-720.mp4",
+          "type": "video/mp4",
+          "height": 720,
+          "label": "Blender"
+        }
+      ],
+      "tracks": []
+    },
+    {
+      "showId": "big-buck-bunny",
+      "season": 1,
+      "episode": 0,
+      "title": "Большой Бак Банни",
+      "durationSeconds": 596,
+      "isDemo": false,
+      "attribution": "Big Buck Bunny © Blender Foundation · CC BY 3.0",
+      "poster": "/films/big-buck-bunny-backdrop.webp",
+      "sources": [
+        {
+          "src": "https://video.blender.org/object-storage/web_videos/bf1f3fb5-b119-4f9f-9930-8e20e892b898-480.mp4",
+          "type": "video/mp4",
+          "height": 480,
+          "label": "Blender"
+        }
+      ],
+      "tracks": []
+    },
+    {
+      "showId": "tears-of-steel",
+      "season": 1,
+      "episode": 0,
+      "title": "Стальные слёзы",
+      "durationSeconds": 734,
+      "isDemo": false,
+      "attribution": "Tears of Steel © Blender Foundation · CC BY 3.0",
+      "poster": "/films/tears-of-steel-backdrop.webp",
+      "sources": [
+        {
+          "src": "https://video.blender.org/object-storage/web_videos/8533ea43-4271-4a57-9694-e9d0b35e1aa1-480.mp4",
+          "type": "video/mp4",
+          "height": 480,
+          "label": "Blender"
+        }
+      ],
+      "tracks": []
+    },
+    {
+      "showId": "cosmos-laundromat",
+      "season": 1,
+      "episode": 0,
+      "title": "Космическая прачечная",
+      "durationSeconds": 730,
+      "isDemo": false,
+      "attribution": "Cosmos Laundromat © Blender Foundation · CC BY 3.0",
+      "poster": "/films/cosmos-laundromat-backdrop.webp",
+      "sources": [
+        {
+          "src": "https://video.blender.org/object-storage/web_videos/f507dfdc-e73e-45a4-9778-d758cbe1ce96-480.mp4",
+          "type": "video/mp4",
+          "height": 480,
+          "label": "Blender"
+        }
+      ],
+      "tracks": []
+    },
+    {
+      "showId": "elephants-dream",
+      "season": 1,
+      "episode": 0,
+      "title": "Сон слонов",
+      "durationSeconds": 654,
+      "isDemo": false,
+      "attribution": "Elephants Dream © Blender Foundation / Netherlands Media Art Institute · CC BY 2.5",
+      "poster": "/films/elephants-dream-backdrop.webp",
+      "sources": [
+        {
+          "src": "https://video.blender.org/object-storage/web_videos/cccc3e60-0291-4ecc-aa56-39b2e2c7d0d5-480.mp4",
+          "type": "video/mp4",
+          "height": 480,
+          "label": "Blender"
+        }
+      ],
+      "tracks": []
+    },
+    {
+      "showId": "caminandes",
+      "season": 1,
+      "episode": 0,
+      "title": "Лама и дорога (Llama Drama)",
+      "durationSeconds": 90,
+      "isDemo": false,
+      "attribution": "Caminandes © Blender Foundation · Creative Commons",
+      "poster": "/films/caminandes-1.webp",
+      "sources": [
+        {
+          "src": "/films/caminandes-1.mp4",
+          "type": "video/mp4",
+          "height": 360,
+          "label": "Локальная копия"
+        }
+      ],
+      "tracks": []
+    },
+    {
+      "showId": "caminandes",
+      "season": 1,
+      "episode": 1,
+      "title": "За оградой (Gran Dillama)",
+      "durationSeconds": 146,
+      "isDemo": false,
+      "attribution": "Caminandes © Blender Foundation · Creative Commons",
+      "poster": "/films/caminandes-2.webp",
+      "sources": [
+        {
+          "src": "https://video.blender.org/object-storage/web_videos/fb70d459-48d2-4db5-adba-813c84f9200a-480.mp4",
+          "type": "video/mp4",
+          "height": 480,
+          "label": "Blender"
+        }
+      ],
+      "tracks": []
+    },
+    {
+      "showId": "caminandes",
+      "season": 1,
+      "episode": 2,
+      "title": "Друзья (Llamigos)",
+      "durationSeconds": 150,
+      "isDemo": false,
+      "attribution": "Caminandes © Blender Foundation · Creative Commons",
+      "poster": "/films/caminandes-3.webp",
+      "sources": [
+        {
+          "src": "https://video.blender.org/object-storage/web_videos/23f3ef79-15dc-44c5-aa45-cf92e78a4509-480.mp4",
+          "type": "video/mp4",
+          "height": 480,
+          "label": "Blender"
+        }
+      ],
+      "tracks": []
+    }
+  ]
+}

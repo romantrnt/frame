@@ -1,0 +1,121 @@
+#root:has(.watch-theater) > :is(.skip-link, .header, .mobile-nav, .offline-notice) {
+  display: none;
+}
+
+.watch-page.watch-theater {
+  --world-bg: #070708;
+  position: relative;
+  display: grid;
+  align-items: center;
+  min-height: 100svh;
+  padding: 73px clamp(20px, 4.2vw, 88px) 62px;
+  overflow: clip;
+  isolation: isolate;
+  background: #070708;
+}
+
+.watch-theater
+  :is(
+    .watch-backdrop,
+    .world-atmosphere,
+    .watch-heading,
+    .watch-episode-info,
+    .watch-episode-navigation,
+    .watch-keyboard-hints,
+    .watch-sidebar
+  ) {
+  display: none;
+}
+
+.watch-cinema-bar {
+  position: fixed;
+  inset: 15px clamp(20px, 4.2vw, 88px) auto;
+  z-index: 3;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  color: #edeae5;
+}
+
+.watch-cinema-bar > span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.watch-cinema-bar .watch-cinema-exit {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  flex-shrink: 0;
+  min-height: 44px;
+  padding: 0 12px;
+  border: 1px solid #ffffff30;
+  border-radius: 4px;
+  background: #141414;
+  color: #ece9e2;
+  font-size: 0.875rem;
+  cursor: pointer;
+}
+
+.watch-cinema-bar .watch-cinema-exit:hover,
+.watch-cinema-bar .watch-cinema-exit:focus-visible {
+  border-color: #e2dcd3;
+  background: #212121;
+}
+
+.watch-theater .watch-content {
+  width: min(100%, 1650px, calc((100svh - 137px) * 16 / 9));
+  max-width: none;
+}
+
+.watch-theater .watch-video-column {
+  position: relative;
+  isolation: isolate;
+}
+
+.watch-theater .fp-player:not(:fullscreen) {
+  max-height: none;
+  aspect-ratio: 16 / 9;
+  border-radius: 5px;
+  outline: 1px solid #ffffff23;
+  outline-offset: -1px;
+  box-shadow: 0 24px 65px #0009;
+}
+
+.watch-theater .fp-playing-title {
+  visibility: hidden;
+}
+
+.watch-cinema-light {
+  position: absolute;
+  z-index: -1;
+  inset: -2% -3% auto;
+  width: 106%;
+  height: auto;
+  aspect-ratio: 16 / 9;
+  filter: blur(clamp(43px, 5vw, 94px)) saturate(0.77);
+  opacity: 0.67;
+  pointer-events: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .watch-cinema-light {
+    display: none;
+  }
+}
+
+.reduce-motion .watch-cinema-light {
+  display: none;
+}
+
+@media (max-width: 760px) {
+  .watch-page .fp-player.fp-player-message {
+    min-height: min(230px, 65svh);
+  }
+}

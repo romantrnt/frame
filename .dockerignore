@@ -1,0 +1,11 @@
+*
+!Dockerfile
+!package*.json
+!index.html
+!tsconfig.json
+!vite.config.ts
+!.env.production
+!src
+!public
+!server
+!scripts/seed.ts

@@ -1,0 +1,25 @@
+{
+  "fileSize": 4372373,
+  "bytesAtFirstFrame": 413413,
+  "ranges": [
+    {
+      "range": "bytes=0-",
+      "worker": true
+    },
+    {
+      "range": "bytes=4325376-",
+      "worker": true
+    },
+    {
+      "range": "bytes=32768-",
+      "worker": true
+    },
+    {
+      "range": "bytes=3342336-",
+      "worker": true
+    }
+  ],
+  "seekSeconds": 39,
+  "peerClosed": true
+}
+No peers: bounded error after 27 seconds

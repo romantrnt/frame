@@ -1,0 +1,9 @@
+quick actions, keyboard, random selection and persistent theme OK
+click to decoded playback <= 690 ms
+seek 136 ms
+resume after closing browser and restarting server 297.074983
+admin user creation and manual media import OK
+touch episode navigation OK
+mobile menu, filter, search, play and pause OK
+missing media shows actionable error
+alternate source selector reachable after error
