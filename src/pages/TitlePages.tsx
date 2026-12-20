@@ -39,6 +39,10 @@ import { VideoPlayer } from '../components/player/VideoPlayer';
 import type { BrowseProps } from './BrowsePages';
 import './titles.css';
 import './theater.css';
+import './cinematheque.css';
+import { sceneTimes } from '../components/scenes';
+import { publicPath } from '../publicPath';
+import { formatPlaybackTime } from '../components/player/useMediaPlayback';
 
 type Episode = Show['episodes'][number];
 type Tab = { id: string; label: string };
@@ -313,7 +317,8 @@ export function TitlePage(props: BrowseProps) {
 function TitleContent({ show, library, toggleLibrary, notify }: BrowseProps & { show: Show }) {
   const { catalog, index } = useCatalog();
   const [tab, setTab] = useState(show.type === 'movie' ? 'about' : 'episodes');
-  const [still, setStill] = useState('');
+
+  const [ink, setInk] = useState(show.color);
   const [chooseList, setChooseList] = useState(false);
   const [trailer, setTrailer] = useState(false);
   useEffect(() => {
@@ -383,13 +388,11 @@ function TitleContent({ show, library, toggleLibrary, notify }: BrowseProps & { 
   }, [show.title]);
 
   return (
-    <div className={`title-page theme-${show.id}`} style={worldStyle(show)}>
+    <div
+      className={`title-page theme-${show.id}`}
+      style={{ ...worldStyle(show), '--frame-ink': ink } as CSSProperties}
+    >
       <section className="title-hero" aria-labelledby="title-heading">
-        <div className="bloom" aria-hidden="true">
-          <Artwork src={still || show.backdrop} sizes="50vw" />
-        </div>
-        <WorldAtmosphere id={show.id} />
-        <Stills show={show} onScene={setStill} />
         <div className="title-hero-content">
           {['rick', 'ladybug', 'star', 'breaking'].includes(show.id) ? (
             <>
@@ -460,6 +463,7 @@ function TitleContent({ show, library, toggleLibrary, notify }: BrowseProps & { 
               <Share2 size={21} />
             </button>
           </div>
+          <Stills key={show.id} show={show} onInk={setInk} />
           <p className="title-description">{show.description}</p>
           {show.trailer && (
             <button
@@ -701,6 +705,7 @@ function WatchContent({ show, library, toggleLibrary, notify }: BrowseProps & { 
     .reverse()
     .find((episode) => episode.availability !== 'unavailable');
   const [panel, setPanel] = useState('episodes');
+  const [revealed, setRevealed] = useState(false);
   const [theater, setTheater] = useState(false);
   const desktopTheater = '(min-width: 760px) and (hover: hover) and (pointer: fine)';
   const [theaterAvailable, setTheaterAvailable] = useState(
@@ -806,7 +811,7 @@ function WatchContent({ show, library, toggleLibrary, notify }: BrowseProps & { 
             data-hint={show.type === 'movie' ? '' : undefined}
           >
             <ArrowLeft size={21} />
-            {show.type === 'series' && <span>{show.title}</span>}
+            <span>{show.title}</span>
           </Link>
           <Link to="/" className="watch-home" aria-label={t('FRAME — главная')}>
             frame.
@@ -891,6 +896,57 @@ function WatchContent({ show, library, toggleLibrary, notify }: BrowseProps & { 
                 </button>
               </div>
               <div className="watch-description">
+                {sceneTimes(show) && (
+                  <>
+                    <button
+                      className="reveal-scenes"
+                      type="button"
+                      aria-expanded={revealed}
+                      onClick={() => setRevealed(!revealed)}
+                    >
+                      {t('Кадры')} <ChevronRight size={18} />
+                    </button>
+                    <div
+                      className="chapter-print"
+                      data-revealed={revealed}
+                      role="group"
+                      aria-label={t('Кадры')}
+                    >
+                      {sceneTimes(show)!
+                        .slice()
+                        .sort((a, b) => a - b)
+                        .filter((at) => !selected.durationSeconds || at < selected.durationSeconds)
+                        .map((at) => (
+                          <button
+                            key={at}
+                            type="button"
+                            aria-label={t('Смотреть с') + ' ' + formatPlaybackTime(at)}
+                            onClick={() => {
+                              const video =
+                                watchRef.current?.querySelector<HTMLVideoElement>(
+                                  '.fp-player > video',
+                                );
+                              if (
+                                !video ||
+                                video.readyState < 1 ||
+                                !Number.isFinite(video.duration)
+                              )
+                                return;
+                              video.currentTime = Math.min(at, video.duration);
+                              video.scrollIntoView({ block: 'nearest' });
+                              void video.play().catch(() => video.focus());
+                            }}
+                          >
+                            <Artwork
+                              src={publicPath('films/scenes/') + show.id + '-' + at + '.webp'}
+                              sizes="200px"
+                            />
+                            <span>{formatPlaybackTime(at)}</span>
+                          </button>
+                        ))}
+                    </div>
+                  </>
+                )}
                 <p>{selected.description || show.description}</p>
                 <FilmCreditLink show={show} />
               </div>

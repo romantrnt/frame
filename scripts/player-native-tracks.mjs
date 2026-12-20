@@ -185,8 +185,12 @@ try {
     const panel = page.getByRole('dialog', { name: 'Playback settings' });
     const video = page.locator('.fp-player video').first();
     const before = await video.evaluate((v) => v.currentTime);
-    await panel.getByRole('combobox', { name: 'Audio track' }).selectOption('1');
-    await panel.getByRole('combobox', { name: 'Subtitles', exact: true }).selectOption('text:1');
+    const option = (name) => panel.getByRole('button', { name, exact: true });
+    await option('Audio track').click();
+    await option('Russian tone').click();
+    await option('Back').click();
+    await option('Subtitles').click();
+    await option('Russian cues').click();
     const switched = await verify(880, 'Русская реплика');
     const after = await video.evaluate((v) => v.currentTime);
     assert(after >= before - 0.3 && after < before + 8);

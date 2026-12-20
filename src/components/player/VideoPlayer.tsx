@@ -14,6 +14,7 @@ import {
   ChevronRight,
   Gauge,
   AudioLines,
+  Captions,
   MonitorPlay,
   RotateCw,
   LoaderCircle,
@@ -41,6 +42,7 @@ import {
   subtitleVariables,
   useSubtitlePosition,
 } from './SubtitleStyleEditor';
+import { PlayerSettings, type SettingsSection } from './PlayerSettings';
 import './player.css';
 
 type VideoPlayerProps = {
@@ -140,6 +142,7 @@ export function VideoPlayer({
   const containerRef = useRef<HTMLDivElement>(null);
   const settingsRef = useRef<HTMLDivElement>(null);
   const settingsButtonRef = useRef<HTMLButtonElement>(null);
+  const retryButtonRef = useRef<HTMLButtonElement>(null);
   const hideTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const messageTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const dismissVideoTap = useRef(false);
@@ -326,16 +329,6 @@ export function VideoPlayer({
 
   useEffect(() => {
     if (!settingsOpen) return;
-    const panelEl = settingsRef.current;
-    if (panelEl) {
-      const keyboard = settingsButtonRef.current?.matches(':focus-visible');
-      const first = panelEl.querySelector<HTMLElement>(
-        '.fp-option select, .fp-rate button[aria-pressed=true]',
-      );
-      if (keyboard || !settingsButtonRef.current?.matches(':focus'))
-        first?.focus({ preventScroll: true });
-      else panelEl.focus({ preventScroll: true });
-    }
     const dismiss = (event: PointerEvent) => {
       if (
         event.target instanceof Node &&
@@ -350,28 +343,25 @@ export function VideoPlayer({
     const dismissOnTabOut = (event: FocusEvent) => {
       if (
         event.target instanceof Node &&
-        !panelEl?.contains(event.target) &&
+        !settingsRef.current?.contains(event.target) &&
         !settingsButtonRef.current?.contains(event.target)
       )
         setSettingsOpen(false);
     };
-    const escape = (event: KeyboardEvent) => {
-      if (event.key !== 'Escape') return;
-      event.preventDefault();
-      event.stopPropagation();
-      setSettingsOpen(false);
-      settingsButtonRef.current?.focus({ preventScroll: true });
-    };
     document.addEventListener('pointerdown', dismiss);
     document.addEventListener('focusin', dismissOnTabOut);
-    settingsRef.current?.addEventListener('keydown', escape);
-    const panel = settingsRef.current;
     return () => {
       document.removeEventListener('pointerdown', dismiss);
       document.removeEventListener('focusin', dismissOnTabOut);
-      panel?.removeEventListener('keydown', escape);
     };
-  }, [settingsOpen, compactSettings]);
+  }, [settingsOpen]);
+
+  useEffect(() => {
+    if (state.status !== 'error' || !settingsOpen) return;
+    if (settingsRef.current?.contains(document.activeElement))
+      retryButtonRef.current?.focus({ preventScroll: true });
+    setSettingsOpen(false);
+  }, [state.status, settingsOpen]);
 
   useEffect(() => {
     if (state.status !== 'ended' || !autoNext || !nextTitle) {
@@ -422,191 +412,126 @@ export function VideoPlayer({
     setSettingsOpen(false);
     settingsButtonRef.current?.focus({ preventScroll: true });
   };
+  const audioNotice =
+    state.audioNotice === 'fallback'
+      ? t('Предпочтительная аудиодорожка недоступна. Включена {track}.', {
+          track: playbackChoiceLabel(
+            state.audioTracks.find((item) => item.id === state.audioTrack) ?? { id: '', label: '' },
+          ),
+        })
+      : state.audioNotice
+        ? t('Этот источник не позволяет выбрать аудиодорожку.')
+        : undefined;
+  const captionNotice =
+    state.captionNotice === 'fallback'
+      ? t('Предпочтительные субтитры недоступны. Включены {track}.', {
+          track: playbackChoiceLabel(
+            state.captions.find((item) => item.id === state.caption) ?? { id: '', label: '' },
+          ),
+        })
+      : state.captionNotice
+        ? t('У этого источника нет субтитров.')
+        : undefined;
+
+  const settingsSections: SettingsSection[] = [];
+  const trackOptions = (choices: typeof state.audioTracks) =>
+    choices.map((choice) => ({ id: choice.id, label: playbackChoiceLabel(choice) }));
+  if (state.qualities.length > 1) {
+    settingsSections.push({
+      id: 'quality',
+      label: t('Качество'),
+      icon: <Monitor size={18} />,
+      options: [
+        {
+          id: '-1',
+          label: state.qualityActual
+            ? t('Автоматически · {quality}', { quality: state.qualityActual })
+            : t('Автоматически'),
+        },
+        ...trackOptions(state.qualities),
+      ],
+      value: state.quality,
+      select: media.setQuality,
+    });
+  }
+  if (sources.length > 1) {
+    settingsSections.push({
+      id: 'source',
+      label: directQuality ? t('Качество') : t('Источник'),
+      icon: directQuality ? <Monitor size={18} /> : <MonitorPlay size={18} />,
+      options: sources.map((source, index) => ({
+        id: String(index),
+        label: directQuality
+          ? source.height + 'p'
+          : source.label === 'Локальная копия' && source.height
+            ? 'Frame · ' + source.height + 'p'
+            : sourceLabel(source, index),
+      })),
+      value: String(state.sourceIndex),
+      select: (id) => {
+        media.selectSource(Number(id));
+        closeSettings();
+      },
+    });
+  }
+  if (state.audioTracks.length > 1) {
+    settingsSections.push({
+      id: 'audio',
+      label: t('Аудиодорожка'),
+      icon: <AudioLines size={18} />,
+      options: trackOptions(state.audioTracks),
+      value: state.audioTrack,
+      select: media.setAudioTrack,
+      notice: audioNotice,
+    });
+  }
+  if (state.captions.length > 0) {
+    settingsSections.push({
+      id: 'captions',
+      label: t('Субтитры'),
+      icon: <Subtitles size={18} />,
+      options: [{ id: 'off', label: t('Выключены') }, ...trackOptions(state.captions)],
+      value: state.caption,
+      select: media.setCaption,
+      notice: captionNotice,
+    });
+  }
+  settingsSections.push({
+    id: 'speed',
+    label: t('Скорость'),
+    icon: <Gauge size={18} />,
+    options: playbackSpeeds.map((rate) => ({ id: String(rate), label: rate + '×' })),
+    value: String(state.speed),
+    select: (id) => media.setSpeed(Number(id)),
+  });
+  if (state.captions.length > 0) {
+    settingsSections.push({
+      id: 'caption-style',
+      label: t('Вид субтитров'),
+      icon: <Captions size={18} />,
+      content: <SubtitleStyleEditor value={captionAppearance} onChange={setCaptionAppearance} />,
+    });
+  }
   const settingsPanel = settingsOpen && (
-    <div
-      ref={settingsRef}
-      className={compactSettings ? 'fp-settings fp-settings-compact' : 'fp-settings'}
-      tabIndex={-1}
-      id="playback-settings"
-      role="dialog"
-      aria-label={t('Настройки воспроизведения')}
-    >
-      <div className="fp-settings-heading">
-        <strong>{t('Настройки')}</strong>
-        <button className="fp-icon" aria-label={t('Закрыть настройки')} onClick={closeSettings}>
-          <X size={18} />
-        </button>
-      </div>
-      {state.audioTracks.length > 1 && (
-        <label className="fp-option">
-          <AudioLines size={18} />
-          {t('Аудиодорожка')}
-          <select
-            value={state.audioTrack}
-            onChange={(event) => media.setAudioTrack(event.target.value)}
-          >
-            {state.audioTracks.map((choice) => (
-              <option key={choice.id} value={choice.id}>
-                {playbackChoiceLabel(choice)}
-              </option>
-            ))}
-          </select>
-        </label>
-      )}
-      {state.audioNotice && (
-        <p className="fp-track-notice" role="status">
-          {state.audioNotice === 'fallback'
-            ? t('Предпочтительная аудиодорожка недоступна. Включена {track}.', {
-                track: playbackChoiceLabel(
-                  state.audioTracks.find((item) => item.id === state.audioTrack) ?? {
-                    id: '',
-                    label: '',
-                  },
-                ),
-              })
-            : t('Этот источник не позволяет выбрать аудиодорожку.')}
-        </p>
-      )}
-      {state.captions.length > 0 && (
-        <label className="fp-option">
-          <Subtitles size={18} />
-          {t('Субтитры')}
-          <select value={state.caption} onChange={(event) => media.setCaption(event.target.value)}>
-            <option value="off">{t('Выключены')}</option>
-            {state.captions.map((choice) => (
-              <option key={choice.id} value={choice.id}>
-                {playbackChoiceLabel(choice)}
-              </option>
-            ))}
-          </select>
-        </label>
-      )}
-      {state.captionNotice && (
-        <p className="fp-track-notice" role="status">
-          {state.captionNotice === 'fallback'
-            ? t('Предпочтительные субтитры недоступны. Включены {track}.', {
-                track: playbackChoiceLabel(
-                  state.captions.find((item) => item.id === state.caption) ?? {
-                    id: '',
-                    label: '',
-                  },
-                ),
-              })
-            : t('У этого источника нет субтитров.')}
-        </p>
-      )}
-      {state.qualities.length > 1 && (
-        <label className="fp-option">
-          <Monitor size={18} />
-          {t('Качество')}
-          <select value={state.quality} onChange={(event) => media.setQuality(event.target.value)}>
-            <option value="-1">
-              {state.qualityActual
-                ? t('Автоматически · {quality}', { quality: state.qualityActual })
-                : t('Автоматически')}
-            </option>
-            {state.qualities.map((choice) => (
-              <option key={choice.id} value={choice.id}>
-                {playbackChoiceLabel(choice)}
-              </option>
-            ))}
-          </select>
-        </label>
-      )}
-      {sources.length > 1 && (
-        <label className="fp-option">
-          {directQuality ? <Monitor size={18} /> : <MonitorPlay size={18} />}
-          {directQuality ? t('Качество') : t('Источник')}
-          <select
-            value={state.sourceIndex}
-            onChange={(event) => {
-              media.selectSource(Number(event.target.value));
-              closeSettings();
-            }}
-          >
-            {sources.map((source, index) => (
-              <option key={index} value={index}>
-                {directQuality
-                  ? source.height + 'p'
-                  : source.label === 'Локальная копия' && source.height
-                    ? 'Frame · ' + source.height + 'p'
-                    : sourceLabel(source, index)}
-              </option>
-            ))}
-          </select>
-        </label>
-      )}
-      <div className="fp-rate">
-        <span>
-          <Gauge size={18} />
-          {t('Скорость')}
-        </span>
-        <div
-          role="group"
-          aria-label={t('Скорость')}
-          style={
-            {
-              '--rate-index': Math.max(0, playbackSpeeds.indexOf(state.speed)),
-            } as CSSProperties
-          }
-          onKeyDown={(event) => {
-            const index = playbackSpeeds.indexOf(state.speed);
-            const target =
-              event.key === 'Home'
-                ? 0
-                : event.key === 'End'
-                  ? playbackSpeeds.length - 1
-                  : event.key === 'ArrowLeft'
-                    ? Math.max(0, index - 1)
-                    : event.key === 'ArrowRight'
-                      ? Math.min(playbackSpeeds.length - 1, index + 1)
-                      : undefined;
-            if (target === undefined) return;
-            event.preventDefault();
-            media.setSpeed(playbackSpeeds[target]);
-            event.currentTarget.querySelectorAll('button')[target]?.focus();
-          }}
-        >
-          {playbackSpeeds.map((rate) => (
-            <button
-              key={rate}
-              type="button"
-              tabIndex={state.speed === rate ? 0 : -1}
-              aria-pressed={state.speed === rate}
-              aria-label={rate + '×'}
-              onClick={() => media.setSpeed(rate)}
-            >
-              {rate}
-              {rate === 1 ? '×' : ''}
-            </button>
-          ))}
-        </div>
-      </div>
-      {state.captions.length > 0 && (
-        <details
-          className="fp-style-options"
-          onToggle={(event) => {
-            if (event.currentTarget.open)
-              event.currentTarget.parentElement?.scrollTo?.({
-                top: event.currentTarget.offsetTop,
-              });
-          }}
-        >
-          <summary>
-            {t('Вид субтитров')}
-            <ChevronRight size={17} />
-          </summary>
-          <SubtitleStyleEditor value={captionAppearance} onChange={setCaptionAppearance} />
-        </details>
-      )}
-    </div>
+    <PlayerSettings
+      panelRef={settingsRef}
+      compact={compactSettings}
+      sections={settingsSections}
+      notices={[audioNotice, captionNotice].filter((notice): notice is string => !!notice)}
+      close={closeSettings}
+    />
   );
   return (
     <>
-      {theater && <TheaterLight videoRef={videoRef} playing={state.status === 'playing'} />}
+      {(theater || compactSettings) && (
+        <TheaterLight videoRef={videoRef} playing={state.status === 'playing'} />
+      )}
       <div
         ref={containerRef}
         className={`fp-player fp-world-${showId}${hidden ? ' fp-controls-hidden' : ''}${state.started ? ' fp-started' : ''}${state.status === 'error' ? ' fp-player-message' : ''}`}
+        data-controls-visible={!hidden}
+        data-media-status={state.status}
+        data-panel={settingsOpen ? 'true' : undefined}
         style={
           {
             ...subtitleVariables(captionAppearance),
@@ -697,36 +622,17 @@ export function VideoPlayer({
           <img className="fp-cover" src={poster} alt="" />
         )}
         <div className="fp-shade" />
-        <div className="fp-top fp-chrome" inert={state.status === 'error'}>
+        <div
+          className="fp-top fp-chrome"
+          inert={state.status === 'error'}
+          hidden={!fullscreen && !state.manifest?.isDemo}
+        >
           {state.manifest?.isDemo && (
             <span className="fp-playing-title">{state.manifest.title}</span>
           )}
           {fullscreen && !state.manifest?.isDemo && (
             <span className="fp-playing-title">{title}</span>
           )}
-          <div className="fp-top-actions">
-            {theaterAvailable && !theater && !fullscreen && (
-              <button
-                className="fp-icon fp-theater-toggle"
-                aria-label={t('Режим кинотеатра')}
-                aria-keyshortcuts="T"
-                onClick={onTheaterChange}
-              >
-                <Monitor size={20} />
-              </button>
-            )}
-            {canPicture && (
-              <button
-                className="fp-icon"
-                aria-label={inPicture ? t('Вернуть видео') : t('Картинка в картинке')}
-                aria-pressed={inPicture}
-                disabled={!state.duration}
-                onClick={() => void togglePicture()}
-              >
-                <PictureInPicture2 size={20} />
-              </button>
-            )}
-          </div>
         </div>
         {hint?.isConnected &&
           !hint.disabled &&
@@ -763,7 +669,7 @@ export function VideoPlayer({
             <Patron pose="booth" />
             <h2>{t('Видео недоступно')}</h2>
             <p>{t(state.error ?? '')}</p>
-            <button className="fp-retry" onClick={media.retry}>
+            <button ref={retryButtonRef} className="fp-retry" onClick={media.retry}>
               <RotateCcw size={17} />
               {t('Повторить')}
             </button>
@@ -947,15 +853,38 @@ export function VideoPlayer({
                 <SkipForward size={21} />
               </button>
             )}
-            {canFullscreen && (
-              <button
-                className="fp-icon"
-                onClick={() => void toggleFullscreen()}
-                aria-label={fullscreen ? t('Выйти из полного экрана') : t('На весь экран')}
-              >
-                {fullscreen ? <Minimize size={22} /> : <Maximize size={22} />}
-              </button>
-            )}
+            <div className="fp-view-controls">
+              {theaterAvailable && !theater && !fullscreen && (
+                <button
+                  className="fp-icon fp-theater-toggle"
+                  aria-label={t('Режим кинотеатра')}
+                  aria-keyshortcuts="T"
+                  onClick={onTheaterChange}
+                >
+                  <Monitor size={20} />
+                </button>
+              )}
+              {canPicture && (
+                <button
+                  className="fp-icon"
+                  aria-label={inPicture ? t('Вернуть видео') : t('Картинка в картинке')}
+                  aria-pressed={inPicture}
+                  disabled={!state.duration}
+                  onClick={() => void togglePicture()}
+                >
+                  <PictureInPicture2 size={20} />
+                </button>
+              )}
+              {canFullscreen && (
+                <button
+                  className="fp-icon"
+                  onClick={() => void toggleFullscreen()}
+                  aria-label={fullscreen ? t('Выйти из полного экрана') : t('На весь экран')}
+                >
+                  {fullscreen ? <Minimize size={22} /> : <Maximize size={22} />}
+                </button>
+              )}
+            </div>
           </div>
         </div>
         {!compactSettings && settingsPanel}

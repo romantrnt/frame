@@ -115,16 +115,16 @@ try {
   const settings = page.getByRole('button', { name: 'Настройки плеера' });
   await settings.click();
   const dialog = page.getByRole('dialog', { name: 'Настройки воспроизведения' });
-  const quality = dialog.getByRole('combobox', { name: 'Качество' });
-  await quality.selectOption({ label: '144p' });
+  await dialog.getByRole('button', { name: 'Качество', exact: true }).click();
+  await dialog.getByRole('button', { name: '144p', exact: true }).click();
   await page.waitForFunction(() => document.querySelector('video').videoHeight === 144);
-  await quality
-    .getByRole('option', { name: 'Автоматически · 144p', exact: true })
+  await dialog
+    .getByRole('button', { name: 'Автоматически · 144p', exact: true })
     .waitFor({ state: 'attached' });
-  await quality.selectOption({ label: '288p' });
+  await dialog.getByRole('button', { name: '288p', exact: true }).click();
   await page.waitForFunction(() => document.querySelector('video').videoHeight === 288);
-  await quality
-    .getByRole('option', { name: 'Автоматически · 288p', exact: true })
+  await dialog
+    .getByRole('button', { name: 'Автоматически · 288p', exact: true })
     .waitFor({ state: 'attached' });
   const confirm = dialog.getByRole('button', { name: 'Закрыть настройки' });
   assert(

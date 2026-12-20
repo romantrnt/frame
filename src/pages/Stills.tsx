@@ -1,7 +1,7 @@
 import { publicPath } from '../publicPath.ts';
 import { sceneTimes } from '../components/scenes';
 import { t } from '../i18n';
-import { Link } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 import { formatPlaybackTime } from '../components/player/useMediaPlayback';
 import { useRef, useState, useEffect } from 'react';
 import { ArrowLeft, ArrowRight, Expand, Play, X } from 'lucide-react';
@@ -9,8 +9,39 @@ import { Artwork } from '../components/Shared';
 import { Dialog } from '../components/ui/Dialog';
 import type { Show } from '../data';
 
-export function Stills({ show, onScene }: { show: Show; onScene: (photo: string) => void }) {
-  const [selected, setSelected] = useState(0);
+// Sample one small image per cut. A remote or protected frame keeps the film's own colour.
+function paperInk(image: HTMLImageElement, fallback: string) {
+  if (!image.naturalWidth || !image.currentSrc.startsWith(location.origin + '/')) return fallback;
+  const canvas = document.createElement('canvas');
+  canvas.width = 12;
+  canvas.height = 8;
+  try {
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return fallback;
+    ctx.drawImage(image, 0, 0, 12, 8);
+    const pixels = ctx.getImageData(0, 0, 12, 8).data;
+    let weight = 0,
+      r = 0,
+      g = 0,
+      b = 0;
+    for (let i = 0; i < pixels.length; i += 4) {
+      const [x, y, z] = [pixels[i], pixels[i + 1], pixels[i + 2]];
+      const w = Math.max(x, y, z) - Math.min(x, y, z);
+      weight += w;
+      r += w * x;
+      g += w * y;
+      b += w * z;
+    }
+    return weight
+      ? 'rgb(' + [r, g, b].map((n) => Math.round(n / weight)).join(' ') + ')'
+      : fallback;
+  } catch {
+    return fallback;
+  }
+}
+
+export function Stills({ show, onInk }: { show: Show; onInk: (color: string) => void }) {
+  const { state } = useLocation();
   const [full, setFull] = useState(false);
   const swipe = useRef<number | null>(null);
   const extra = sceneTimes(show);
@@ -25,8 +56,26 @@ export function Stills({ show, onScene }: { show: Show; onScene: (photo: string)
     ]),
   );
   if (show.id === 'spring' && extra) photos.push(photos.shift()!);
+  const [selected, setSelected] = useState(() => Math.max(0, photos.indexOf(state?.frame)));
   const current = selected % photos.length;
+  const offset = (i: number) => {
+    const n = photos.length;
+    const right = (i - current + n) % n;
+    return right > n / 2 ? right - n : right;
+  };
+  const drag = useRef<HTMLDivElement>(null);
+  const swipeY = useRef(0);
+  const ignoreTap = useRef(false);
+  const mouseStart = useRef<number | null>(null);
   const photo = photos[current];
+  useEffect(() => {
+    const image = drag.current?.querySelector<HTMLImageElement>('button[data-offset="0"] img');
+    if (!image) return;
+    const sample = () => onInk(paperInk(image, show.color));
+    if (image.complete) sample();
+    else image.addEventListener('load', sample, { once: true });
+    return () => image.removeEventListener('load', sample);
+  }, [photo, show.color, onInk]);
   const at = extra?.find(
     (time) => photo === publicPath('films/scenes/') + show.id + '-' + time + '.webp',
   );
@@ -42,9 +91,6 @@ export function Stills({ show, onScene }: { show: Show; onScene: (photo: string)
         {formatPlaybackTime(at)}
       </Link>
     ) : null;
-  useEffect(() => {
-    onScene(photo);
-  }, [photo, onScene]);
   const move = (by: number) => setSelected((current + photos.length + by) % photos.length);
   const controls = {
     onKeyDown: (e: React.KeyboardEvent) => {
@@ -54,9 +100,29 @@ export function Stills({ show, onScene }: { show: Show; onScene: (photo: string)
       }
     },
     onTouchStart: (e: React.TouchEvent) => {
+      ignoreTap.current = false;
       swipe.current = e.touches.length === 1 ? e.touches[0].clientX : null;
+      swipeY.current = e.touches[0]?.clientY ?? 0;
+    },
+    onTouchMove: (e: React.TouchEvent) => {
+      if (swipe.current === null || full || photos.length < 2) return;
+      const x = e.touches[0].clientX - swipe.current;
+      if (Math.abs(e.touches[0].clientY - swipeY.current) > Math.abs(x)) {
+        swipe.current = null;
+        drag.current?.removeAttribute('style');
+        return;
+      }
+      if (Math.abs(x) > 6) {
+        ignoreTap.current = true;
+        drag.current?.style.setProperty('--pull', x + 'px');
+      }
+    },
+    onTouchCancel: () => {
+      swipe.current = null;
+      drag.current?.removeAttribute('style');
     },
     onTouchEnd: (e: React.TouchEvent) => {
+      drag.current?.removeAttribute('style');
       if (swipe.current !== null) {
         const distance = e.changedTouches[0].clientX - swipe.current;
         if (Math.abs(distance) > 48) {
@@ -68,32 +134,83 @@ export function Stills({ show, onScene }: { show: Show; onScene: (photo: string)
     },
   };
   return (
-    <div className="stills" role="group" aria-label={t('Кадры')}>
+    <div
+      ref={drag}
+      className="stills reel-view"
+      data-count={photos.length}
+      role="group"
+      aria-label={t('Кадры')}
+    >
+      <div className="strip">
+        {photos.map((src, i) => (
+          <button
+            key={src}
+            type="button"
+            data-offset={offset(i)}
+            aria-label={t('Кадр') + ' ' + (i + 1)}
+            aria-pressed={i === current}
+            tabIndex={Math.abs(offset(i)) === 1 ? 0 : -1}
+            onClick={() => setSelected(i)}
+            onKeyDown={controls.onKeyDown}
+          >
+            <Artwork
+              priority={Math.abs(offset(i)) <= 1}
+              src={src}
+              alt=""
+              sizes="(max-width:760px) 100vw, 72vw"
+            />
+          </button>
+        ))}
+      </div>
       <button
+        type="button"
         className="still-main"
         aria-label={t('Развернуть кадр')}
-        onClick={() => setFull(true)}
+        onPointerDown={(e) => {
+          if (e.pointerType !== 'mouse' || e.button !== 0) return;
+          mouseStart.current = e.clientX;
+          ignoreTap.current = false;
+          e.currentTarget.setPointerCapture(e.pointerId);
+        }}
+        onPointerMove={(e) => {
+          if (mouseStart.current === null || photos.length < 2) return;
+          const dx = e.clientX - mouseStart.current;
+          if (Math.abs(dx) > 4) {
+            ignoreTap.current = true;
+            drag.current?.style.setProperty('--pull', dx + 'px');
+          }
+        }}
+        onPointerUp={(e) => {
+          if (mouseStart.current === null) return;
+          const dx = e.clientX - mouseStart.current;
+          mouseStart.current = null;
+          drag.current?.removeAttribute('style');
+          if (Math.abs(dx) > 42) move(dx < 0 ? 1 : -1);
+        }}
+        onPointerCancel={() => {
+          mouseStart.current = null;
+          drag.current?.removeAttribute('style');
+        }}
+        onClick={(e) => {
+          if (!ignoreTap.current || !e.detail) setFull(true);
+          ignoreTap.current = false;
+        }}
         {...controls}
       >
-        <Artwork
-          className="title-backdrop"
-          priority
-          src={photos[current]}
-          sizes="(max-width:850px) 100vw, 60vw"
-        />
         <Expand size={20} />
       </button>
       {scene}
       {photos.length > 1 && (
-        <div className="strip" onKeyDown={controls.onKeyDown}>
+        <div className="reel-track">
           {photos.map((src, i) => (
             <button
+              type="button"
               key={src}
+              aria-label={t('Кадр') + ' ' + (i + 1) + ' / ' + photos.length}
+              aria-current={i === current ? 'true' : undefined}
               onClick={() => setSelected(i)}
-              aria-label={t('Кадр') + ' ' + (i + 1)}
-              aria-pressed={current === i}
             >
-              <Artwork src={src} sizes="125px" />
+              <span />
             </button>
           ))}
         </div>

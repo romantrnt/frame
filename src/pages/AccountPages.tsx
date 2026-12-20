@@ -1,37 +1,26 @@
 import { avatarOptions } from '../components/avatars';
+import { loadSubtitleStyle, subtitleVariables } from '../components/player/SubtitleStyleEditor';
+import { publicPath } from '../publicPath';
 import { LanguageSelect, t } from '../i18n';
 import { demoMode, serverMode, session } from '../services/session';
 import { Management, downloadCatalog } from './Management';
 import { useEffect, useId, useMemo, useRef, useState, type FormEvent, type ReactNode } from 'react';
-import { Link, NavLink, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
+import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import {
   ArrowDownToLine,
   ArrowUpRight,
   Bookmark,
-  Captions,
   Check,
   ChevronLeft,
   ChevronRight,
   CircleAlert,
-  Database,
-  EyeOff,
   Film,
-  Globe2,
   History,
-  ListVideo,
   LoaderCircle,
-  Move,
-  Palette,
   Pencil,
-  Play,
-  RotateCcw,
   Search,
-  Settings2,
   Shield,
-  UserRound,
-  Volume2,
   X,
-  type LucideIcon,
 } from 'lucide-react';
 import type { Show } from '../data';
 import { loadProfile, saveProfile, type Profile } from '../stores/profile';
@@ -71,78 +60,28 @@ export function ProfileAvatar({
   );
 }
 
-function AccountNavigation() {
-  return (
-    <aside className="account-sidebar">
-      <nav aria-label={t('Личный кабинет')}>
-        <NavLink to="/profile">
-          <UserRound aria-hidden="true" />
-          <span>{t('Профиль')}</span>
-        </NavLink>
-        <NavLink to="/settings">
-          <Settings2 aria-hidden="true" />
-          <span>{t('Настройки')}</span>
-        </NavLink>
-        <NavLink to="/library">
-          <Bookmark aria-hidden="true" />
-          <span>{t('Коллекция')}</span>
-        </NavLink>
-        <NavLink to="/history">
-          <History aria-hidden="true" />
-          <span>{t('История')}</span>
-        </NavLink>
-        {serverMode && !demoMode && (
-          <NavLink to="/access">
-            <UserRound aria-hidden="true" />
-            <span>{session.user ? t('Аккаунт') : t('Войти')}</span>
-          </NavLink>
-        )}
-        {!demoMode && (!serverMode || session.user?.admin) && (
-          <NavLink
-            to="/admin"
-            className={({ isActive }) => `account-nav-admin${isActive ? ' active' : ''}`}
-          >
-            <Shield aria-hidden="true" />
-            <span>{t('Управление')}</span>
-          </NavLink>
-        )}
-      </nav>
-    </aside>
-  );
-}
-
 function AccountLayout({
   title,
   children,
   actions,
   wide = false,
+  variant = '',
 }: {
   title: string;
   children: ReactNode;
   actions?: ReactNode;
   wide?: boolean;
+  variant?: string;
 }) {
   return (
-    <div className={`page-container account-page${wide ? ' account-page--wide' : ''}`}>
-      <div className="account-window">
-        <header className="account-heading">
-          <h1>{title}</h1>
-          <div className="account-window-actions">
-            {actions}
-            <Link
-              to="/"
-              className="icon-btn account-window-close"
-              aria-label={t('Закрыть кабинет')}
-            >
-              <X aria-hidden="true" />
-            </Link>
-          </div>
-        </header>
-        <div className="account-layout">
-          <AccountNavigation />
-          <div className="account-main">{children}</div>
-        </div>
-      </div>
+    <div
+      className={`page-container account-page viewer-screen ${variant}${wide ? ' account-page--wide' : ''}`}
+    >
+      <header className="viewer-heading">
+        <h1>{title}</h1>
+        {actions}
+      </header>
+      {children}
     </div>
   );
 }
@@ -431,45 +370,72 @@ export function ProfilePage({ notify }: PageProps) {
     setError('');
   }
   return (
-    <AccountLayout title={t('Профиль')}>
+    <AccountLayout title={t('Профиль')} variant="profile-screen">
       <form className="account-form" onSubmit={submit} noValidate aria-busy={busy}>
-        <section className="account-section account-profile-content">
-          <div className="account-viewer">
-            <ProfileAvatar id={draft.avatar} size="large" />
-            <div className="account-viewer-name">
-              <strong>{saved.name}</strong>
-              {serverMode && <span>{session.user?.username ?? t('Гостевой профиль')}</span>}
-            </div>
-          </div>
-          <fieldset className="account-avatar-field" disabled={busy}>
-            <legend>{t('Аватар')}</legend>
-            <div className="account-avatar-picker">
-              <div className="account-avatar-options">
-                {avatarOptions.map((option) => (
-                  <label
-                    key={option.id}
-                    className={`account-avatar-option${draft.avatar === option.id ? ' selected' : ''}`}
-                    title={t(option.name)}
-                  >
-                    <input
-                      type="radio"
-                      name="avatar"
-                      value={option.id}
-                      checked={draft.avatar === option.id}
-                      onChange={() => setDraft((previous) => ({ ...previous, avatar: option.id }))}
-                    />
-                    <ProfileAvatar id={option.id} />
-                    <span className="account-sr-only">{t(option.name)}</span>
-                    {draft.avatar === option.id && (
-                      <span className="account-avatar-check">
-                        <Check aria-hidden="true" />
-                      </span>
-                    )}
-                  </label>
-                ))}
+        <div className="profile-workspace">
+          <section className="profile-identity" aria-label={t('Данные профиля')}>
+            <div className="account-viewer">
+              <ProfileAvatar id={draft.avatar} size="large" />
+              <div className="account-viewer-name">
+                <strong>{draft.name.trim() || saved.name}</strong>
+                {serverMode && <span>{session.user?.username ?? t('Гостевой профиль')}</span>}
               </div>
             </div>
-          </fieldset>
+            <fieldset className="account-avatar-field" disabled={busy}>
+              <legend>{t('Аватар')}</legend>
+              <div className="account-avatar-picker">
+                <div className="account-avatar-options">
+                  {avatarOptions.map((option) => (
+                    <label
+                      key={option.id}
+                      className={`account-avatar-option${draft.avatar === option.id ? ' selected' : ''}`}
+                      title={t(option.name)}
+                    >
+                      <input
+                        type="radio"
+                        name="avatar"
+                        value={option.id}
+                        checked={draft.avatar === option.id}
+                        onChange={() =>
+                          setDraft((previous) => ({ ...previous, avatar: option.id }))
+                        }
+                      />
+                      <ProfileAvatar id={option.id} />
+                      <span className="account-sr-only">{t(option.name)}</span>
+                      {draft.avatar === option.id && (
+                        <span className="account-avatar-check">
+                          <Check aria-hidden="true" />
+                        </span>
+                      )}
+                    </label>
+                  ))}
+                </div>
+              </div>
+            </fieldset>
+            <nav className="profile-shortcuts" aria-label={t('Личный кабинет')}>
+              <Link to="/library">
+                <Bookmark aria-hidden="true" />
+                {t('Коллекция')}
+              </Link>
+              <Link to="/history">
+                <History aria-hidden="true" />
+                {t('История просмотра')}
+              </Link>
+              <Link to="/settings">
+                <Film aria-hidden="true" />
+                {t('Настройки')}
+              </Link>
+              {serverMode && !demoMode && (
+                <Link to="/access">{session.user ? t('Аккаунт') : t('Войти')}</Link>
+              )}
+              {!demoMode && session.user?.admin && (
+                <Link to="/admin">
+                  <Shield aria-hidden="true" />
+                  {t('Управление')}
+                </Link>
+              )}
+            </nav>
+          </section>
           <div className="account-form-fields">
             <div className="account-field">
               <label htmlFor="profile-name">{t('Имя')}</label>
@@ -527,7 +493,7 @@ export function ProfilePage({ notify }: PageProps) {
               )}
             </div>
           </div>
-        </section>
+        </div>
         {error && <ErrorNotice>{issueText(error)}</ErrorNotice>}
         <SaveBar dirty={dirty} busy={busy} onReset={reset} />
       </form>
@@ -536,19 +502,10 @@ export function ProfilePage({ notify }: PageProps) {
   );
 }
 
-function SettingsGlyph({ icon: Icon }: { icon: LucideIcon }) {
-  return (
-    <span className="settings-glyph" aria-hidden="true">
-      <Icon />
-    </span>
-  );
-}
-
 function PreferenceSwitch({
   name,
   title,
   description,
-  icon,
   checked,
   onChange,
   disabled = false,
@@ -556,7 +513,6 @@ function PreferenceSwitch({
   name: string;
   title: string;
   description?: string;
-  icon?: LucideIcon;
   checked: boolean;
   onChange: (checked: boolean) => void;
   disabled?: boolean;
@@ -564,11 +520,7 @@ function PreferenceSwitch({
   const label = useId();
   const hint = useId();
   return (
-    <label
-      className={icon ? 'account-setting-row settings-action-row' : 'account-setting-row'}
-      htmlFor={name}
-    >
-      {icon && <SettingsGlyph icon={icon} />}
+    <label className="account-setting-row settings-action-row" htmlFor={name}>
       <span className="account-setting-copy">
         <strong id={label}>{title}</strong>
         {description && <span id={hint}>{description}</span>}
@@ -668,27 +620,31 @@ export function SettingsPage({ notify }: PageProps) {
       setBusy(false);
     }
   }
+  const subtitleStyle = loadSubtitleStyle();
+  const sections = [
+    { id: 'playback', label: t('Плеер') },
+    { id: 'appearance', label: t('Интерфейс') },
+    { id: 'data', label: t('Данные') },
+  ];
   return (
-    <AccountLayout title={t('Настройки')}>
-      <nav ref={sectionNav} className="settings-sections" aria-label={t('Разделы настроек')}>
-        {[
-          { id: 'playback', label: t('Плеер'), icon: Play },
-          { id: 'appearance', label: t('Интерфейс'), icon: Palette },
-          { id: 'data', label: t('Данные'), icon: Database },
-        ].map((tab) => (
+    <AccountLayout title={t('Настройки')} variant="settings-screen">
+      <nav ref={sectionNav} className="settings-jumps" aria-label={t('Разделы настроек')}>
+        {sections.map((tab) => (
           <button
             key={tab.id}
             type="button"
             aria-pressed={section === tab.id}
-            aria-controls="account-preference-panel"
+            aria-controls={`settings-${tab.id}`}
             onClick={() => {
               const next = new URLSearchParams(params);
               next.set('section', tab.id);
               setParams(next, { replace: true });
+              const heading = document.getElementById(`settings-${tab.id}-heading`);
+              heading?.focus({ preventScroll: true });
+              heading?.scrollIntoView?.({ block: 'nearest' });
             }}
           >
-            <tab.icon aria-hidden="true" />
-            <span>{tab.label}</span>
+            {tab.label}
           </button>
         ))}
       </nav>
@@ -698,118 +654,137 @@ export function SettingsPage({ notify }: PageProps) {
         aria-busy={busy}
         data-reduce-motion={draft.reduceMotion || undefined}
       >
-        {section === 'playback' && (
-          <section
-            id="account-preference-panel"
-            className="account-section settings-group"
-            aria-label={t('Воспроизведение')}
-          >
-            <div className="account-setting-row settings-action-row settings-volume-row">
-              <SettingsGlyph icon={Volume2} />
-              <div className="account-setting-copy">
+        <div className="settings-workspace">
+          <figure className="settings-preview">
+            <div
+              className="settings-preview-frame"
+              style={
+                {
+                  ...subtitleVariables(subtitleStyle),
+                  '--preview-cue-scale': subtitleStyle.size / 100,
+                } as React.CSSProperties
+              }
+            >
+              <img
+                src={publicPath('films/sintel-backdrop.webp')}
+                alt=""
+                width={1280}
+                height={720}
+              />
+              {draft.subtitles && (
+                <p className="settings-preview-cue" data-position={subtitleStyle.position}>
+                  <span>{t('Я кое-кого ищу.')}</span>
+                </p>
+              )}
+            </div>
+            <figcaption>
+              <Link to="/title/sintel">
+                {t('Синтел')} <ArrowUpRight aria-hidden="true" />
+              </Link>
+              <span>{t('Предпросмотр субтитров')}</span>
+            </figcaption>
+          </figure>
+          <div className="settings-controls">
+            <section
+              id="settings-playback"
+              className="settings-group"
+              aria-labelledby="settings-playback-heading"
+            >
+              <h2 id="settings-playback-heading" tabIndex={-1}>
+                {t('Воспроизведение')}
+              </h2>
+              <PreferenceSwitch
+                name="subtitles"
+                title={t('Субтитры по умолчанию')}
+                description={t('При наличии дорожки')}
+                checked={draft.subtitles}
+                onChange={updateSubtitles}
+                disabled={busy}
+              />
+              <div className="account-setting-row settings-action-row settings-volume-row">
                 <label htmlFor="default-volume">{t('Громкость по умолчанию')}</label>
-              </div>
-              <div className="account-volume">
-                <input
-                  id="default-volume"
-                  name="volume"
-                  type="range"
-                  min={0}
-                  max={100}
-                  step={1}
-                  style={{ '--filled': draft.volume + '%' } as React.CSSProperties}
-                  value={draft.volume}
-                  disabled={busy}
-                  onChange={(event) => update('volume', Number(event.target.value))}
-                />
                 <output htmlFor="default-volume">{draft.volume}%</output>
+                <div className="account-volume">
+                  <input
+                    id="default-volume"
+                    name="volume"
+                    type="range"
+                    min={0}
+                    max={100}
+                    step={1}
+                    style={{ '--filled': draft.volume + '%' } as React.CSSProperties}
+                    value={draft.volume}
+                    disabled={busy}
+                    onChange={(event) => update('volume', Number(event.target.value))}
+                  />
+                </div>
               </div>
-            </div>
-            <PreferenceSwitch
-              name="subtitles"
-              icon={Captions}
-              title={t('Субтитры по умолчанию')}
-              description={t('При наличии дорожки')}
-              checked={draft.subtitles}
-              onChange={updateSubtitles}
-              disabled={busy}
-            />
-            <PreferenceSwitch
-              name="autoplay"
-              icon={ListVideo}
-              title={t('Следующая серия автоматически')}
-              checked={draft.autoplay}
-              onChange={(value) => update('autoplay', value)}
-              disabled={busy}
-            />
-          </section>
-        )}
-        {section === 'appearance' && (
-          <section
-            id="account-preference-panel"
-            className="account-section settings-group"
-            aria-label={t('Интерфейс')}
-          >
-            <div className="account-setting-row settings-action-row settings-language-row">
-              <SettingsGlyph icon={Globe2} />
-              <LanguageSelect />
-            </div>
-            <PreferenceSwitch
-              name="reduce-motion"
-              icon={Move}
-              title={t('Уменьшить движение')}
-              description={t('Отключить необязательные анимации')}
-              checked={draft.reduceMotion}
-              onChange={(value) => update('reduceMotion', value)}
-              disabled={busy}
-            />
-            <PreferenceSwitch
-              name="spoiler-safe"
-              icon={EyeOff}
-              title={t('Скрывать спойлеры')}
-              description={t('Размывать кадры серий до наведения или выбора')}
-              checked={draft.spoilerSafe}
-              onChange={(value) => update('spoilerSafe', value)}
-              disabled={busy}
-            />
-          </section>
-        )}
-        {section === 'data' && (
-          <section
-            id="account-preference-panel"
-            className="account-section settings-group"
-            aria-label={t('Данные')}
-          >
-            <Link
-              to="/history"
-              className="account-setting-row settings-action-row settings-history"
+              <PreferenceSwitch
+                name="autoplay"
+                title={t('Следующая серия автоматически')}
+                checked={draft.autoplay}
+                onChange={(value) => update('autoplay', value)}
+                disabled={busy}
+              />
+            </section>
+            <section
+              id="settings-appearance"
+              className="settings-group"
+              aria-labelledby="settings-appearance-heading"
             >
-              <SettingsGlyph icon={History} />
-              <span className="account-setting-copy">
+              <h2 id="settings-appearance-heading" tabIndex={-1}>
+                {t('Интерфейс')}
+              </h2>
+              <div className="account-setting-row settings-action-row settings-language-row">
+                <LanguageSelect />
+              </div>
+              <PreferenceSwitch
+                name="reduce-motion"
+                title={t('Уменьшить движение')}
+                checked={draft.reduceMotion}
+                onChange={(value) => update('reduceMotion', value)}
+                disabled={busy}
+              />
+              <PreferenceSwitch
+                name="spoiler-safe"
+                title={t('Скрывать спойлеры')}
+                description={t('Размывать кадры серий до наведения или выбора')}
+                checked={draft.spoilerSafe}
+                onChange={(value) => update('spoilerSafe', value)}
+                disabled={busy}
+              />
+            </section>
+            <section
+              id="settings-data"
+              className="settings-group"
+              aria-labelledby="settings-data-heading"
+            >
+              <h2 id="settings-data-heading" tabIndex={-1}>
+                {t('Данные')}
+              </h2>
+              <Link
+                to="/history"
+                className="account-setting-row settings-action-row settings-history"
+              >
                 <strong>{t('История просмотра')}</strong>
-                <span>{t('Просмотреть или удалить сохранённые позиции')}</span>
-              </span>
-              <ChevronRight className="settings-chevron" aria-hidden="true" />
-            </Link>
-            <button
-              className="account-setting-row settings-action-row settings-reset"
-              type="button"
-              aria-label={t('Сбросить')}
-              onClick={() => {
-                setResetOpen(true);
-                setResetError('');
-              }}
-              disabled={busy}
-            >
-              <SettingsGlyph icon={RotateCcw} />
-              <span className="account-setting-copy">
+                <ChevronRight className="settings-chevron" aria-hidden="true" />
+              </Link>
+              <button
+                className="account-setting-row settings-action-row settings-reset"
+                type="button"
+                aria-label={t('Сбросить')}
+                onClick={() => {
+                  setResetOpen(true);
+                  setResetError('');
+                }}
+                disabled={busy}
+              >
                 <strong>{t('Сбросить настройки')}</strong>
-                <span>{t('Профиль, коллекция и история сохранятся')}</span>
-              </span>
-              <ChevronRight className="settings-chevron" aria-hidden="true" />
-            </button>
-          </section>
-        )}
+                <ChevronRight className="settings-chevron" aria-hidden="true" />
+              </button>
+            </section>
+          </div>
+        </div>
         {error && <ErrorNotice>{issueText(error)}</ErrorNotice>}
         <SaveBar
           dirty={dirty}
