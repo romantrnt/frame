@@ -1,3 +1,4 @@
+import { LanguageSelect, t } from '../i18n';
 import { serverMode, session } from '../services/session';
 import { Management, downloadCatalog } from './Management';
 import { useEffect, useId, useMemo, useRef, useState, type FormEvent, type ReactNode } from 'react';
@@ -40,6 +41,11 @@ import './account.css';
 
 export { loadProfile } from '../stores/profile';
 type PageProps = { notify: (message: string) => void };
+type AccountIssue = string | { copy: string; subject: string };
+
+function issueText(issue: AccountIssue): string {
+  return typeof issue === 'string' ? t(issue) : t(issue.copy, { subject: t(issue.subject) });
+}
 type AvatarOption = {
   id: Profile['avatar'];
   name: string;
@@ -91,27 +97,27 @@ export function ProfileAvatar({
 function AccountNavigation() {
   return (
     <aside className="account-sidebar">
-      <nav aria-label="Личный кабинет">
+      <nav aria-label={t('Личный кабинет')}>
         <NavLink to="/profile">
           <UserRound aria-hidden="true" />
-          Профиль
+          {t('Профиль')}
         </NavLink>
         <NavLink to="/settings">
           <Settings2 aria-hidden="true" />
-          Настройки
+          {t('Настройки')}
         </NavLink>
         <NavLink to="/library">
           <Bookmark aria-hidden="true" />
-          Коллекция
+          {t('Коллекция')}
         </NavLink>
         <NavLink to="/history">
           <History aria-hidden="true" />
-          История
+          {t('История')}
         </NavLink>
         {serverMode && (
           <NavLink to="/access">
             <UserRound aria-hidden="true" />
-            {session.user ? 'Аккаунт' : 'Войти'}
+            {session.user ? t('Аккаунт') : t('Войти')}
           </NavLink>
         )}
         {(!serverMode || session.user?.admin) && (
@@ -120,7 +126,7 @@ function AccountNavigation() {
             className={({ isActive }) => `account-nav-admin${isActive ? ' active' : ''}`}
           >
             <Shield aria-hidden="true" />
-            Управление
+            {t('Управление')}
           </NavLink>
         )}
       </nav>
@@ -146,7 +152,11 @@ function AccountLayout({
           <h1>{title}</h1>
           <div className="account-window-actions">
             {actions}
-            <Link to="/" className="icon-btn account-window-close" aria-label="Закрыть кабинет">
+            <Link
+              to="/"
+              className="icon-btn account-window-close"
+              aria-label={t('Закрыть кабинет')}
+            >
               <X aria-hidden="true" />
             </Link>
           </div>
@@ -221,7 +231,7 @@ function Dialog({
         <button
           type="button"
           className="icon-btn"
-          aria-label="Закрыть"
+          aria-label={t('Закрыть')}
           disabled={busy}
           onClick={onClose}
         >
@@ -253,18 +263,18 @@ function ConfirmDialog({
   onConfirm: () => void;
   onCancel: () => void;
   busy?: boolean;
-  error?: string;
+  error?: AccountIssue;
 }) {
   return (
     <Dialog title={title} description={description} onClose={onCancel} busy={busy}>
-      {error && <ErrorNotice>{error}</ErrorNotice>}
+      {error && <ErrorNotice>{issueText(error)}</ErrorNotice>}
       <div className="account-dialog-actions">
         <button type="button" className="btn btn-secondary" onClick={onCancel} disabled={busy}>
-          Отмена
+          {t('Отмена')}
         </button>
         <button type="button" className="btn btn-primary" onClick={onConfirm} disabled={busy}>
           {busy && <LoaderCircle className="account-spinner" aria-hidden="true" />}
-          {busy ? 'Сохранение…' : confirmLabel}
+          {busy ? t('Сохранение…') : confirmLabel}
         </button>
       </div>
     </Dialog>
@@ -281,15 +291,20 @@ function ErrorNotice({ children, action }: { children: ReactNode; action?: React
   );
 }
 
-function persistenceError(error: unknown, subject = 'Изменения'): string {
+function persistenceError(error: unknown, subject = 'Изменения'): AccountIssue {
   const status =
     typeof error === 'object' && error !== null && 'status' in error ? Number(error.status) : 0;
   if (status === 401 || status === 403)
     return 'Нет доступа к изменению каталога. Обратись к администратору.';
   if (status === 409) return 'Запись уже изменилась. Обнови каталог и повтори изменение.';
-  if (error instanceof Error && /quota|storage|хран|мест|доступ.*данн/i.test(error.message))
-    return `${subject} не сохранены. Проверь доступное место и разрешение на хранение данных.`;
-  return `${subject} не сохранены. Повтори попытку.`;
+  const storage =
+    error instanceof Error && /quota|storage|хран|мест|доступ.*данн/i.test(error.message);
+  return {
+    copy: storage
+      ? '{subject} не сохранены. Проверь доступное место и разрешение на хранение данных.'
+      : '{subject} не сохранены. Повтори попытку.',
+    subject,
+  };
 }
 
 function useUnsavedChanges(dirty: boolean) {
@@ -334,9 +349,9 @@ function useUnsavedChanges(dirty: boolean) {
   }, [dirty, location.pathname]);
   return pendingPath ? (
     <ConfirmDialog
-      title="Выйти без сохранения?"
-      description="Изменения в этой форме не будут сохранены."
-      confirmLabel="Выйти без сохранения"
+      title={t('Выйти без сохранения?')}
+      description={t('Изменения в этой форме не будут сохранены.')}
+      confirmLabel={t('Выйти без сохранения')}
       onCancel={() => setPendingPath(null)}
       onConfirm={() => {
         const path = pendingPath;
@@ -362,10 +377,10 @@ function SaveBar({
     <div className="account-savebar">
       <span aria-live="polite">
         {busy
-          ? 'Сохранение изменений…'
+          ? t('Сохранение изменений…')
           : dirty
-            ? 'Есть несохранённые изменения'
-            : status || 'Без изменений'}
+            ? t('Есть несохранённые изменения')
+            : status || t('Без изменений')}
       </span>
       <div>
         <button
@@ -374,7 +389,7 @@ function SaveBar({
           disabled={!dirty || busy}
           onClick={onReset}
         >
-          Отменить
+          {t('Отменить')}
         </button>
         <button type="submit" className="btn btn-primary" disabled={!dirty || busy}>
           {busy ? (
@@ -382,7 +397,7 @@ function SaveBar({
           ) : (
             <Check aria-hidden="true" />
           )}
-          {busy ? 'Сохранение…' : 'Сохранить'}
+          {busy ? t('Сохранение…') : t('Сохранить')}
         </button>
       </div>
     </div>
@@ -393,7 +408,7 @@ export function ProfilePage({ notify }: PageProps) {
   const [saved, setSaved] = useState(loadProfile);
   const [draft, setDraft] = useState<Profile>(saved);
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState('');
+  const [error, setError] = useState<AccountIssue>('');
   const [errors, setErrors] = useState<{ name?: string; bio?: string }>({});
   const nameRef = useRef<HTMLInputElement>(null);
   const bioRef = useRef<HTMLTextAreaElement>(null);
@@ -426,7 +441,7 @@ export function ProfilePage({ notify }: PageProps) {
       const next = await saveProfile({ ...draft, name: draft.name.trim(), bio: draft.bio.trim() });
       setSaved(next);
       setDraft(next);
-      notify('Профиль сохранён');
+      notify(t('Профиль сохранён'));
     } catch (failure) {
       setError(persistenceError(failure, 'Данные профиля'));
     } finally {
@@ -439,25 +454,25 @@ export function ProfilePage({ notify }: PageProps) {
     setError('');
   }
   return (
-    <AccountLayout title="Профиль">
+    <AccountLayout title={t('Профиль')}>
       <form className="account-form" onSubmit={submit} noValidate aria-busy={busy}>
         <section className="account-section account-profile-content">
           <div className="account-viewer">
             <ProfileAvatar id={draft.avatar} size="large" />
             <div className="account-viewer-name">
               <strong>{saved.name}</strong>
-              {serverMode && <span>{session.user?.username ?? 'Гостевой профиль'}</span>}
+              {serverMode && <span>{session.user?.username ?? t('Гостевой профиль')}</span>}
             </div>
           </div>
           <fieldset className="account-avatar-field" disabled={busy}>
-            <legend>Аватар</legend>
+            <legend>{t('Аватар')}</legend>
             <div className="account-avatar-picker">
               <div className="account-avatar-options">
                 {avatarOptions.map((option) => (
                   <label
                     key={option.id}
                     className={`account-avatar-option${draft.avatar === option.id ? ' selected' : ''}`}
-                    title={option.name}
+                    title={t(option.name)}
                   >
                     <input
                       type="radio"
@@ -467,7 +482,7 @@ export function ProfilePage({ notify }: PageProps) {
                       onChange={() => setDraft((previous) => ({ ...previous, avatar: option.id }))}
                     />
                     <ProfileAvatar id={option.id} />
-                    <span className="account-sr-only">{option.name}</span>
+                    <span className="account-sr-only">{t(option.name)}</span>
                     {draft.avatar === option.id && (
                       <span className="account-avatar-check">
                         <Check aria-hidden="true" />
@@ -480,7 +495,7 @@ export function ProfilePage({ notify }: PageProps) {
           </fieldset>
           <div className="account-form-fields">
             <div className="account-field">
-              <label htmlFor="profile-name">Имя</label>
+              <label htmlFor="profile-name">{t('Имя')}</label>
               <input
                 id="profile-name"
                 ref={nameRef}
@@ -497,17 +512,17 @@ export function ProfilePage({ notify }: PageProps) {
                 }}
               />
               <span className="account-field-hint" id="profile-name-hint">
-                До 40 символов
+                {t('До 40 символов')}
               </span>
               {errors.name && (
                 <span className="account-field-error" id="profile-name-error">
-                  {errors.name}
+                  {t(errors.name)}
                 </span>
               )}
             </div>
             <div className="account-field">
               <label htmlFor="profile-bio">
-                О себе <span>необязательно</span>
+                {t('О себе')} <span>{t('необязательно')}</span>
               </label>
               <textarea
                 id="profile-bio"
@@ -530,13 +545,13 @@ export function ProfilePage({ notify }: PageProps) {
               </span>
               {errors.bio && (
                 <span className="account-field-error" id="profile-bio-error">
-                  {errors.bio}
+                  {t(errors.bio)}
                 </span>
               )}
             </div>
           </div>
         </section>
-        {error && <ErrorNotice>{error}</ErrorNotice>}
+        {error && <ErrorNotice>{issueText(error)}</ErrorNotice>}
         <SaveBar dirty={dirty} busy={busy} onReset={reset} />
       </form>
       {leaveConfirmation}
@@ -593,9 +608,9 @@ export function SettingsPage({ notify }: PageProps) {
   const [saved, setSaved] = useState(loadPreferences);
   const [draft, setDraft] = useState<Preferences>(saved);
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState('');
+  const [error, setError] = useState<AccountIssue>('');
   const [resetOpen, setResetOpen] = useState(false);
-  const [resetError, setResetError] = useState('');
+  const [resetError, setResetError] = useState<AccountIssue>('');
   const dirty = Object.keys(saved).some(
     (key) => draft[key as keyof Preferences] !== saved[key as keyof Preferences],
   );
@@ -613,7 +628,7 @@ export function SettingsPage({ notify }: PageProps) {
       const next = await savePreferences(draft);
       setSaved(next);
       setDraft(next);
-      notify('Настройки сохранены');
+      notify(t('Настройки сохранены'));
     } catch (failure) {
       setError(persistenceError(failure, 'Настройки'));
     } finally {
@@ -629,7 +644,7 @@ export function SettingsPage({ notify }: PageProps) {
       setDraft(next);
       setError('');
       setResetOpen(false);
-      notify('Настройки сброшены');
+      notify(t('Настройки сброшены'));
     } catch (failure) {
       setResetError(persistenceError(failure, 'Настройки'));
     } finally {
@@ -637,51 +652,54 @@ export function SettingsPage({ notify }: PageProps) {
     }
   }
   return (
-    <AccountLayout title="Настройки">
-      <nav className="account-tabs account-segmented" aria-label="Разделы настроек">
-        {[
-          { id: 'playback', label: 'Воспроизведение' },
-          { id: 'appearance', label: 'Интерфейс' },
-          { id: 'data', label: 'Данные' },
-        ].map((tab) => (
-          <button
-            key={tab.id}
-            type="button"
-            aria-current={section === tab.id ? 'page' : undefined}
-            className={section === tab.id ? 'active' : ''}
-            onClick={() => {
-              const next = new URLSearchParams(params);
-              next.set('section', tab.id);
-              setParams(next, { replace: true });
-            }}
-          >
-            {tab.label}
-          </button>
-        ))}
-      </nav>
+    <AccountLayout title={t('Настройки')}>
+      <div className="account-settings-toolbar">
+        <nav className="account-tabs account-segmented" aria-label={t('Разделы настроек')}>
+          {[
+            { id: 'playback', label: t('Воспроизведение') },
+            { id: 'appearance', label: t('Интерфейс') },
+            { id: 'data', label: t('Данные') },
+          ].map((tab) => (
+            <button
+              key={tab.id}
+              type="button"
+              aria-current={section === tab.id ? 'page' : undefined}
+              className={section === tab.id ? 'active' : ''}
+              onClick={() => {
+                const next = new URLSearchParams(params);
+                next.set('section', tab.id);
+                setParams(next, { replace: true });
+              }}
+            >
+              {tab.label}
+            </button>
+          ))}
+        </nav>
+        <LanguageSelect />
+      </div>
       <form className="account-form" onSubmit={submit} aria-busy={busy}>
         {section === 'playback' && (
-          <section className="account-section" aria-label="Воспроизведение">
+          <section className="account-section" aria-label={t('Воспроизведение')}>
             <PreferenceSwitch
               name="autoplay"
-              title="Следующая серия автоматически"
-              description="Продолжать просмотр после окончания серии"
+              title={t('Следующая серия автоматически')}
+              description={t('Продолжать просмотр после окончания серии')}
               checked={draft.autoplay}
               onChange={(value) => update('autoplay', value)}
               disabled={busy}
             />
             <PreferenceSwitch
               name="subtitles"
-              title="Субтитры по умолчанию"
-              description="Включать субтитры при запуске видео"
+              title={t('Субтитры по умолчанию')}
+              description={t('Включать субтитры при запуске видео')}
               checked={draft.subtitles}
               onChange={(value) => update('subtitles', value)}
               disabled={busy}
             />
             <div className="account-setting-row">
               <div className="account-setting-copy">
-                <label htmlFor="default-volume">Громкость по умолчанию</label>
-                <span>Применяется при открытии плеера</span>
+                <label htmlFor="default-volume">{t('Громкость по умолчанию')}</label>
+                <span>{t('Применяется при открытии плеера')}</span>
               </div>
               <div className="account-volume">
                 <input
@@ -701,19 +719,19 @@ export function SettingsPage({ notify }: PageProps) {
           </section>
         )}
         {section === 'appearance' && (
-          <section className="account-section" aria-label="Интерфейс">
+          <section className="account-section" aria-label={t('Интерфейс')}>
             <PreferenceSwitch
               name="reduce-motion"
-              title="Уменьшить движение"
-              description="Отключить необязательные анимации"
+              title={t('Уменьшить движение')}
+              description={t('Отключить необязательные анимации')}
               checked={draft.reduceMotion}
               onChange={(value) => update('reduceMotion', value)}
               disabled={busy}
             />
             <PreferenceSwitch
               name="spoiler-safe"
-              title="Скрывать спойлеры"
-              description="Размывать кадры серий до наведения или выбора"
+              title={t('Скрывать спойлеры')}
+              description={t('Размывать кадры серий до наведения или выбора')}
               checked={draft.spoilerSafe}
               onChange={(value) => update('spoilerSafe', value)}
               disabled={busy}
@@ -721,18 +739,18 @@ export function SettingsPage({ notify }: PageProps) {
           </section>
         )}
         {section === 'data' && (
-          <section className="account-section" aria-label="Данные">
+          <section className="account-section" aria-label={t('Данные')}>
             <Link to="/history" className="account-setting-row account-setting-link">
               <span className="account-setting-copy">
-                <strong>История просмотра</strong>
-                <span>Просмотреть или удалить сохранённые позиции</span>
+                <strong>{t('История просмотра')}</strong>
+                <span>{t('Просмотреть или удалить сохранённые позиции')}</span>
               </span>
               <ChevronRight aria-hidden="true" />
             </Link>
             <div className="account-setting-row">
               <div className="account-setting-copy">
-                <strong>Исходные настройки</strong>
-                <span>Профиль, коллекция и история сохранятся</span>
+                <strong>{t('Исходные настройки')}</strong>
+                <span>{t('Профиль, коллекция и история сохранятся')}</span>
               </div>
               <button
                 className="btn btn-secondary"
@@ -743,12 +761,12 @@ export function SettingsPage({ notify }: PageProps) {
                 }}
                 disabled={busy}
               >
-                Сбросить
+                {t('Сбросить')}
               </button>
             </div>
           </section>
         )}
-        {error && <ErrorNotice>{error}</ErrorNotice>}
+        {error && <ErrorNotice>{issueText(error)}</ErrorNotice>}
         <SaveBar
           dirty={dirty}
           busy={busy}
@@ -760,9 +778,11 @@ export function SettingsPage({ notify }: PageProps) {
       </form>
       {resetOpen && (
         <ConfirmDialog
-          title="Сбросить настройки?"
-          description="Воспроизведение и интерфейс вернутся к исходным настройкам. Профиль, коллекция и история сохранятся."
-          confirmLabel="Сбросить настройки"
+          title={t('Сбросить настройки?')}
+          description={t(
+            'Воспроизведение и интерфейс вернутся к исходным настройкам. Профиль, коллекция и история сохранятся.',
+          )}
+          confirmLabel={t('Сбросить настройки')}
           busy={busy}
           error={resetError}
           onCancel={() => setResetOpen(false)}
@@ -791,7 +811,7 @@ function CatalogEditor({
   };
   const [draft, setDraft] = useState(initial);
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState('');
+  const [error, setError] = useState<AccountIssue>('');
   const [errors, setErrors] = useState<{ title?: string; rating?: string }>({});
   const [discard, setDiscard] = useState(false);
   const titleRef = useRef<HTMLInputElement>(null);
@@ -850,7 +870,7 @@ function CatalogEditor({
   return (
     <>
       <Dialog
-        title="Изменить запись"
+        title={t('Изменить запись')}
         onClose={close}
         busy={busy}
         className="account-catalog-dialog"
@@ -860,20 +880,20 @@ function CatalogEditor({
           <div>
             <strong>{entry.originalTitle}</strong>
             <span>
-              {entry.year} · {entry.type === 'series' ? 'Сериал' : 'Фильм'}
+              {entry.year} · {entry.type === 'series' ? t('Сериал') : t('Фильм')}
             </span>
           </div>
           <Link
             to={`/title/${entry.id}`}
             className="icon-btn"
-            aria-label={`Открыть ${entry.title}`}
+            aria-label={t('Открыть {title}', { title: entry.title })}
           >
             <ArrowUpRight aria-hidden="true" />
           </Link>
         </div>
         <form onSubmit={submit} noValidate aria-busy={busy}>
           <div className="account-field">
-            <label htmlFor="edit-title">Название</label>
+            <label htmlFor="edit-title">{t('Название')}</label>
             <input
               id="edit-title"
               ref={titleRef}
@@ -891,12 +911,12 @@ function CatalogEditor({
             />
             {errors.title && (
               <span id="edit-title-error" className="account-field-error">
-                {errors.title}
+                {t(errors.title)}
               </span>
             )}
           </div>
           <div className="account-field account-rating-field">
-            <label htmlFor="edit-rating">Рейтинг</label>
+            <label htmlFor="edit-rating">{t('Рейтинг')}</label>
             <div className="account-rating-input">
               <input
                 id="edit-rating"
@@ -916,42 +936,42 @@ function CatalogEditor({
                   setErrors((previous) => ({ ...previous, rating: undefined }));
                 }}
               />
-              <span>из 10</span>
+              <span>{t('из 10')}</span>
             </div>
             <span className="account-field-hint" id="edit-rating-hint">
-              Один знак после запятой
+              {t('Один знак после запятой')}
             </span>
             {errors.rating && (
               <span id="edit-rating-error" className="account-field-error">
-                {errors.rating}
+                {t(errors.rating)}
               </span>
             )}
           </div>
           <PreferenceSwitch
             name="catalog-visible"
-            title="Показывать в каталоге"
-            description="Запись появится в поиске и подборках"
+            title={t('Показывать в каталоге')}
+            description={t('Запись появится в поиске и подборках')}
             checked={draft.visible}
             disabled={busy}
             onChange={(visible) => setDraft((previous) => ({ ...previous, visible }))}
           />
-          {error && <ErrorNotice>{error}</ErrorNotice>}
+          {error && <ErrorNotice>{issueText(error)}</ErrorNotice>}
           <div className="account-dialog-actions">
             <button type="button" className="btn btn-secondary" onClick={close} disabled={busy}>
-              Отмена
+              {t('Отмена')}
             </button>
             <button type="submit" className="btn btn-primary" disabled={busy || !dirty}>
               {busy && <LoaderCircle className="account-spinner" aria-hidden="true" />}
-              {busy ? 'Сохранение…' : 'Сохранить изменения'}
+              {busy ? t('Сохранение…') : t('Сохранить изменения')}
             </button>
           </div>
         </form>
       </Dialog>
       {discard && (
         <ConfirmDialog
-          title="Закрыть без сохранения?"
-          description="Изменения этой записи будут отменены."
-          confirmLabel="Закрыть без сохранения"
+          title={t('Закрыть без сохранения?')}
+          description={t('Изменения этой записи будут отменены.')}
+          confirmLabel={t('Закрыть без сохранения')}
           onCancel={() => setDiscard(false)}
           onConfirm={onClose}
         />
@@ -975,7 +995,7 @@ export function AdminPage({ notify }: PageProps & { shows?: Show[] }) {
   const [entries, setEntries] = useState<Show[]>([]);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState('');
-  const [actionError, setActionError] = useState('');
+  const [actionError, setActionError] = useState<AccountIssue>('');
   const [revision, setRevision] = useState(0);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [editing, setEditing] = useState<Show | null>(null);
@@ -1058,7 +1078,7 @@ export function AdminPage({ notify }: PageProps & { shows?: Show[] }) {
     try {
       const next = await updateCatalogEntry(entry.id, { visible: entry.visible === false });
       setEntries((previous) => previous.map((item) => (item.id === next.id ? next : item)));
-      notify(next.visible ? 'Запись показана в каталоге' : 'Запись скрыта из каталога');
+      notify(next.visible ? t('Запись показана в каталоге') : t('Запись скрыта из каталога'));
     } catch (failure) {
       setActionError(persistenceError(failure));
     } finally {
@@ -1068,7 +1088,7 @@ export function AdminPage({ notify }: PageProps & { shows?: Show[] }) {
   function exportCatalog() {
     if (serverMode) {
       void downloadCatalog()
-        .then(() => notify('Экспорт подготовлен'))
+        .then(() => notify(t('Экспорт подготовлен')))
         .catch(() => setActionError('Не удалось экспортировать каталог.'));
       return;
     }
@@ -1082,7 +1102,7 @@ export function AdminPage({ notify }: PageProps & { shows?: Show[] }) {
     link.download = 'frame-catalog.json';
     link.click();
     window.setTimeout(() => URL.revokeObjectURL(url), 1000);
-    notify('Каталог экспортирован');
+    notify(t('Каталог экспортирован'));
   }
   function resetFilters() {
     const next = new URLSearchParams(params);
@@ -1091,7 +1111,7 @@ export function AdminPage({ notify }: PageProps & { shows?: Show[] }) {
   }
   return (
     <AccountLayout
-      title="Управление каталогом"
+      title={t('Управление каталогом')}
       wide
       actions={
         <button
@@ -1101,37 +1121,40 @@ export function AdminPage({ notify }: PageProps & { shows?: Show[] }) {
           onClick={exportCatalog}
         >
           <ArrowDownToLine aria-hidden="true" />
-          Экспорт
+          {t('Экспорт')}
         </button>
       }
     >
       {serverMode && <Management notify={notify} />}
       <div className="account-catalog-header">
         <div>
-          <h2>Фильмы и сериалы</h2>
+          <h2>{t('Фильмы и сериалы')}</h2>
           <p>
             {hasLoaded.current
-              ? `${entries.length} записей · ${visibleCount} в каталоге`
+              ? t('{count} записей · {visible} в каталоге', {
+                  count: entries.length,
+                  visible: visibleCount,
+                })
               : loading
-                ? 'Загрузка каталога…'
-                : 'Каталог недоступен'}
+                ? t('Загрузка каталога…')
+                : t('Каталог недоступен')}
           </p>
         </div>
         {loading && hasLoaded.current && (
-          <LoaderCircle className="account-spinner" aria-label="Обновление каталога" />
+          <LoaderCircle className="account-spinner" aria-label={t('Обновление каталога')} />
         )}
       </div>
-      <nav className="account-tabs" aria-label="Тип контента">
+      <nav className="account-tabs" aria-label={t('Тип контента')}>
         {[
-          { id: 'all', label: 'Все', count: entries.length },
+          { id: 'all', label: t('Все'), count: entries.length },
           {
             id: 'series',
-            label: 'Сериалы',
+            label: t('Сериалы'),
             count: entries.filter((entry) => entry.type === 'series').length,
           },
           {
             id: 'movie',
-            label: 'Фильмы',
+            label: t('Фильмы'),
             count: entries.filter((entry) => entry.type === 'movie').length,
           },
         ].map((tab) => (
@@ -1150,12 +1173,12 @@ export function AdminPage({ notify }: PageProps & { shows?: Show[] }) {
       <div className="account-catalog-toolbar">
         <label className="account-search">
           <Search aria-hidden="true" />
-          <span className="account-sr-only">Поиск по названию</span>
+          <span className="account-sr-only">{t('Поиск по названию')}</span>
           <input
             type="search"
             name="catalog-query"
             autoComplete="off"
-            placeholder="Поиск по названию…"
+            placeholder={t('Поиск по названию…')}
             value={query}
             onChange={(event) => filter('q', event.target.value)}
           />
@@ -1163,7 +1186,7 @@ export function AdminPage({ notify }: PageProps & { shows?: Show[] }) {
             <button
               type="button"
               className="icon-btn"
-              aria-label="Очистить поиск"
+              aria-label={t('Очистить поиск')}
               onClick={() => filter('q', '')}
             >
               <X aria-hidden="true" />
@@ -1171,23 +1194,23 @@ export function AdminPage({ notify }: PageProps & { shows?: Show[] }) {
           )}
         </label>
         <label className="account-filter">
-          <span>Доступность</span>
+          <span>{t('Доступность')}</span>
           <select
             name="visibility"
             value={visibility}
             onChange={(event) => filter('visibility', event.target.value)}
           >
-            <option value="all">Все записи</option>
-            <option value="visible">В каталоге</option>
-            <option value="hidden">Скрытые</option>
+            <option value="all">{t('Все записи')}</option>
+            <option value="visible">{t('В каталоге')}</option>
+            <option value="hidden">{t('Скрытые')}</option>
           </select>
         </label>
         <label className="account-filter">
-          <span>Сортировка</span>
+          <span>{t('Сортировка')}</span>
           <select name="sort" value={sort} onChange={(event) => filter('sort', event.target.value)}>
-            <option value="title">По названию</option>
-            <option value="rating">По рейтингу</option>
-            <option value="year">По году</option>
+            <option value="title">{t('По названию')}</option>
+            <option value="rating">{t('По рейтингу')}</option>
+            <option value="year">{t('По году')}</option>
           </select>
         </label>
       </div>
@@ -1199,18 +1222,18 @@ export function AdminPage({ notify }: PageProps & { shows?: Show[] }) {
               className="btn btn-secondary"
               onClick={() => setRevision((value) => value + 1)}
             >
-              Повторить
+              {t('Повторить')}
             </button>
           }
         >
-          {loadError}
+          {t(loadError)}
         </ErrorNotice>
       )}
-      {actionError && <ErrorNotice>{actionError}</ErrorNotice>}
+      {actionError && <ErrorNotice>{issueText(actionError)}</ErrorNotice>}
       {loading && !hasLoaded.current ? (
         <div className="account-loading" role="status">
           <LoaderCircle className="account-spinner" aria-hidden="true" />
-          <span>Загрузка каталога…</span>
+          <span>{t('Загрузка каталога…')}</span>
         </div>
       ) : (
         !loadError && (
@@ -1220,20 +1243,20 @@ export function AdminPage({ notify }: PageProps & { shows?: Show[] }) {
                 className="account-table-scroll"
                 tabIndex={0}
                 role="region"
-                aria-label="Каталог фильмов и сериалов"
+                aria-label={t('Каталог фильмов и сериалов')}
                 aria-busy={loading}
               >
                 <table className="account-catalog-table">
                   <thead>
                     <tr>
-                      <th scope="col">Название</th>
-                      <th scope="col">Тип</th>
+                      <th scope="col">{t('Название')}</th>
+                      <th scope="col">{t('Тип')}</th>
                       <th scope="col" className="account-cell-number">
-                        Рейтинг
+                        {t('Рейтинг')}
                       </th>
-                      <th scope="col">Доступность</th>
+                      <th scope="col">{t('Доступность')}</th>
                       <th scope="col">
-                        <span className="account-sr-only">Действия</span>
+                        <span className="account-sr-only">{t('Действия')}</span>
                       </th>
                     </tr>
                   </thead>
@@ -1249,14 +1272,14 @@ export function AdminPage({ notify }: PageProps & { shows?: Show[] }) {
                                 {entry.originalTitle} · {entry.year}
                               </span>
                               <span className="account-catalog-mobile-meta">
-                                {entry.type === 'series' ? 'Сериал' : 'Фильм'}
+                                {entry.type === 'series' ? t('Сериал') : t('Фильм')}
                                 {entry.rating ? ` · ${entry.rating.toFixed(1)}` : ''}
                               </span>
                             </div>
                           </div>
                         </td>
                         <td className="account-cell-type">
-                          {entry.type === 'series' ? 'Сериал' : 'Фильм'}
+                          {entry.type === 'series' ? t('Сериал') : t('Фильм')}
                         </td>
                         <td className="account-cell-number">
                           {entry.rating ? entry.rating.toFixed(1) : '—'}
@@ -1267,9 +1290,14 @@ export function AdminPage({ notify }: PageProps & { shows?: Show[] }) {
                             className={`account-visibility${entry.visible === false ? ' is-hidden' : ''}`}
                             disabled={Boolean(busyId)}
                             onClick={() => toggleVisibility(entry)}
-                            aria-label={`${entry.visible === false ? 'Показать' : 'Скрыть'} «${entry.title}»`}
+                            aria-label={t(
+                              entry.visible === false ? 'Показать «{title}»' : 'Скрыть «{title}»',
+                              { title: entry.title },
+                            )}
                             title={
-                              entry.visible === false ? 'Показать в каталоге' : 'Скрыть из каталога'
+                              entry.visible === false
+                                ? t('Показать в каталоге')
+                                : t('Скрыть из каталога')
                             }
                           >
                             {busyId === entry.id ? (
@@ -1277,7 +1305,7 @@ export function AdminPage({ notify }: PageProps & { shows?: Show[] }) {
                             ) : (
                               <span aria-hidden="true" />
                             )}
-                            {entry.visible === false ? 'Скрыто' : 'В каталоге'}
+                            {entry.visible === false ? t('Скрыто') : t('В каталоге')}
                           </button>
                         </td>
                         <td>
@@ -1285,7 +1313,7 @@ export function AdminPage({ notify }: PageProps & { shows?: Show[] }) {
                             type="button"
                             className="icon-btn account-edit-button"
                             disabled={busyId === entry.id}
-                            aria-label={`Изменить «${entry.title}»`}
+                            aria-label={t('Изменить «{title}»', { title: entry.title })}
                             onClick={() => {
                               setEditing(entry);
                               setActionError('');
@@ -1302,12 +1330,14 @@ export function AdminPage({ notify }: PageProps & { shows?: Show[] }) {
             ) : (
               <div className="account-empty">
                 <Film aria-hidden="true" />
-                <h3>{entries.length ? 'Ничего не найдено' : 'В каталоге пока нет записей'}</h3>
+                <h3>
+                  {entries.length ? t('Ничего не найдено') : t('В каталоге пока нет записей')}
+                </h3>
                 {entries.length > 0 && (
                   <>
-                    <p>Измени запрос или сбрось фильтры</p>
+                    <p>{t('Измени запрос или сбрось фильтры')}</p>
                     <button type="button" className="btn btn-secondary" onClick={resetFilters}>
-                      Сбросить фильтры
+                      {t('Сбросить фильтры')}
                     </button>
                   </>
                 )}
@@ -1316,13 +1346,17 @@ export function AdminPage({ notify }: PageProps & { shows?: Show[] }) {
             {filtered.length > 0 && (
               <div className="account-pagination">
                 <span>
-                  {(page - 1) * 12 + 1}–{Math.min(page * 12, filtered.length)} из {filtered.length}
+                  {t('{start}–{end} из {total}', {
+                    start: (page - 1) * 12 + 1,
+                    end: Math.min(page * 12, filtered.length),
+                    total: filtered.length,
+                  })}
                 </span>
-                <nav aria-label="Страницы каталога">
+                <nav aria-label={t('Страницы каталога')}>
                   <button
                     type="button"
                     className="icon-btn"
-                    aria-label="Предыдущая страница"
+                    aria-label={t('Предыдущая страница')}
                     disabled={page <= 1}
                     onClick={() => {
                       const next = new URLSearchParams(params);
@@ -1338,7 +1372,7 @@ export function AdminPage({ notify }: PageProps & { shows?: Show[] }) {
                   <button
                     type="button"
                     className="icon-btn"
-                    aria-label="Следующая страница"
+                    aria-label={t('Следующая страница')}
                     disabled={page >= pageCount}
                     onClick={() => {
                       const next = new URLSearchParams(params);
@@ -1364,7 +1398,7 @@ export function AdminPage({ notify }: PageProps & { shows?: Show[] }) {
               previous.map((entry) => (entry.id === next.id ? next : entry)),
             );
             setEditing(null);
-            notify('Изменения сохранены');
+            notify(t('Изменения сохранены'));
           }}
         />
       )}

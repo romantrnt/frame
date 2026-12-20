@@ -1,3 +1,4 @@
+import { t } from '../i18n';
 import { useState, useEffect, useRef, type FormEvent } from 'react';
 import { Film, Upload, UsersRound, X } from 'lucide-react';
 import { request } from '../services/session';
@@ -14,7 +15,19 @@ import { TvImport } from './TvImport';
 
 type Catalog = { items: Show[]; playback: PlaybackManifest[] };
 type User = { username: string; admin: boolean };
-const message = (e: unknown) => (e instanceof Error ? e.message : 'Не удалось выполнить запрос.');
+function message(error: unknown) {
+  if (error instanceof TypeError || !(error instanceof Error))
+    return 'Не удалось выполнить запрос.';
+  return error.message;
+}
+
+function translateError(error: string) {
+  const validation = /^Проверьте поле «([^»]+)»\./.exec(error);
+  if (!validation) return t(error);
+  const original = `Проверьте поле «${validation[1]}».`;
+  const localized = t('Проверьте поле «{field}».', { field: validation[1] });
+  return localized === original ? error : localized;
+}
 const tokens = (value: string) =>
   value
     .split(',')
@@ -207,7 +220,9 @@ function Editor({
       seasons: Math.max(item.seasons, ...seasons),
     });
     if (!result.success)
-      return fail('Проверьте поля карточки (' + result.error.issues[0].path.join('.') + ').');
+      return fail(
+        t('Проверьте поля карточки ({field}).', { field: result.error.issues[0].path.join('.') }),
+      );
     const updated = media.map((p) => {
       const e = mapped.find((e) => key(e) === key(p));
       return {
@@ -228,30 +243,32 @@ function Editor({
     await save({ items: [result.data], playback: updated });
   }
   return (
-    <section className="frame-editor" aria-label="Редактор карточки">
-      <h3 className="editor-title">{item.title ? 'Редактировать карточку' : 'Новая карточка'}</h3>
+    <section className="frame-editor" aria-label={t('Редактор карточки')}>
+      <h3 className="editor-title">
+        {item.title ? t('Редактировать карточку') : t('Новая карточка')}
+      </h3>
       <form ref={formRef} id="title-edit" className="frame-form edit-grid" onSubmit={submit}>
         <label>
-          Название
+          {t('Название')}
           <input name="title" defaultValue={item.title} required maxLength={300} />
         </label>
         <label>
-          Оригинальное название
+          {t('Оригинальное название')}
           <input name="originalTitle" defaultValue={item.originalTitle} />
         </label>
         <label>
-          Тип
+          {t('Тип')}
           <select
             value={type}
             disabled={episodes.length > 1 || !!item.title}
             onChange={(e) => changeType(e.target.value as Show['type'])}
           >
-            <option value="movie">Фильм</option>
-            <option value="series">Сериал</option>
+            <option value="movie">{t('Фильм')}</option>
+            <option value="series">{t('Сериал')}</option>
           </select>
         </label>
         <label>
-          Год
+          {t('Год')}
           <input
             type="number"
             name="year"
@@ -262,15 +279,15 @@ function Editor({
           />
         </label>
         <label>
-          Длительность, мин
+          {t('Длительность, мин')}
           <input type="number" name="duration" defaultValue={item.duration} min={1} required />
         </label>
         <label>
-          Жанры через запятую
+          {t('Жанры через запятую')}
           <input name="genres" defaultValue={item.genres.join(', ')} />
         </label>
         <label>
-          Рейтинг
+          {t('Рейтинг')}
           <input
             type="number"
             step="0.1"
@@ -281,39 +298,39 @@ function Editor({
           />
         </label>
         <label>
-          Возраст
+          {t('Возраст')}
           <input name="age" maxLength={20} defaultValue={item.age} />
         </label>
         <label>
-          Режиссёры
+          {t('Режиссёры')}
           <input name="directors" defaultValue={item.directors?.join(', ')} />
         </label>
         <label>
-          В ролях
+          {t('В ролях')}
           <input name="cast" defaultValue={item.cast.join(', ')} />
         </label>
         <label>
-          Постер
+          {t('Постер')}
           <input name="poster" defaultValue={item.poster === blank ? '' : item.poster} />
         </label>
         <label>
-          Фон
+          {t('Фон')}
           <input name="backdrop" defaultValue={item.backdrop === blank ? '' : item.backdrop} />
         </label>
         <label>
-          Ссылка на трейлер
+          {t('Ссылка на трейлер')}
           <input name="trailer" defaultValue={item.trailer} />
         </label>
         <label className="wide">
-          Описание
+          {t('Описание')}
           <textarea name="description" rows={3} defaultValue={item.description} />
         </label>
       </form>
-      <h3>Источники видео</h3>
+      <h3>{t('Источники видео')}</h3>
       {type === 'series' && (
         <>
           <label>
-            Серия
+            {t('Серия')}
             <select
               value={selected}
               onChange={(e) => {
@@ -331,7 +348,7 @@ function Editor({
           </label>
           <form className="frame-form edit-grid" onSubmit={addEpisode}>
             <label>
-              Сезон
+              {t('Сезон')}
               <input
                 type="number"
                 name="season"
@@ -342,14 +359,14 @@ function Editor({
               />
             </label>
             <label>
-              Номер серии
+              {t('Номер серии')}
               <input type="number" name="episode" min="1" max="10000" required />
             </label>
             <label>
-              Название серии
+              {t('Название серии')}
               <input name="name" maxLength={300} />
             </label>
-            <button className="btn btn-secondary">Добавить серию</button>
+            <button className="btn btn-secondary">{t('Добавить серию')}</button>
           </form>
         </>
       )}
@@ -367,44 +384,45 @@ function Editor({
             className="text-button"
             onClick={() => sources(manifest.sources.filter((_, idx) => idx !== i))}
           >
-            Убрать
+            {t('Убрать')}
           </button>
         </div>
       ))}
       {current && (
         <form className="frame-form edit-grid" onSubmit={attach}>
           <label className="wide">
-            Видео MP4, WebM, HLS или magnet
+            {t('Видео MP4, WebM, HLS или magnet')}
             <input
               ref={sourceRef}
               name="src"
-              placeholder="https://… или /media/film.mp4"
+              placeholder={t('https://… или /media/film.mp4')}
               required
               maxLength={4096}
             />
           </label>
           <label>
-            Название источника
-            <input name="label" maxLength={80} placeholder="Оригинал" />
+            {t('Название источника')}
+            <input name="label" maxLength={80} placeholder={t('Оригинал')} />
           </label>
           <label>
-            Высота в пикселях
+            {t('Высота в пикселях')}
             <input name="height" type="number" min="1" placeholder="1080" />
           </label>
           <label>
-            Индекс файла в раздаче
-            <input type="number" min={0} name="file" placeholder="Авто" />
+            {t('Индекс файла в раздаче')}
+            <input type="number" min={0} name="file" placeholder={t('Авто')} />
           </label>
-          <button className="btn btn-secondary">Прикрепить источник</button>
+          <button className="btn btn-secondary">{t('Прикрепить источник')}</button>
         </form>
       )}
       <p>
-        Добавляйте только разрешённые материалы. Ссылки будут доступны зрителям. Первая запись
-        открывается по умолчанию.
+        {t(
+          'Добавляйте только разрешённые материалы. Ссылки будут доступны зрителям. Первая запись открывается по умолчанию.',
+        )}
       </p>
-      {error && <p role="alert">{error}</p>}
+      {error && <p role="alert">{translateError(error)}</p>}
       <button type="submit" form="title-edit" className="btn btn-primary" disabled={busy}>
-        Сохранить карточку и источники
+        {t('Сохранить карточку и источники')}
       </button>
     </section>
   );
@@ -450,9 +468,9 @@ export function Management({ notify }: { notify: (s: string) => void }) {
     if (
       !item &&
       !confirm(
-        'Загрузить записей: ' +
-          data.items.length +
-          '? У совпадающих ID заменятся карточка и все источники.',
+        t('Загрузить записей: {count}? У совпадающих ID заменятся карточка и все источники.', {
+          count: data.items.length,
+        }),
       )
     )
       return;
@@ -472,16 +490,16 @@ export function Management({ notify }: { notify: (s: string) => void }) {
       edit(undefined);
       setPage('');
       window.dispatchEvent(new Event('frame:catalog-updated'));
-      notify('Каталог сохранён');
+      notify(t('Каталог сохранён'));
     });
   }
   return (
     <div className="management">
       <div className="manage-tabs">
         {[
-          { id: 'sources', label: 'Карточки и источники', Icon: Film },
-          { id: 'import', label: 'Импорт JSON', Icon: Upload },
-          { id: 'users', label: 'Пользователи', Icon: UsersRound },
+          { id: 'sources', label: t('Карточки и источники'), Icon: Film },
+          { id: 'import', label: t('Импорт JSON'), Icon: Upload },
+          { id: 'users', label: t('Пользователи'), Icon: UsersRound },
         ].map(({ id, label, Icon }) => (
           <button
             key={id}
@@ -502,13 +520,13 @@ export function Management({ notify }: { notify: (s: string) => void }) {
         <div className="frame-form manage-panel">
           <div className="manage-picker-bar">
             <label>
-              Произведение
+              {t('Произведение')}
               <select
                 ref={picker}
                 value={item?.id || ''}
                 onChange={(e) => edit(catalog.items.find((s) => s.id === e.target.value))}
               >
-                <option value="">Выберите из каталога</option>
+                <option value="">{t('Выберите из каталога')}</option>
                 {catalog.items.map((s) => (
                   <option key={s.id} value={s.id}>
                     {s.title} ({s.year})
@@ -517,7 +535,7 @@ export function Management({ notify }: { notify: (s: string) => void }) {
               </select>
             </label>
             <button type="button" className="btn btn-secondary" onClick={() => edit(empty())}>
-              Создать карточку
+              {t('Создать карточку')}
             </button>
           </div>
           <TvImport
@@ -531,7 +549,7 @@ export function Management({ notify }: { notify: (s: string) => void }) {
             <div className="manage-editor-sheet">
               <button
                 type="button"
-                aria-label="Закрыть редактор"
+                aria-label={t('Закрыть редактор')}
                 className="icon-btn manage-editor-close"
                 onClick={() => {
                   edit(undefined);
@@ -554,7 +572,7 @@ export function Management({ notify }: { notify: (s: string) => void }) {
       )}
       {page === 'import' && (
         <label className="frame-form">
-          JSON из экспорта Frame
+          {t('JSON из экспорта Frame')}
           <input
             type="file"
             accept=".json,application/json"
@@ -587,22 +605,22 @@ export function Management({ notify }: { notify: (s: string) => void }) {
                 );
                 setUsers([...users, data.user]);
                 form.reset();
-                notify('Пользователь добавлен');
+                notify(t('Пользователь добавлен'));
               });
             }}
           >
             <label>
-              Логин
+              {t('Логин')}
               <input
                 name="username"
                 required
                 pattern="[A-Za-z0-9][A-Za-z0-9_.\-]{2,39}"
-                placeholder="От 3 латинских букв или цифр"
+                placeholder={t('От 3 латинских букв или цифр')}
                 autoComplete="off"
               />
             </label>
             <label>
-              Пароль
+              {t('Пароль')}
               <input
                 type="password"
                 name="password"
@@ -610,24 +628,30 @@ export function Management({ notify }: { notify: (s: string) => void }) {
                 minLength={12}
                 maxLength={200}
                 autoComplete="new-password"
-                placeholder="От 12 символов"
+                placeholder={t('От 12 символов')}
               />
             </label>
             <button disabled={busy} className="btn btn-primary">
-              Создать аккаунт
+              {t('Создать аккаунт')}
             </button>
           </form>
           {users.map((u) => (
             <div key={u.username} className="source-entry">
               {u.username}
               {u.admin ? (
-                ' · Администратор'
+                ' · ' + t('Администратор')
               ) : (
                 <button
                   disabled={busy}
                   className="text-button"
                   onClick={() => {
-                    if (confirm('Удалить аккаунт ' + u.username + ' с историей и коллекцией?'))
+                    if (
+                      confirm(
+                        t('Удалить аккаунт {username} с историей и коллекцией?', {
+                          username: u.username,
+                        }),
+                      )
+                    )
                       void run(async () => {
                         await request(
                           '/admin/users/' + encodeURIComponent(u.username),
@@ -638,14 +662,14 @@ export function Management({ notify }: { notify: (s: string) => void }) {
                       });
                   }}
                 >
-                  Удалить
+                  {t('Удалить')}
                 </button>
               )}
             </div>
           ))}
         </>
       )}
-      {error && <p role="alert">{error}</p>}
+      {error && <p role="alert">{translateError(error)}</p>}
     </div>
   );
 }

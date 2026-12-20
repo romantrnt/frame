@@ -1,0 +1,22 @@
+{
+  width: 1440,
+  position: 283,
+  buttons: [
+    { width: 42, height: 42, scrollW: 40 },
+    { width: 42, height: 42, scrollW: 40 },
+    { width: 42, height: 42, scrollW: 40 },
+    { width: 42, height: 42, scrollW: 40 }
+  ],
+  bufferSegments: 6
+}
+{
+  width: 360,
+  position: 283,
+  buttons: [
+    { width: 38, height: 38, scrollW: 36 },
+    { width: 38, height: 38, scrollW: 36 },
+    { width: 38, height: 38, scrollW: 36 },
+    { width: 38, height: 38, scrollW: 36 }
+  ],
+  bufferSegments: 6
+}

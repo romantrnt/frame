@@ -1,3 +1,5 @@
+import { t } from './i18n';
+import { LanguageSelect, useLanguage } from './i18n';
 import { Credits } from './components/Projection';
 import { session, serverMode } from './services/session';
 import { Access } from './pages/Access';
@@ -11,13 +13,20 @@ import {
   useRef,
   useState,
 } from 'react';
-import { Routes, Route, NavLink, Link, useLocation, useNavigate } from 'react-router-dom';
+import {
+  Routes,
+  Route,
+  NavLink,
+  Link,
+  useLocation,
+  useNavigate,
+  useSearchParams,
+} from 'react-router-dom';
 import {
   Search,
   X,
   Sun,
   Moon,
-  Keyboard,
   Check,
   ArrowUpRight,
   Menu,
@@ -84,15 +93,9 @@ const getRecent = (): string[] => {
     ? value.filter((id): id is string => typeof id === 'string').slice(0, 5)
     : [];
 };
-const normalize = (query: string) =>
-  query
-    .toLocaleLowerCase('ru')
-    .replaceAll('ё', 'е')
-    .replace(/[^\p{L}\p{N}\s]/gu, ' ')
-    .trim();
-
 import { Projectionist } from './components/Projectionist';
 export default function App() {
+  const lang = useLanguage();
   const [night, setNight] = useState(() => readStorage('frame:night', false));
   useEffect(() => {
     document.documentElement.classList.toggle('night', night);
@@ -100,7 +103,7 @@ export default function App() {
       .querySelector('meta[name="theme-color"]')
       ?.setAttribute('content', night ? '#141415' : '#ffffff');
   }, [night]);
-  const { catalog, allCatalog, loading, error } = useCatalog();
+  const { catalog, allCatalog, loading, error, index } = useCatalog();
   const location = useLocation();
   const navigate = useNavigate();
   const [viewer, setViewer] = useState(getViewer);
@@ -113,6 +116,10 @@ export default function App() {
     return () => window.removeEventListener('frame:sync', handle);
   }, []);
   const [shortcuts, setShortcuts] = useState(false);
+  useEffect(() => {
+    document.documentElement.classList.toggle('key-tips', shortcuts);
+    return () => document.documentElement.classList.remove('key-tips');
+  }, [shortcuts]);
   const [search, setSearch] = useState(false);
   const [query, setQuery] = useState('');
   const [recentIds, setRecentIds] = useState(getRecent);
@@ -127,6 +134,7 @@ export default function App() {
   const profileRef = useRef<HTMLDivElement>(null);
   const mainRef = useRef<HTMLElement>(null);
   const initialRoute = useRef(true);
+  const isCatalog = ['/catalog', '/new'].includes(location.pathname);
   const isWatch = location.pathname.startsWith('/watch/');
   const isImmersive =
     location.pathname === '/' || isWatch || location.pathname.startsWith('/title/');
@@ -136,7 +144,7 @@ export default function App() {
     timer.current = setTimeout(() => setToast(''), 4000);
   }, []);
   const reportLibraryError = useCallback(
-    () => notify('Не удалось сохранить коллекцию. Проверь доступ к хранилищу браузера.'),
+    () => notify(t('Не удалось сохранить коллекцию. Проверь доступ к хранилищу браузера.')),
     [notify],
   );
   const { library, toggleLibrary } = useLibrary(reportLibraryError);
@@ -147,7 +155,7 @@ export default function App() {
     const reportStorageFailure = () => {
       if (warned) return;
       warned = true;
-      notify('История доступна до закрытия вкладки: браузер не разрешает сохранить её.');
+      notify(t('История доступна до закрытия вкладки: браузер не разрешает сохранить её.'));
     };
     window.addEventListener('frame:storage-error', reportStorageFailure);
     return () => window.removeEventListener('frame:storage-error', reportStorageFailure);
@@ -185,21 +193,35 @@ export default function App() {
     };
   }, []);
   useEffect(() => {
+    setShortcuts(false);
     setSearch(false);
     setProfile(false);
     setMobile(false);
     window.scrollTo({ top: 0, behavior: 'instant' });
-    const show = catalog.find((item) => location.pathname.endsWith(`/${item.id}`));
-    document.title = show
-      ? `${show.title} — FRAME`
-      : pageTitles[location.pathname]
-        ? `${pageTitles[location.pathname]} — FRAME`
-        : 'FRAME';
     if (!initialRoute.current) mainRef.current?.focus({ preventScroll: true });
     initialRoute.current = false;
   }, [location.pathname]);
   useEffect(() => {
+    const show = catalog.find((item) => location.pathname.endsWith(`/${item.id}`));
+    document.title = show
+      ? `${show.title} — FRAME`
+      : pageTitles[location.pathname]
+        ? `${t(pageTitles[location.pathname])} — FRAME`
+        : 'FRAME';
+  }, [location.pathname, lang, catalog]);
+  useEffect(() => {
+    const focusSearch = () => {
+      setMobile(false);
+      setProfile(false);
+      setShortcuts(false);
+      if (isCatalog) {
+        const field = document.querySelector<HTMLInputElement>('.catalog-search input');
+        field?.focus();
+        field?.select();
+      } else setSearch((v) => !v);
+    };
     const keyboard = (event: KeyboardEvent) => {
+      if (event.defaultPrevented || event.isComposing) return;
       const typing =
         event.target instanceof Element &&
         event.target.closest('input,textarea,select,[contenteditable=true]');
@@ -213,12 +235,12 @@ export default function App() {
       ) {
         if (event.key === '?' || (event.code === 'Slash' && event.shiftKey)) {
           event.preventDefault();
-          setShortcuts(true);
+          if (!event.repeat && !isWatch) setShortcuts((v) => !v);
           return;
         }
         if (event.code === 'Slash') {
           event.preventDefault();
-          setSearch(true);
+          focusSearch();
           return;
         }
         if (!location.pathname.startsWith('/watch/') && /^Digit[1-4]$/.test(event.code)) {
@@ -233,7 +255,7 @@ export default function App() {
       ) {
         setShortcuts(false);
         event.preventDefault();
-        setSearch((value) => !value);
+        if (!document.querySelector('dialog[open]:not(.search-dialog)')) focusSearch();
       }
       if (event.key === 'Escape') {
         setSearch(false);
@@ -242,6 +264,12 @@ export default function App() {
       }
     };
     const outside = (event: PointerEvent) => {
+      setShortcuts(false);
+      if (
+        event.target instanceof Element &&
+        !event.target.closest('#mobile-navigation,.mobile-menu-button')
+      )
+        setMobile(false);
       if (profileRef.current && !profileRef.current.contains(event.target as Node))
         setProfile(false);
     };
@@ -251,18 +279,11 @@ export default function App() {
       document.removeEventListener('keydown', keyboard);
       document.removeEventListener('pointerdown', outside);
     };
-  }, [navigate, location.pathname]);
-  const results = useMemo(() => {
-    const terms = normalize(deferredQuery).split(/\s+/).filter(Boolean);
-    return catalog
-      .filter((show) => {
-        const haystack = normalize(
-          `${show.title} ${show.originalTitle} ${show.genres.join(' ')} ${show.cast.join(' ')} ${show.directors?.join(' ') || ''}`,
-        );
-        return terms.every((term) => haystack.includes(term));
-      })
-      .slice(0, 8);
-  }, [catalog, deferredQuery]);
+  }, [navigate, location.pathname, isCatalog, isWatch]);
+  const results = useMemo(
+    () => catalog.filter(index.find(deferredQuery)).slice(0, 8),
+    [index, catalog, deferredQuery],
+  );
   useEffect(() => setActiveResult(-1), [deferredQuery]);
   useEffect(() => {
     if (activeResult >= 0)
@@ -279,6 +300,7 @@ export default function App() {
     writeStorage('frame:recent-searches', next);
     setRecentIds(next);
     setSearch(false);
+    setQuery('');
     navigate(`/title/${id}`);
   };
   const recent = Array.isArray(recentIds)
@@ -295,145 +317,163 @@ export default function App() {
           mainRef.current?.focus();
         }}
       >
-        К содержимому
+        {t('К содержимому')}
       </a>
-      <header className={`header ${isImmersive ? 'header-immersive' : ''}`}>
-        <Link to="/" className="brand" aria-label="FRAME — главная">
-          <Projectionist small />
-        </Link>
-        <nav className="desktop-nav" aria-label="Главная навигация">
-          <NavLink to="/" end>
-            Главная
-          </NavLink>
-          <NavLink to="/catalog">Каталог</NavLink>
-          <NavLink to="/collections">Подборки</NavLink>
-        </nav>
-        <div className="header-tools">
-          <button
-            type="button"
-            className="search-trigger"
-            onClick={() => setSearch(true)}
-            aria-label="Поиск"
-          >
-            <Search size={19} />
-            <span>Поиск по каталогу</span>
-            <kbd>{/Mac|iPhone|iPad/.test(navigator.platform) ? '⌘ K' : 'Ctrl K'}</kbd>
-          </button>
-          <NavLink className="shelf-link" to="/library" aria-label="Моя коллекция">
-            <Bookmark size={17} />
-            <span>Моя коллекция</span>
-          </NavLink>
-          <button
-            className="open-keys"
-            title="Горячие клавиши · ?"
-            aria-label="Горячие клавиши"
-            onClick={() => setShortcuts(true)}
-          >
-            <Keyboard size={19} />
-          </button>
-          <button
-            className="light-switch"
-            aria-pressed={night}
-            aria-label="Ночной режим"
-            title={night ? 'Включить свет' : 'Выключить свет'}
-            onClick={() => {
-              setNight(!night);
-              try {
-                writeStorage('frame:night', !night);
-              } catch {
-                notify('Настройка действует до перезагрузки.');
-              }
-            }}
-          >
-            {night ? <Moon size={20} /> : <Sun size={21} />}
-          </button>
-          <div className="profile-host" ref={profileRef}>
+      {!isWatch && (
+        <header className={`header ${isImmersive ? 'header-immersive' : ''}`}>
+          <Link to="/" className="brand" aria-label={t('FRAME — главная')}>
+            <Projectionist small />
+          </Link>
+          <nav className="desktop-nav" aria-label={t('Главная навигация')}>
+            <NavLink to="/" end data-key="1" aria-keyshortcuts="1">
+              {t('Главная')}
+            </NavLink>
+            <NavLink data-key="2" aria-keyshortcuts="2" to="/catalog">
+              {t('Каталог')}
+            </NavLink>
+            <NavLink data-key="3" aria-keyshortcuts="3" to="/collections">
+              {t('Подборки')}
+            </NavLink>
+          </nav>
+          <div className="header-tools">
+            {isCatalog ? (
+              <CatalogSearch />
+            ) : (
+              <button
+                type="button"
+                aria-keyshortcuts="Control+k Meta+k /"
+                className="search-trigger"
+                onClick={() => {
+                  setSearch(true);
+                  setMobile(false);
+                }}
+                aria-label={t('Поиск')}
+              >
+                <Search size={19} />
+                <span data-short={t('Поиск')}>{t('Поиск по каталогу')}</span>
+                <kbd>{/Mac|iPhone|iPad/.test(navigator.platform) ? '⌘ K' : 'Ctrl K'}</kbd>
+              </button>
+            )}
+            <NavLink
+              data-key="4"
+              aria-keyshortcuts="4"
+              className="shelf-link"
+              to="/library"
+              aria-label={t('Моя коллекция')}
+            >
+              <Bookmark size={17} />
+              <span>{t('Моя коллекция')}</span>
+            </NavLink>
+            <button
+              className="light-switch"
+              aria-pressed={night}
+              aria-label={t('Ночной режим')}
+              title={night ? t('Включить свет') : t('Выключить свет')}
+              onClick={() => {
+                setNight(!night);
+                try {
+                  writeStorage('frame:night', !night);
+                } catch {
+                  notify(t('Настройка действует до перезагрузки.'));
+                }
+              }}
+            >
+              {night ? <Moon size={20} /> : <Sun size={21} />}
+            </button>
+            <div className="profile-host" ref={profileRef}>
+              <button
+                type="button"
+                className="avatar-button"
+                aria-label={t('Меню профиля')}
+                aria-expanded={profile}
+                aria-controls="profile-menu"
+                style={
+                  {
+                    '--avatar-color': avatarColors[viewer.avatar] || avatarColors.orbit,
+                  } as React.CSSProperties
+                }
+                onClick={() => {
+                  setMobile(false);
+                  setProfile((value) => !value);
+                }}
+              >
+                <User size={20} />
+              </button>
+              {profile && (
+                <nav id="profile-menu" className="popover profile-menu" aria-label={t('Профиль')}>
+                  <div className="profile-menu-name">
+                    {session.user?.username ||
+                      (viewer.name === 'Киноман' ? t('Киноман') : viewer.name)}
+                  </div>
+                  <LanguageSelect />
+                  {serverMode && (
+                    <Link to="/access">
+                      <User size={18} />
+                      {session.user ? t('Аккаунт и выход') : t('Войти')}
+                    </Link>
+                  )}
+                  <Link to="/profile">
+                    <User size={18} />
+                    {t('Мой профиль')}
+                  </Link>
+                  <Link to="/history">
+                    <Clock size={18} />
+                    {t('История просмотра')}
+                  </Link>
+                  <Link to="/settings">
+                    <Settings size={18} />
+                    {t('Настройки')}
+                  </Link>
+                  {(!serverMode || session.user?.admin) && (
+                    <Link to="/admin" onPointerEnter={() => void account()}>
+                      <Shield size={18} />
+                      {t('Управление')}
+                    </Link>
+                  )}
+                </nav>
+              )}
+            </div>
             <button
               type="button"
-              className="avatar-button"
-              aria-label="Меню профиля"
-              aria-expanded={profile}
-              aria-controls="profile-menu"
-              style={
-                {
-                  '--avatar-color': avatarColors[viewer.avatar] || avatarColors.orbit,
-                } as React.CSSProperties
-              }
-              onClick={() => setProfile((value) => !value)}
+              className="icon-btn mobile-menu-button"
+              aria-label={mobile ? t('Закрыть навигацию') : t('Открыть навигацию')}
+              aria-expanded={mobile}
+              aria-controls="mobile-navigation"
+              onClick={() => {
+                setProfile(false);
+                setMobile((value) => !value);
+              }}
             >
-              <User size={20} />
+              {mobile ? <X /> : <Menu />}
             </button>
-            {profile && (
-              <nav id="profile-menu" className="popover profile-menu" aria-label="Профиль">
-                <div className="profile-menu-name">{session.user?.username || viewer.name}</div>
-                {serverMode && (
-                  <Link to="/access">
-                    <User size={18} />
-                    {session.user ? 'Аккаунт и выход' : 'Войти'}
-                  </Link>
-                )}
-                <Link to="/profile">
-                  <User size={18} />
-                  Мой профиль
-                </Link>
-                <Link to="/library">
-                  <Bookmark size={18} />
-                  Моя коллекция
-                </Link>
-                <Link to="/history">
-                  <Clock size={18} />
-                  История просмотра
-                </Link>
-                <Link to="/settings">
-                  <Settings size={18} />
-                  Настройки
-                </Link>
-                {(!serverMode || session.user?.admin) && (
-                  <Link to="/admin" onPointerEnter={() => void account()}>
-                    <Shield size={18} />
-                    Управление
-                  </Link>
-                )}
-              </nav>
-            )}
           </div>
-          <button
-            type="button"
-            className="icon-btn mobile-menu-button"
-            aria-label={mobile ? 'Закрыть навигацию' : 'Открыть навигацию'}
-            aria-expanded={mobile}
-            aria-controls="mobile-navigation"
-            onClick={() => setMobile((value) => !value)}
-          >
-            {mobile ? <X /> : <Menu />}
-          </button>
-        </div>
-      </header>
-      {mobile && (
-        <nav id="mobile-navigation" className="mobile-nav" aria-label="Навигация">
+        </header>
+      )}
+      {mobile && !isWatch && (
+        <nav id="mobile-navigation" className="mobile-nav" aria-label={t('Навигация')}>
           <NavLink to="/" end>
             <Home size={20} />
-            Главная
+            {t('Главная')}
           </NavLink>
           <NavLink to="/catalog">
             <Film size={20} />
-            Каталог
+            {t('Каталог')}
           </NavLink>
           <NavLink to="/collections">
             <Compass size={20} />
-            Подборки
+            {t('Подборки')}
           </NavLink>
           <NavLink to="/library">
             <Bookmark size={20} />
-            Коллекция
+            {t('Коллекция')}
           </NavLink>
           <NavLink to="/history">
             <Clock size={20} />
-            История
+            {t('История')}
           </NavLink>
           <NavLink to="/settings">
             <Settings size={20} />
-            Настройки
+            {t('Настройки')}
           </NavLink>
           <button
             onClick={() => {
@@ -443,27 +483,18 @@ export default function App() {
             }}
           >
             {night ? <Sun size={20} /> : <Moon size={20} />}
-            {night ? 'Светлая тема' : 'Тёмная тема'}
-          </button>
-          <button
-            onClick={() => {
-              setShortcuts(true);
-              setMobile(false);
-            }}
-          >
-            <Keyboard size={20} />
-            Клавиши
+            {night ? t('Светлая тема') : t('Тёмная тема')}
           </button>
         </nav>
       )}
       {syncFailed && online && (
         <div className="offline-notice" role="alert">
-          Не удалось синхронизировать изменения. Проверьте подключение и вход в аккаунт.
+          {t('Не удалось синхронизировать изменения. Проверьте подключение и вход в аккаунт.')}
         </div>
       )}
       {!online && (
         <div className="offline-notice" role="status">
-          Нет подключения к сети. Сохранённые данные доступны.
+          {t('Нет подключения к сети. Сохранённые данные доступны.')}
         </div>
       )}
       <main id="main-content" ref={mainRef} tabIndex={-1}>
@@ -501,17 +532,17 @@ export default function App() {
         <footer>
           <Credits catalog={catalog} />
           <div className="footer">
-            <Link to="/" className="brand" aria-label="FRAME — главная">
+            <Link to="/" className="brand" aria-label={t('FRAME — главная')}>
               frame<span className="brand-dot">.</span>
             </Link>
-            <nav aria-label="Дополнительно">
-              <Link to="/catalog">Каталог</Link>
-              <Link to="/history">История</Link>
-              <Link to="/settings">Настройки</Link>
+            <nav aria-label={t('Дополнительно')}>
+              <Link to="/catalog">{t('Каталог')}</Link>
+              <Link to="/history">{t('История')}</Link>
+              <Link to="/settings">{t('Настройки')}</Link>
               {!serverMode || session.user?.admin ? (
-                <Link to="/admin">Управление</Link>
+                <Link to="/admin">{t('Управление')}</Link>
               ) : (
-                <Link to="/access">{session.user ? 'Аккаунт' : 'Войти'}</Link>
+                <Link to="/access">{session.user ? t('Аккаунт') : t('Войти')}</Link>
               )}
               <button
                 type="button"
@@ -520,59 +551,21 @@ export default function App() {
                     loadPreferences().reduceMotion ||
                     window.matchMedia('(prefers-reduced-motion: reduce)').matches
                   )
-                    notify('Анимация отключена в настройках движения');
+                    notify(t('Анимация отключена в настройках движения'));
                   else setIntro(true);
                 }}
               >
                 <Film size={15} />
-                Заставка
+                {t('Заставка')}
               </button>
             </nav>
           </div>
         </footer>
       )}
       <Dialog
-        open={shortcuts}
-        onClose={() => setShortcuts(false)}
-        label="Горячие клавиши"
-        className="key-window"
-      >
-        <div className="window-title">
-          <button aria-label="Закрыть окно" onClick={() => setShortcuts(false)}>
-            <X size={12} />
-          </button>
-          Горячие клавиши
-        </div>
-        <dl>
-          {[
-            ['Поиск', '⌘ / Ctrl K', '/'],
-            ['Главная, каталог, подборки, коллекция', '1 – 4'],
-            ['Другой фильм на главной', '←', '→'],
-            ['Случайный фильм на главной', 'R'],
-            ['В коллекцию с главной', 'S'],
-            ['Воспроизведение или пауза', 'Пробел'],
-            ['Перемотка на 10 секунд', '←', '→'],
-            ['Громкость', '↑', '↓'],
-            ['Кинозал', 'T'],
-            ['Полный экран', 'F'],
-            ['Без звука', 'M'],
-            ['Это окно', '?'],
-          ].map(([label, ...keys]) => (
-            <div key={label}>
-              <dt>{label}</dt>
-              <dd>
-                {keys.map((k) => (
-                  <kbd key={k}>{k}</kbd>
-                ))}
-              </dd>
-            </div>
-          ))}
-        </dl>
-      </Dialog>
-      <Dialog
         open={search}
         onClose={() => setSearch(false)}
-        label="Поиск по каталогу"
+        label={t('Поиск по каталогу')}
         className="search-dialog"
         initialFocus={searchInput}
       >
@@ -581,7 +574,7 @@ export default function App() {
           <input
             ref={searchInput}
             value={query}
-            aria-label="Название, жанр или актёр"
+            aria-label={t('Название, жанр или актёр')}
             role="combobox"
             aria-autocomplete="list"
             aria-expanded={results.length > 0 && !loading && !error}
@@ -589,7 +582,7 @@ export default function App() {
             aria-activedescendant={
               results[activeResult] ? `search-result-${activeResult}` : undefined
             }
-            placeholder="Фильм, сериал или жанр"
+            placeholder={t('Фильм, сериал или жанр')}
             onChange={(event) => setQuery(event.target.value)}
             onKeyDown={(event) => {
               if (event.key === 'ArrowDown') {
@@ -608,7 +601,7 @@ export default function App() {
             <button
               type="button"
               className="icon-btn"
-              aria-label="Очистить поиск"
+              aria-label={t('Очистить поиск')}
               onClick={() => {
                 setQuery('');
                 searchInput.current?.focus();
@@ -620,7 +613,7 @@ export default function App() {
           <button
             type="button"
             className="icon-btn close-search"
-            aria-label="Закрыть поиск"
+            aria-label={t('Закрыть поиск')}
             onClick={() => setSearch(false)}
           >
             <X size={21} />
@@ -630,7 +623,7 @@ export default function App() {
           {!query && recent.length > 0 && (
             <div className="recent-searches">
               <div className="search-section-head">
-                <h2>Недавно искали</h2>
+                <h2>{t('Недавно искали')}</h2>
                 <button
                   className="text-button"
                   onClick={() => {
@@ -638,7 +631,7 @@ export default function App() {
                     setRecentIds([]);
                   }}
                 >
-                  Очистить
+                  {t('Очистить')}
                 </button>
               </div>
               <div>
@@ -655,23 +648,23 @@ export default function App() {
             </div>
           )}
           <div className="search-section-head">
-            <h2>{query ? 'Результаты поиска' : 'В каталоге'}</h2>
+            <h2>{query ? t('Результаты поиска') : t('В каталоге')}</h2>
             <span aria-live="polite">{query ? results.length : ''}</span>
           </div>
           {loading ? (
             <p className="search-empty" role="status">
-              Загрузка каталога…
+              {t('Загрузка каталога…')}
             </p>
           ) : error ? (
             <p className="search-empty" role="alert">
-              Каталог недоступен. Попробуй позже.
+              {t('Каталог недоступен. Попробуй позже.')}
             </p>
           ) : results.length ? (
             <ul
               className="search-result-list"
               id="search-results"
               role="listbox"
-              aria-label="Найденные фильмы и сериалы"
+              aria-label={t('Найденные фильмы и сериалы')}
             >
               {results.map((show, index) => (
                 <li
@@ -702,15 +695,10 @@ export default function App() {
           ) : (
             <div className="search-empty">
               <Search size={28} />
-              <h3>Ничего не найдено</h3>
-              <p>Попробуй другое название или жанр.</p>
+              <h3>{t('Ничего не найдено')}</h3>
+              <p>{t('Попробуй другое название или жанр.')}</p>
             </div>
           )}
-        </div>
-        <div className="search-hint">
-          <span>↑ ↓ выбрать</span>
-          <span>Enter открыть</span>
-          <span>Esc закрыть</span>
         </div>
       </Dialog>
       {intro && (
@@ -723,12 +711,68 @@ export default function App() {
           <div className="snackbar">
             <Check size={18} />
             <span>{toast}</span>
-            <button type="button" aria-label="Закрыть уведомление" onClick={() => setToast('')}>
+            <button
+              type="button"
+              aria-label={t('Закрыть уведомление')}
+              onClick={() => setToast('')}
+            >
               <X size={17} />
             </button>
           </div>
         )}
       </div>
     </>
+  );
+}
+
+function CatalogSearch() {
+  const [params, setParams] = useSearchParams();
+  const query = params.get('q') ?? '';
+  const field = useRef<HTMLInputElement>(null);
+  const update = (q: string) => {
+    const next = new URLSearchParams(params);
+    if (q) next.set('q', q);
+    else next.delete('q');
+    next.delete('page');
+    setParams(next, { replace: true });
+  };
+  return (
+    <div className="search-trigger catalog-search" onClick={() => field.current?.focus()}>
+      <Search size={19} />
+      <input
+        type="search"
+        ref={field}
+        aria-label={t('Поиск в каталоге')}
+        aria-keyshortcuts="Control+k Meta+k /"
+        placeholder={t('Поиск по каталогу')}
+        value={query}
+        maxLength={200}
+        onChange={(e) => update(e.target.value)}
+        onKeyDown={(e) => {
+          if (e.key === 'Escape') {
+            e.preventDefault();
+            if (query) update('');
+            else field.current?.blur();
+          }
+          if (e.key === 'Enter' && !e.nativeEvent.isComposing)
+            document
+              .querySelector<HTMLAnchorElement>('.register-line > a, .catalog-grid .poster-art a')
+              ?.click();
+        }}
+      />
+      {query ? (
+        <button
+          className="icon-btn"
+          aria-label={t('Очистить поиск в каталоге')}
+          onClick={() => update('')}
+        >
+          <X size={17} />
+        </button>
+      ) : (
+        <kbd aria-hidden="true">
+          {/Mac|iPhone|iPad/.test(navigator.platform) ? '⌘ K' : 'Ctrl K'}
+        </kbd>
+      )}
+    </div>
   );
 }

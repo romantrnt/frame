@@ -282,6 +282,31 @@ describe('real and accessible controls', () => {
     expect(video.currentTime).toBe(10);
   });
 
+  it('previews a drag without changing playback and only commits it when released', async () => {
+    render(<VideoPlayer {...props} />);
+    const video = await ready();
+    const slider = screen.getByRole('slider', { name: 'Позиция воспроизведения' });
+    vi.spyOn(slider, 'getBoundingClientRect').mockReturnValue(new DOMRect(10, 50, 100, 28));
+    const at = (clientX: number) => ({
+      pointerId: 1,
+      pointerType: 'mouse',
+      isPrimary: true,
+      button: 0,
+      clientX,
+    });
+    fireEvent.pointerDown(slider, at(30));
+    fireEvent.pointerMove(slider, at(85));
+    expect(video.currentTime).toBe(0);
+    expect(slider).toHaveAttribute('aria-valuetext', '0:39 из 0:52');
+    fireEvent.pointerCancel(slider, at(85));
+    expect(video.currentTime).toBe(0);
+    expect(slider).toHaveAttribute('aria-valuetext', '0:00 из 0:52');
+    fireEvent.pointerDown(slider, at(30));
+    fireEvent.pointerMove(slider, at(85));
+    fireEvent.pointerUp(slider, at(85));
+    expect(video.currentTime).toBeCloseTo(52.208 * 0.75);
+  });
+
   it('handles physical player shortcuts when the active keyboard layout is Russian', async () => {
     const onTheaterChange = vi.fn();
     const savedFullscreen = Object.getOwnPropertyDescriptor(document, 'fullscreenEnabled');

@@ -1,3 +1,6 @@
+import { catalogIndex } from '../i18n/search';
+import { useLanguage } from '../i18n';
+import { localizeShow } from '../i18n/catalog';
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { QueryClient, QueryClientProvider, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
@@ -11,6 +14,7 @@ import {
 const Context = createContext<{
   catalog: Show[];
   allCatalog: Show[];
+  index: ReturnType<typeof catalogIndex>;
   loading: boolean;
   error: Error | null;
   refresh: () => Promise<void>;
@@ -18,6 +22,7 @@ const Context = createContext<{
 const catalogKey = ['frame', 'catalog', apiMode()] as const;
 function CatalogData({ children }: { children: ReactNode }) {
   const client = useQueryClient();
+  const lang = useLanguage();
   const query = useQuery({
     queryKey: catalogKey,
     queryFn: async ({ signal }) => {
@@ -40,9 +45,11 @@ function CatalogData({ children }: { children: ReactNode }) {
       window.removeEventListener('storage', storage);
     };
   }, [client]);
+  const index = useMemo(() => catalogIndex(query.data?.catalog ?? []), [query.data?.catalog]);
   const value = useMemo(
     () => ({
-      catalog: query.data?.catalog ?? [],
+      catalog: query.data?.catalog.map((show) => localizeShow(show, lang)) ?? [],
+      index,
       allCatalog: query.data?.allCatalog ?? [],
       loading: query.isPending,
       error: query.error,
@@ -50,7 +57,7 @@ function CatalogData({ children }: { children: ReactNode }) {
         await client.invalidateQueries({ queryKey: ['frame'] });
       },
     }),
-    [query.data, query.isPending, query.error, client],
+    [query.data, query.isPending, query.error, client, lang, index],
   );
   return <Context.Provider value={value}>{children}</Context.Provider>;
 }
@@ -95,10 +102,12 @@ export function useTitle(id: string | undefined): {
   loading: boolean;
   error: Error | null;
 } {
+  const lang = useLanguage();
   const query = useQuery({
     queryKey: ['frame', 'title', apiMode(), id],
     queryFn: ({ signal }) => getTitle(id!, signal),
     enabled: Boolean(id),
   });
-  return { show: query.data, loading: Boolean(id) && query.isPending, error: query.error };
+  const show = useMemo(() => query.data && localizeShow(query.data, lang), [query.data, lang]);
+  return { show, loading: Boolean(id) && query.isPending, error: query.error };
 }

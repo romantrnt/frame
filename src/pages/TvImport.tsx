@@ -1,3 +1,4 @@
+import { t } from '../i18n';
 import { useEffect, useId, useRef, useState, type SyntheticEvent } from 'react';
 import type { Show } from '../services/contracts';
 import {
@@ -102,14 +103,14 @@ export function TvImport({ items, onSelect }: Props) {
   const working = phase === 'search' || phase === 'details';
   return (
     <section className="tv-import" aria-labelledby={titleId}>
-      <h2 id={titleId}>Импорт из TVmaze</h2>
-      <label htmlFor={searchId}>Название сериала</label>
+      <h2 id={titleId}>{t('Импорт из TVmaze')}</h2>
+      <label htmlFor={searchId}>{t('Название сериала')}</label>
       <div className="tv-search">
         <input
           id={searchId}
           type="search"
           ref={queryInput}
-          placeholder="Например, Во все тяжкие"
+          placeholder={t('Например, Во все тяжкие')}
           value={query}
           maxLength={200}
           onChange={(event) => setQuery(event.target.value)}
@@ -126,24 +127,25 @@ export function TvImport({ items, onSelect }: Props) {
           onClick={() => void search()}
           disabled={query.trim().length < 2 || phase === 'search'}
         >
-          Найти
+          {t('Найти')}
         </button>
       </div>
-      <p className="tv-note">
-        Метаданные из{' '}
+      <div className="tv-note">
         <a href="https://www.tvmaze.com/api" target="_blank" rel="noreferrer">
           TVmaze
         </a>
-        {' распространяются по '}
+        {' · '}
         <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noreferrer">
           CC BY-SA
         </a>
-        . Указывайте источник и сохраняйте лицензию при распространении изменённых данных.
-      </p>
+        <p>
+          {t('Указывайте источник и сохраняйте лицензию при распространении изменённых данных.')}
+        </p>
+      </div>
       {working && (
         <div className="tv-feedback">
           <span role="status">
-            {phase === 'search' ? 'Ищем сериалы…' : 'Загружаем сезоны и актёров…'}
+            {phase === 'search' ? t('Ищем сериалы…') : t('Загружаем сезоны и актёров…')}
           </span>
           <button
             type="button"
@@ -154,23 +156,23 @@ export function TvImport({ items, onSelect }: Props) {
               setPhase('idle');
             }}
           >
-            Отменить
+            {t('Отменить')}
           </button>
         </div>
       )}
       {error && (
         <p className="tv-error" role="alert">
-          {error}
+          {t(error)}
         </p>
       )}
       {didSearch && results.length === 0 && (
-        <p role="status">Ничего не найдено. Попробуйте оригинальное название.</p>
+        <p role="status">{t('Ничего не найдено. Попробуйте оригинальное название.')}</p>
       )}
       {results.length > 0 && !selected && (
-        <ul className="tv-results" aria-label="Сериалы TVmaze">
+        <ul className="tv-results" aria-label={t('Сериалы TVmaze')}>
           {results.map((hit) => {
             const existing = match(hit);
-            const label = existing ? 'Обновить данные' : 'Выбрать';
+            const label = existing ? t('Обновить данные') : t('Выбрать');
             return (
               <li key={hit.id} className="tv-result">
                 <img src={hit.poster ?? FALLBACK} alt="" loading="lazy" onError={showFallback} />
@@ -181,7 +183,11 @@ export function TvImport({ items, onSelect }: Props) {
                 <button
                   type="button"
                   className="btn btn-secondary"
-                  aria-label={`${label} «${hit.name}»${hit.year ? `, ${hit.year}` : ''}`}
+                  aria-label={t('{action} «{name}»{year}', {
+                    action: label,
+                    name: hit.name,
+                    year: hit.year ? `, ${hit.year}` : '',
+                  })}
                   onClick={() => void load(hit, Boolean(existing))}
                   disabled={working}
                 >
@@ -198,12 +204,15 @@ export function TvImport({ items, onSelect }: Props) {
           <div>
             <strong>{selected.title}</strong>
             <p>
-              {selected.year} · {selected.availableSeasons.length} сез. · {selected.episodes.length}{' '}
-              сер.
+              {t('{year} · {seasons} сез. · {episodes} сер.', {
+                year: selected.year,
+                seasons: selected.availableSeasons.length,
+                episodes: selected.episodes.length,
+              })}
             </p>
             {selected.cast.length > 0 && <p>{selected.cast.slice(0, 4).join(', ')}</p>}
             <a href={tvmazeShowUrl(selected.tvmazeId)} target="_blank" rel="noreferrer">
-              Открыть в TVmaze
+              {t('Открыть в TVmaze')}
             </a>
             <div className="tv-preview-actions">
               <button
@@ -212,7 +221,7 @@ export function TvImport({ items, onSelect }: Props) {
                 ref={previewAction}
                 onClick={() => onSelect(selected)}
               >
-                Открыть в редакторе
+                {t('Открыть в редакторе')}
               </button>
               <button
                 type="button"
@@ -222,7 +231,7 @@ export function TvImport({ items, onSelect }: Props) {
                   queryInput.current?.focus();
                 }}
               >
-                К результатам
+                {t('К результатам')}
               </button>
             </div>
           </div>

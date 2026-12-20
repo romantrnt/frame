@@ -1,3 +1,4 @@
+import { t } from '../../i18n';
 import { Component, type ErrorInfo, type ReactNode } from 'react';
 import { RotateCw } from 'lucide-react';
 
@@ -14,15 +15,15 @@ export class ErrorBoundary extends Component<{ children: ReactNode }, { failed: 
     if (this.state.failed)
       return (
         <section className="page-container empty-state" role="alert">
-          <h1>Не удалось открыть страницу</h1>
-          <p>Попробуй перезагрузить её. Сохранённые фильмы останутся в коллекции.</p>
+          <h1>{t('Не удалось открыть страницу')}</h1>
+          <p>{t('Попробуй перезагрузить её. Сохранённые фильмы останутся в коллекции.')}</p>
           <button
             type="button"
             className="btn btn-primary"
             onClick={() => window.location.reload()}
           >
             <RotateCw size={18} />
-            Перезагрузить
+            {t('Перезагрузить')}
           </button>
         </section>
       );

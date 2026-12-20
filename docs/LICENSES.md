@@ -13,12 +13,12 @@ node scripts/licenses.mjs --check
 
 В `package-lock.json` отсутствует лицензия для `limiter@1.1.5`. MIT подтверждена текстом `node_modules/limiter/LICENSE.txt`. Генератор фиксирует это исключение вместе с источником.
 
-| Прямые зависимости                                                  | Лицензия                                  |
-| ------------------------------------------------------------------- | ----------------------------------------- |
-| React, React DOM, React Router, TanStack React Query, Three.js, Zod | MIT                                       |
-| WebTorrent                                                          | MIT. [Текст лицензии](WEBTORRENT-LICENSE) |
-| hls.js                                                              | Apache-2.0                                |
-| lucide-react                                                        | ISC                                       |
+| Прямые зависимости                                        | Лицензия                                  |
+| --------------------------------------------------------- | ----------------------------------------- |
+| React, React DOM, React Router, TanStack React Query, Zod | MIT                                       |
+| WebTorrent                                                | MIT. [Текст лицензии](WEBTORRENT-LICENSE) |
+| hls.js                                                    | Apache-2.0                                |
+| lucide-react                                              | ISC                                       |
 
 Исполняемый сервер Frame использует встроенные модули Node.js и Zod. Базовые образы Node.js, Python и Caddy содержат собственные системные компоненты. При распространении собранных образов учитывайте их перечни лицензий. Реестр npm сохраняет идентификаторы и происхождение, а лицензионные уведомления берутся из соответствующих пакетов.
 

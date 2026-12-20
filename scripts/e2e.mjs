@@ -64,7 +64,8 @@ try {
   await p.keyboard.press('ArrowLeft');
   await p.locator('.screening-focus h1').filter({ hasText: 'Весна' }).waitFor();
   await p.keyboard.press('Shift+Slash');
-  await p.getByRole('dialog', { name: 'Горячие клавиши' }).waitFor();
+  await p.locator('html.key-tips .random-pick[data-key=R]').waitFor();
+  assert.equal(await p.locator('.open-keys').count(), 0);
   await shot(p, 'shortcuts');
   await p.keyboard.press('Escape');
   await button(p, 'Выбрать случайный фильм').click();

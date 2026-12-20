@@ -1,4 +1,5 @@
 import { chooseDirect, rememberSource } from './suitability';
+import { t } from '../../i18n';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type Hls from 'hls.js';
 import { getPlayback, type PlaybackManifest } from '../../services/api';
@@ -23,7 +24,17 @@ export type MediaStatus =
   | 'ended'
   | 'error';
 type Selection = { index: number; mode: Transport; token?: string; file?: number };
-type Choice = { id: string; label: string };
+type Choice = { id: string; label: string; labelKey?: string; labelNumber?: number };
+function generatedChoice(label: string | undefined, key: string, number: number) {
+  return label ? { label } : { label: '', labelKey: key, labelNumber: number };
+}
+export function playbackChoiceLabel(choice: Choice) {
+  return choice.labelKey
+    ? t(choice.labelKey, { number: choice.labelNumber, value: choice.labelNumber })
+    : ['Русские', 'Английские'].includes(choice.label)
+      ? t(choice.label)
+      : choice.label;
+}
 type NativeAudioTrack = { enabled: boolean; label: string; language: string };
 type NativeAudioTracks = EventTarget & ArrayLike<NativeAudioTrack>;
 const nativeAudioTracks = (video: HTMLVideoElement) =>
@@ -108,10 +119,12 @@ export function useMediaPlayback(
   season: number,
   episode: number,
   autoplay = false,
+  initialTime?: number,
 ) {
   const videoRef = useRef<HTMLVideoElement>(null);
   const hlsRef = useRef<Hls | null>(null);
   const shouldPlay = useRef(autoplay);
+  const requestedTime = useRef(initialTime);
   const [state, setState] = useState<MediaState>(initialState);
   const stateRef = useRef(state);
   stateRef.current = state;
@@ -269,7 +282,12 @@ export function useMediaPlayback(
       });
       if (!restored && duration > 0) {
         restored = true;
-        const position = getResumePosition(showId, season, episode, duration);
+        const start = requestedTime.current;
+        requestedTime.current = undefined;
+        const position =
+          start !== undefined && start >= 0 && start < duration - 1
+            ? start
+            : getResumePosition(showId, season, episode, duration);
         if (position > 0 && position < duration - 1) video.currentTime = position;
         update({ currentTime: video.currentTime });
       }
@@ -280,7 +298,7 @@ export function useMediaPlayback(
         update({
           captions: hls.subtitleTracks.map((track, index) => ({
             id: `hls:${index}`,
-            label: track.name || track.lang || `Субтитры ${index + 1}`,
+            ...generatedChoice(track.name || track.lang, 'Субтитры {number}', index + 1),
           })),
         });
         if (!captionsInitialized) {
@@ -296,7 +314,7 @@ export function useMediaPlayback(
           ? [
               {
                 id: `text:${index}`,
-                label: track.label || track.language || `Субтитры ${index + 1}`,
+                ...generatedChoice(track.label || track.language, 'Субтитры {number}', index + 1),
               },
             ]
           : [],
@@ -393,7 +411,7 @@ export function useMediaPlayback(
       update({
         audioTracks: tracks.map((track, index) => ({
           id: String(index),
-          label: track.label || track.language || `Дорожка ${index + 1}`,
+          ...generatedChoice(track.label || track.language, 'Дорожка {number}', index + 1),
         })),
         audioTrack: String(
           Math.max(
@@ -522,9 +540,11 @@ export function useMediaPlayback(
           update({
             qualities: hls.levels.map((level, index) => ({
               id: String(index),
-              label: level.height
-                ? `${level.height}p`
-                : `${Math.round(level.bitrate / 1000)} кбит/с`,
+              ...generatedChoice(
+                level.height ? `${level.height}p` : undefined,
+                '{value} кбит/с',
+                Math.round(level.bitrate / 1000),
+              ),
             })),
           });
           syncCaptions();
@@ -534,7 +554,7 @@ export function useMediaPlayback(
           update({
             audioTracks: hls.audioTracks.map((track, index) => ({
               id: String(index),
-              label: track.name || track.lang || `Дорожка ${index + 1}`,
+              ...generatedChoice(track.name || track.lang, 'Дорожка {number}', index + 1),
             })),
             audioTrack: String(hls.audioTrack),
           });

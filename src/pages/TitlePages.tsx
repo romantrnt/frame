@@ -1,3 +1,5 @@
+import { t } from '../i18n';
+import { Moments } from './Moments';
 import { PlayLabel } from '../components/Resume';
 import { Stills } from './Stills';
 import { useWatchlist } from '../stores/watchlist';
@@ -143,17 +145,17 @@ function TitleState({
     return (
       <div className="title-route-state" role="status">
         <LoaderCircle size={28} />
-        <span>Загрузка</span>
+        <span>{t('Загрузка')}</span>
       </div>
     );
   return (
     <div className="title-route-state title-route-error">
       <EmptyState
-        title={missing ? 'История не найдена' : 'Не удалось загрузить страницу'}
+        title={missing ? t('История не найдена') : t('Не удалось загрузить страницу')}
         description={
           !missing
-            ? 'Проверьте соединение и попробуйте ещё раз.'
-            : 'Выберите другую историю в каталоге.'
+            ? t('Проверьте соединение и попробуйте ещё раз.')
+            : t('Выберите другую историю в каталоге.')
         }
       />
       {!missing && onRetry && (
@@ -168,7 +170,7 @@ function TitleState({
             );
           }}
         >
-          {retrying ? 'Загрузка…' : 'Повторить'}
+          {retrying ? t('Загрузка…') : t('Повторить')}
         </button>
       )}
     </div>
@@ -212,7 +214,7 @@ function Tabs({
           onKeyDown={(event) => onKeyDown(event, index)}
           onClick={() => onChange(tab.id)}
         >
-          {tab.label}
+          {t(tab.label)}
         </button>
       ))}
     </div>
@@ -230,11 +232,11 @@ function SeasonSelect({
 }) {
   return (
     <label className="title-season-select">
-      <span className="sr-only">Сезон</span>
+      <span className="sr-only">{t('Сезон')}</span>
       <select value={value} onChange={(event) => onChange(Number(event.target.value))}>
         {show.availableSeasons.map((season) => (
           <option key={season} value={season}>
-            Сезон {season}
+            {t('Сезон {season}', { season })}
           </option>
         ))}
       </select>
@@ -256,7 +258,7 @@ function EpisodeCard({ show, episode }: { show: Show; episode: Episode }) {
         </span>
         {episode.durationSeconds && (
           <span className="title-episode-duration">
-            {Math.round(episode.durationSeconds / 60)} мин
+            {Math.round(episode.durationSeconds / 60)} {t('мин')}
           </span>
         )}
       </div>
@@ -273,14 +275,14 @@ function EpisodeCard({ show, episode }: { show: Show; episode: Episode }) {
     return (
       <article className="title-episode-card is-unavailable">
         {content}
-        <span className="title-unavailable">Недоступно</span>
+        <span className="title-unavailable">{t('Недоступно')}</span>
       </article>
     );
   return (
     <Link
       className="title-episode-card"
       to={`/watch/${show.id}?season=${episode.season}&episode=${episode.episode}`}
-      aria-label={`Смотреть: ${episode.title}`}
+      aria-label={t('Смотреть: {title}', { title: episode.title })}
     >
       {content}
     </Link>
@@ -290,9 +292,9 @@ function EpisodeCard({ show, episode }: { show: Show; episode: Episode }) {
 async function shareCurrentPage(notify: BrowseProps['notify']) {
   try {
     await navigator.clipboard.writeText(window.location.href);
-    notify('Ссылка скопирована');
+    notify(t('Ссылка скопирована'));
   } catch {
-    notify('Не удалось скопировать ссылку. Скопируйте адрес из браузера.');
+    notify(t('Не удалось скопировать ссылку. Скопируйте адрес из браузера.'));
   }
 }
 
@@ -308,11 +310,39 @@ export function TitlePage(props: BrowseProps) {
 }
 
 function TitleContent({ show, library, toggleLibrary, notify }: BrowseProps & { show: Show }) {
-  const { catalog } = useCatalog();
+  const { catalog, index } = useCatalog();
   const [tab, setTab] = useState(show.type === 'movie' ? 'about' : 'episodes');
   const [still, setStill] = useState('');
   const [chooseList, setChooseList] = useState(false);
   const [trailer, setTrailer] = useState(false);
+  useEffect(() => {
+    const onKey = (e: globalThis.KeyboardEvent) => {
+      if (
+        e.defaultPrevented ||
+        e.repeat ||
+        e.ctrlKey ||
+        e.metaKey ||
+        e.altKey ||
+        window.scrollY > 240 ||
+        document.querySelector('dialog[open]') ||
+        (e.target as HTMLElement)?.closest?.('input,textarea,select,[contenteditable=true]')
+      )
+        return;
+      if (e.code === 'KeyS') {
+        e.preventDefault();
+        setChooseList(true);
+      }
+      if (e.code === 'Space' && !(e.target as HTMLElement)?.closest?.('button,a')) {
+        const button = document.querySelector<HTMLAnchorElement>('.title-actions a.btn-world');
+        if (button) {
+          e.preventDefault();
+          button.click();
+        }
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, []);
   const { list, toggle } = useWatchlist();
   const [season, setSeason] = useState(show.availableSeasons[0] ?? 1);
   const episodes = show.episodes.filter((episode) => episode.season === season);
@@ -343,8 +373,8 @@ function TitleContent({ show, library, toggleLibrary, notify }: BrowseProps & { 
   const tabs =
     show.type === 'movie'
       ? [
-          { id: 'about', label: 'О фильме' },
-          { id: 'similar', label: 'Похожие' },
+          { id: 'about', label: t('О фильме') },
+          { id: 'similar', label: t('Похожие') },
         ]
       : TITLE_TABS;
   useEffect(() => {
@@ -380,12 +410,15 @@ function TitleContent({ show, library, toggleLibrary, notify }: BrowseProps & { 
             <span>{show.year}</span>
             <span>
               {show.type === 'series'
-                ? countLabel(show.seasons, ['сезон', 'сезона', 'сезонов'])
-                : `${show.duration} мин`}
+                ? countLabel(show.seasons, [t('сезон'), t('сезона'), t('сезонов')])
+                : t('{minutes} мин', { minutes: show.duration })}
             </span>
             {show.age && <span className="title-age">{show.age}</span>}
             {show.genres.map((genre) => (
-              <Link key={genre} to={'/catalog?genre=' + encodeURIComponent(genre)}>
+              <Link
+                key={genre}
+                to={'/catalog?genre=' + encodeURIComponent(index.genres.get(genre) ?? genre)}
+              >
                 {genre}
               </Link>
             ))}
@@ -397,13 +430,14 @@ function TitleContent({ show, library, toggleLibrary, notify }: BrowseProps & { 
                 <PlayLabel resume={resume} />
               </Link>
             ) : (
-              <span className="no-stream">Видео недоступно</span>
+              <span className="no-stream">{t('Видео недоступно')}</span>
             )}
             <button
               type="button"
               className="list-action"
-              aria-label="Сохранить в список"
-              title="Сохранить в список"
+              aria-label={t('Сохранить в список')}
+              aria-keyshortcuts="S"
+              data-key="S"
               aria-haspopup="dialog"
               onClick={() => setChooseList(true)}
             >
@@ -415,8 +449,8 @@ function TitleContent({ show, library, toggleLibrary, notify }: BrowseProps & { 
             <button
               type="button"
               className="list-action"
-              aria-label="Поделиться"
-              title="Поделиться"
+              aria-label={t('Поделиться')}
+              title={t('Поделиться')}
               onClick={() => void shareCurrentPage(notify)}
             >
               <Share2 size={21} />
@@ -426,25 +460,26 @@ function TitleContent({ show, library, toggleLibrary, notify }: BrowseProps & { 
           {show.trailer && (
             <button className="film-trailer" onClick={() => setTrailer(true)}>
               <Play size={16} fill="currentColor" />
-              Трейлер
+              {t('Трейлер')}
             </button>
           )}
           {chooseList && (
             <Dialog
               open
-              label="Сохранить в список"
+              label={t('Сохранить в список')}
               className="list-dialog"
               onClose={() => setChooseList(false)}
             >
               <div>
                 <strong>{show.title}</strong>
-                <button aria-label="Закрыть" onClick={() => setChooseList(false)}>
+                <button aria-label={t('Закрыть')} onClick={() => setChooseList(false)}>
                   <X size={20} />
                 </button>
               </div>
               <button aria-pressed={saved} onClick={() => toggleLibrary(show.id)}>
                 <Heart size={20} />
-                Избранное{saved && <Check size={19} />}
+                {t('Избранное')}
+                {saved && <Check size={19} />}
               </button>
               <button
                 aria-pressed={list.includes(show.id)}
@@ -452,12 +487,13 @@ function TitleContent({ show, library, toggleLibrary, notify }: BrowseProps & { 
                   try {
                     toggle(show.id);
                   } catch {
-                    notify('Не удалось сохранить фильм');
+                    notify(t('Не удалось сохранить фильм'));
                   }
                 }}
               >
                 <Clock size={20} />
-                Смотреть позже{list.includes(show.id) && <Check size={19} />}
+                {t('Смотреть позже')}
+                {list.includes(show.id) && <Check size={19} />}
               </button>
             </Dialog>
           )}
@@ -465,11 +501,11 @@ function TitleContent({ show, library, toggleLibrary, notify }: BrowseProps & { 
             <Dialog
               open
               onClose={() => setTrailer(false)}
-              label="Трейлер"
+              label={t('Трейлер')}
               className="trailer-dialog"
             >
               <button className="btn" onClick={() => setTrailer(false)}>
-                Закрыть
+                {t('Закрыть')}
               </button>
               <video src={show.trailer} autoPlay playsInline controls />
             </Dialog>
@@ -482,7 +518,7 @@ function TitleContent({ show, library, toggleLibrary, notify }: BrowseProps & { 
           tabs={tabs}
           active={tab}
           onChange={setTab}
-          label="Информация о тайтле"
+          label={t('Информация о тайтле')}
           prefix="title"
         />
         {tabs
@@ -513,11 +549,11 @@ function TitleContent({ show, library, toggleLibrary, notify }: BrowseProps & { 
                 )}
                 <span>
                   {show.type === 'series'
-                    ? countLabel(episodes.length, ['серия', 'серии', 'серий'])
-                    : `${show.duration} мин`}
+                    ? countLabel(episodes.length, [t('серия'), t('серии'), t('серий')])
+                    : t('{minutes} мин', { minutes: show.duration })}
                 </span>
               </div>
-              <h2 className="sr-only">{show.type === 'series' ? 'Серии' : 'Фильм'}</h2>
+              <h2 className="sr-only">{show.type === 'series' ? t('Серии') : t('Фильм')}</h2>
               {episodes.length ? (
                 <div className="title-episode-grid">
                   {episodes.map((episode) => (
@@ -525,7 +561,7 @@ function TitleContent({ show, library, toggleLibrary, notify }: BrowseProps & { 
                   ))}
                 </div>
               ) : (
-                <p className="title-empty">Серии этого сезона пока недоступны.</p>
+                <p className="title-empty">{t('Серии этого сезона пока недоступны.')}</p>
               )}
             </>
           )}
@@ -535,7 +571,7 @@ function TitleContent({ show, library, toggleLibrary, notify }: BrowseProps & { 
                 {show.tagline && show.tagline !== show.description && <h2>{show.tagline}</h2>}
                 {show.tvmazeId && (
                   <p>
-                    Данные и изображения{' '}
+                    {t('Данные и изображения')}{' '}
                     <a
                       href={'https://www.tvmaze.com/shows/' + show.tvmazeId}
                       rel="noreferrer"
@@ -551,46 +587,52 @@ function TitleContent({ show, library, toggleLibrary, notify }: BrowseProps & { 
                     >
                       CC BY-SA
                     </a>
-                    , с изменениями
+                    {t(', с изменениями')}
                   </p>
                 )}
                 {!!show.directors?.length && (
                   <>
-                    <h3>Режиссура</h3>
+                    <h3>{t('Режиссура')}</h3>
                     <ul className="title-cast">
                       {show.directors.map((name) => (
                         <li key={name}>
-                          <Link to={'/person/' + encodeURIComponent(name)}>{name}</Link>
+                          <Link
+                            to={'/person/' + encodeURIComponent(index.people.get(name) ?? name)}
+                          >
+                            {name}
+                          </Link>
                         </li>
                       ))}
                     </ul>
                   </>
                 )}
-                {show.cast.length > 0 && <h3>В главных ролях</h3>}
+                {show.cast.length > 0 && <h3>{t('В главных ролях')}</h3>}
                 <ul className="title-cast">
                   {show.cast.map((name) => (
                     <li key={name}>
-                      <Link to={'/person/' + encodeURIComponent(name)}>{name}</Link>
+                      <Link to={'/person/' + encodeURIComponent(index.people.get(name) ?? name)}>
+                        {name}
+                      </Link>
                     </li>
                   ))}
                 </ul>
               </div>
               <dl>
                 <div>
-                  <dt>Оригинальное название</dt>
+                  <dt>{t('Оригинальное название')}</dt>
                   <dd>{show.originalTitle}</dd>
                 </div>
                 <div>
-                  <dt>Год выпуска</dt>
+                  <dt>{t('Год выпуска')}</dt>
                   <dd>{show.year}</dd>
                 </div>
                 <div>
-                  <dt>Жанры</dt>
+                  <dt>{t('Жанры')}</dt>
                   <dd>{show.genres.join(', ')}</dd>
                 </div>
                 <div>
-                  <dt>Возрастной рейтинг</dt>
-                  <dd>{show.age || 'Не указан'}</dd>
+                  <dt>{t('Возрастной рейтинг')}</dt>
+                  <dd>{show.age || t('Не указан')}</dd>
                 </div>
               </dl>
             </div>
@@ -627,6 +669,7 @@ export function WatchPage(props: BrowseProps) {
 function WatchContent({ show, library, toggleLibrary, notify }: BrowseProps & { show: Show }) {
   const { catalog } = useCatalog();
   const [params, setParams] = useSearchParams();
+  const initialTime = /^\d{1,7}$/.test(params.get('t') ?? '') ? Number(params.get('t')) : undefined;
   const requestedSeason = Number(params.get('season') ?? show.availableSeasons[0] ?? 1);
   const season = show.availableSeasons.includes(requestedSeason)
     ? requestedSeason
@@ -699,7 +742,7 @@ function WatchContent({ show, library, toggleLibrary, notify }: BrowseProps & { 
   const updateAutoNext = (enabled: boolean) => {
     setAutoNext(enabled);
     void savePreferences({ ...loadPreferences(), autoplay: enabled }).catch(() =>
-      notify('Настройка действует до закрытия страницы. Не удалось сохранить её на устройстве.'),
+      notify(t('Настройка действует до закрытия страницы. Не удалось сохранить её на устройстве.')),
     );
   };
   useEffect(() => {
@@ -709,17 +752,17 @@ function WatchContent({ show, library, toggleLibrary, notify }: BrowseProps & { 
     return (
       <div className="title-route-state">
         <EmptyState
-          title="Видео пока недоступно"
-          description="Вернитесь к описанию или выберите другую историю."
+          title={t('Видео пока недоступно')}
+          description={t('Вернитесь к описанию или выберите другую историю.')}
           to={`/title/${show.id}`}
-          label="К описанию"
+          label={t('К описанию')}
         />
       </div>
     );
   const panelTabs = [
-    { id: 'episodes', label: show.type === 'movie' ? 'Фильм' : 'Серии' },
-    { id: 'about', label: 'Описание' },
-    { id: 'similar', label: 'Похожие' },
+    { id: 'episodes', label: show.type === 'movie' ? t('Фильм') : t('Серии') },
+    { id: 'about', label: t('Описание') },
+    { id: 'similar', label: t('Похожие') },
   ];
 
   return (
@@ -736,7 +779,7 @@ function WatchContent({ show, library, toggleLibrary, notify }: BrowseProps & { 
         <div className="watch-cinema-bar">
           <span>{selected.title}</span>
           <button type="button" ref={exitRef} className="watch-cinema-exit" onClick={toggleTheater}>
-            Выйти из кинозала
+            {t('Выйти из кинозала')}
           </button>
         </div>
       )}
@@ -744,22 +787,17 @@ function WatchContent({ show, library, toggleLibrary, notify }: BrowseProps & { 
         <header className="watch-heading">
           <Link to={`/title/${show.id}`} className="title-back">
             <ArrowLeft size={18} />
-            <span>{show.type === 'movie' ? 'К описанию' : show.title}</span>
+            <span>{show.type === 'movie' ? t('К описанию') : show.title}</span>
           </Link>
-          {show.type === 'series' && (
-            <Link
-              to={`/title/${show.id}`}
-              aria-label={`О тайтле ${show.title}`}
-              className="watch-logo"
-            >
-              <ShowLogo show={show} />
-            </Link>
-          )}
+          <Link to="/" className="watch-home" aria-label={t('FRAME — главная')}>
+            frame.
+          </Link>
         </header>
         <div className="watch-layout">
           <div className="watch-video-column">
             <VideoPlayer
-              key={`${show.id}:${season}:${selected.episode}`}
+              key={`${show.id}:${season}:${selected.episode}:${initialTime}`}
+              initialTime={initialTime}
               showId={show.id}
               season={season}
               episode={selected.episode}
@@ -773,18 +811,29 @@ function WatchContent({ show, library, toggleLibrary, notify }: BrowseProps & { 
               theaterAvailable={theaterAvailable}
               onTheaterChange={toggleTheater}
             />
+            <Moments
+              key={selected.id + ':' + initialTime}
+              identity={JSON.stringify([show.id, season, selected.episode])}
+              host={watchRef}
+              notify={notify}
+            />
             <div className="watch-episode-info">
               <div>
                 <h1>{selected.title}</h1>
                 <div className="watch-episode-meta">
                   {show.type === 'series' && (
                     <span>
-                      Сезон {season}, серия {selected.episode + 1}
+                      {t('Сезон {season}, серия {episode}', {
+                        season,
+                        episode: selected.episode + 1,
+                      })}
                     </span>
                   )}
                   {show.age && <span className="title-age">{show.age}</span>}
                   {selected.durationSeconds && (
-                    <span>{Math.round(selected.durationSeconds / 60)} мин</span>
+                    <span>
+                      {Math.round(selected.durationSeconds / 60)} {t('мин')}
+                    </span>
                   )}
                 </div>
                 <p>{selected.description || show.description}</p>
@@ -792,18 +841,11 @@ function WatchContent({ show, library, toggleLibrary, notify }: BrowseProps & { 
               <div className="watch-save-actions">
                 <button
                   className="icon-btn"
-                  aria-label={saved ? 'Убрать из коллекции' : 'Добавить в коллекцию'}
+                  aria-label={saved ? t('Убрать из коллекции') : t('Добавить в коллекцию')}
                   aria-pressed={saved}
                   onClick={() => toggleLibrary(show.id)}
                 >
                   {saved ? <Check size={20} /> : <Bookmark size={20} />}
-                </button>
-                <button
-                  className="icon-btn"
-                  aria-label="Поделиться"
-                  onClick={() => void shareCurrentPage(notify)}
-                >
-                  <Share2 size={19} />
                 </button>
               </div>
             </div>
@@ -817,36 +859,24 @@ function WatchContent({ show, library, toggleLibrary, notify }: BrowseProps & { 
                   }}
                 >
                   <SkipBack size={17} />
-                  Предыдущая
+                  {t('Предыдущая')}
                 </button>
                 <button className="btn btn-world" disabled={!next} onClick={nextEpisode}>
-                  Следующая серия
+                  {t('Следующая серия')}
                   <SkipForward size={17} />
                 </button>
               </div>
             )}
-            <div className="watch-keyboard-hints">
-              <span>
-                <kbd>Пробел</kbd> Пауза
-              </span>
-              <span>
-                <kbd>←</kbd>
-                <kbd>→</kbd> 10 секунд
-              </span>
-              <span>
-                <kbd>F</kbd> Полный экран
-              </span>
-            </div>
           </div>
 
           {show.type === 'series' && (
-            <aside className="watch-sidebar" aria-label="Навигация по тайтлу">
+            <aside className="watch-sidebar" aria-label={t('Навигация по тайтлу')}>
               <Tabs
                 tabs={panelTabs}
                 active={panel}
                 onChange={setPanel}
                 prefix="watch"
-                label="Панель просмотра"
+                label={t('Панель просмотра')}
               />
               {panelTabs
                 .filter((item) => item.id !== panel)
@@ -879,10 +909,12 @@ function WatchContent({ show, library, toggleLibrary, notify }: BrowseProps & { 
                                 episode.season === value && episode.availability === 'available',
                             );
                             if (first) selectEpisode(first);
-                            else notify('В этом сезоне пока нет доступных серий');
+                            else notify(t('В этом сезоне пока нет доступных серий'));
                           }}
                         />
-                        <span>{countLabel(episodes.length, ['серия', 'серии', 'серий'])}</span>
+                        <span>
+                          {countLabel(episodes.length, [t('серия'), t('серии'), t('серий')])}
+                        </span>
                       </div>
                     )}
                     <div className="watch-episode-list">
@@ -908,12 +940,14 @@ function WatchContent({ show, library, toggleLibrary, notify }: BrowseProps & { 
                             </strong>
                             <span>
                               {episode.availability === 'unavailable'
-                                ? 'Недоступно'
+                                ? t('Недоступно')
                                 : episode.id === selected.id
-                                  ? 'Сейчас'
+                                  ? t('Сейчас')
                                   : episode.durationSeconds
-                                    ? `${Math.round(episode.durationSeconds / 60)} мин`
-                                    : `${episode.season} сезон`}
+                                    ? t('{minutes} мин', {
+                                        minutes: Math.round(episode.durationSeconds / 60),
+                                      })
+                                    : t('{season} сезон', { season: episode.season })}
                             </span>
                           </div>
                         </button>
@@ -923,7 +957,7 @@ function WatchContent({ show, library, toggleLibrary, notify }: BrowseProps & { 
                       <label className="watch-auto-next">
                         <span>
                           <SkipForward size={17} />
-                          Следующая серия автоматически
+                          {t('Следующая серия автоматически')}
                         </span>
                         <input
                           type="checkbox"
@@ -951,7 +985,7 @@ function WatchContent({ show, library, toggleLibrary, notify }: BrowseProps & { 
                     <p>{show.description}</p>
                     {show.tvmazeId && (
                       <p>
-                        Данные и изображения{' '}
+                        {t('Данные и изображения')}{' '}
                         <a
                           href={'https://www.tvmaze.com/shows/' + show.tvmazeId}
                           rel="noreferrer"
@@ -967,11 +1001,11 @@ function WatchContent({ show, library, toggleLibrary, notify }: BrowseProps & { 
                         >
                           CC BY-SA
                         </a>
-                        , с изменениями
+                        {t(', с изменениями')}
                       </p>
                     )}
                     <Link to={`/title/${show.id}`}>
-                      Подробнее
+                      {t('Подробнее')}
                       <ArrowRight size={16} />
                     </Link>
                   </div>

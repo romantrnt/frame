@@ -35,7 +35,7 @@ function visibleTitles() {
 }
 
 beforeEach(() => {
-  // The WebGL intro has its own lifecycle; these tests exercise normal browsing.
+  // The intro has its own lifecycle.
   sessionStorage.setItem('frame:intro-seen:v2', '1');
   vi.spyOn(window, 'scrollTo').mockImplementation(() => {});
 });

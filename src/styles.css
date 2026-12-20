@@ -757,28 +757,30 @@ kbd {
   color: #161a20;
   background: #edf0f5;
 }
-.poster-play {
+.poster-scan,
+.poster-scan > img {
   position: absolute;
-  top: 50%;
-  left: 50%;
-  transform: translate(-50%, -40%);
-  display: grid;
-  place-items: center;
-  width: 54px;
-  height: 54px;
-  border-radius: 50%;
-  color: #101216;
-  background: #fff;
-  opacity: 0;
-  transition:
-    opacity 0.2s,
-    transform 0.2s;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
   pointer-events: none;
 }
-.poster-art > a:hover .poster-play,
-.poster-art > a:focus-visible .poster-play {
-  opacity: 1;
-  transform: translate(-50%, -50%);
+.poster-scan > span {
+  display: flex;
+  gap: 4px;
+  position: absolute;
+  inset: auto 12px 10px;
+}
+.poster-scan i {
+  height: 3px;
+  flex: 1;
+  border-radius: 2px;
+  background: #ffffff69;
+  box-shadow: 0 1px 5px #0006;
+}
+.poster-scan i[data-active='true'] {
+  background: white;
 }
 .poster-title {
   font-weight: 700;

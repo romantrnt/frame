@@ -1,18 +1,20 @@
+import { t } from '../../i18n';
 import { useEffect, useId, useState } from 'react';
 import { canUseWebTorrent, hasServerEngine, type Transport } from './transports';
 import type { MediaSource } from '../../services/contracts';
 
 export function sourceLabel(source: MediaSource, index: number) {
   const label = [
-    source.label,
+    source.label === 'Локальная копия' ? t('Локальная копия') : source.label,
     source.height && !source.label?.includes(source.height + 'p') ? source.height + 'p' : null,
     source.language?.toUpperCase(),
   ]
     .filter(Boolean)
     .join(' · ');
   if (label) return label;
-  if (source.type === 'application/x-bittorrent') return `Раздача ${index + 1}`;
-  if (source.type === 'application/vnd.apple.mpegurl') return 'Поток HLS';
+  if (source.type === 'application/x-bittorrent')
+    return t('Раздача {number}', { number: index + 1 });
+  if (source.type === 'application/vnd.apple.mpegurl') return t('Поток HLS');
   return `${source.type === 'video/webm' ? 'WebM' : 'MP4'} ${index + 1}`;
 }
 
@@ -46,9 +48,9 @@ export function SourcePanel({
         setToken('');
       }}
     >
-      <h2 id={id}>Способ воспроизведения</h2>
+      <h2 id={id}>{t('Способ воспроизведения')}</h2>
       <fieldset>
-        <legend className="sr-only">Подключение к раздаче</legend>
+        <legend className="sr-only">{t('Подключение к раздаче')}</legend>
         {browser && (
           <label>
             <input
@@ -58,7 +60,8 @@ export function SourcePanel({
               onChange={() => setMode('browser')}
             />
             <span>
-              <strong>В браузере</strong>Через WebRTC. Для источника нужны совместимые раздающие.
+              <strong>{t('В браузере')}</strong>
+              {t('Через WebRTC. Для источника нужны совместимые раздающие.')}
             </span>
           </label>
         )}
@@ -70,7 +73,8 @@ export function SourcePanel({
             onChange={() => setMode('local')}
           />
           <span>
-            <strong>На этом устройстве</strong>Через установленный движок Frame для BitTorrent.
+            <strong>{t('На этом устройстве')}</strong>
+            {t('Через установленный движок Frame для BitTorrent.')}
           </span>
         </label>
         {server && (
@@ -82,15 +86,15 @@ export function SourcePanel({
               onChange={() => setMode('server')}
             />
             <span>
-              <strong>На сервере</strong>Движок на сервере скачивает и передаёт видео. Учитывается
-              трафик сервера.
+              <strong>{t('На сервере')}</strong>
+              {t('Движок на сервере скачивает и передаёт видео. Учитывается трафик сервера.')}
             </span>
           </label>
         )}
       </fieldset>
       {mode === 'local' && (
         <label className="fp-engine-code">
-          Код подключения
+          {t('Код подключения')}
           <input
             type="password"
             required
@@ -103,14 +107,18 @@ export function SourcePanel({
       )}
       <p>
         {mode === 'server'
-          ? 'Трекер и раздающие видят IP-адрес сервера. Сервер может отдавать скачанные части другим участникам.'
-          : 'Трекер и раздающие видят ваш IP-адрес. Устройство может отдавать скачанные части другим участникам.'}
+          ? t(
+              'Трекер и раздающие видят IP-адрес сервера. Сервер может отдавать скачанные части другим участникам.',
+            )
+          : t(
+              'Трекер и раздающие видят ваш IP-адрес. Устройство может отдавать скачанные части другим участникам.',
+            )}
       </p>
       <div className="fp-source-actions">
-        <button type="submit">Подключиться к раздаче</button>
+        <button type="submit">{t('Подключиться к раздаче')}</button>
         {chooseDirect && (
           <button type="button" onClick={chooseDirect}>
-            Использовать прямой поток
+            {t('Использовать прямой поток')}
           </button>
         )}
       </div>

@@ -1,15 +1,15 @@
+import { t, useLanguage } from '../../i18n';
 import { Patron } from '../Projectionist';
 import { createPortal } from 'react-dom';
 import {
   useCallback,
   useEffect,
+  useLayoutEffect,
   useRef,
   useState,
   type CSSProperties,
-  type PointerEvent as ReactPointerEvent,
 } from 'react';
 import {
-  Check,
   ChevronRight,
   LoaderCircle,
   Maximize,
@@ -19,7 +19,6 @@ import {
   PictureInPicture2,
   Play,
   RotateCcw,
-  RotateCw,
   Settings2,
   SkipForward,
   Subtitles,
@@ -27,10 +26,9 @@ import {
   VolumeX,
   X,
 } from 'lucide-react';
-import { formatPlaybackTime, useMediaPlayback } from './useMediaPlayback';
-import { SeekPreview, type SeekTarget } from './SeekPreview';
+import { formatPlaybackTime, playbackChoiceLabel, useMediaPlayback } from './useMediaPlayback';
+import { SeekBar } from './SeekBar';
 import { SourcePanel, sourceLabel } from './SourcePanel';
-import { TimelineArt } from './TimelineArt';
 import { TheaterLight } from './TheaterLight';
 import './player.css';
 
@@ -41,6 +39,7 @@ type VideoPlayerProps = {
   title: string;
   poster: string;
   autoplay?: boolean;
+  initialTime?: number;
   autoNext: boolean;
   nextTitle?: string;
   onNext?: () => void;
@@ -49,15 +48,7 @@ type VideoPlayerProps = {
   onTheaterChange: () => void;
 };
 
-function bufferedSegments(buffered: TimeRanges | undefined, duration: number) {
-  if (!buffered || !duration) return [];
-  return Array.from({ length: buffered.length }, (_, index) => ({
-    start: (buffered.start(index) / duration) * 100,
-    end: Math.min(100, (buffered.end(index) / duration) * 100),
-  }));
-}
-
-const compactSettings = '(max-width: 600px)';
+const compactSettings = '(max-width: 600px), (max-height: 480px)';
 const physicalKeys: Record<string, string> = { KeyF: 'f', KeyK: 'k', KeyM: 'm', KeyT: 't' };
 function useCompactSettings() {
   const [compact, setCompact] = useState(
@@ -92,6 +83,42 @@ function subtitleAppearance() {
 
 const oldTvKey = 'frame:oldTvEffect';
 
+function controlAt(target: EventTarget | null) {
+  if (!(target instanceof HTMLElement) && !(target instanceof SVGElement)) return null;
+  return target.closest<HTMLButtonElement>('.fp-chrome button.fp-icon:not(:disabled)');
+}
+
+function ControlHint({ anchor, frame }: { anchor: HTMLButtonElement; frame: HTMLDivElement }) {
+  const bubble = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const tooltip = bubble.current;
+    if (!tooltip) return;
+    const place = () => {
+      const parent = frame.getBoundingClientRect();
+      const target = anchor.getBoundingClientRect();
+      const padding = 8;
+      const half = tooltip.offsetWidth / 2;
+      const center = target.left - parent.left + target.width / 2;
+      const left = Math.min(Math.max(padding, center - half), parent.width - 2 * half - padding);
+      const above = target.top - parent.top - tooltip.offsetHeight - padding;
+      const below = target.bottom - parent.top + padding;
+      tooltip.style.left = `${left}px`;
+      tooltip.style.top = `${above >= padding ? above : below}px`;
+    };
+    place();
+    const resize = new ResizeObserver(place);
+    resize.observe(frame);
+    resize.observe(tooltip);
+    return () => resize.disconnect();
+  }, [anchor, frame]);
+  return (
+    <div ref={bubble} className="fp-control-hint" aria-hidden="true">
+      <span>{anchor.getAttribute('aria-label')}</span>
+      {anchor.classList.contains('fp-theater-toggle') && <kbd>T</kbd>}
+    </div>
+  );
+}
+
 function loadOldTvEffect() {
   try {
     return localStorage.getItem(oldTvKey) === '1';
@@ -102,7 +129,9 @@ function loadOldTvEffect() {
 
 function bitRate(bytesPerSecond: number) {
   const speed = Math.round((bytesPerSecond * 8) / 1000);
-  return speed >= 1000 ? `${(speed / 1000).toFixed(1)} Мбит/с` : `${speed} кбит/с`;
+  return speed >= 1000
+    ? t('{value} Мбит/с', { value: (speed / 1000).toFixed(1) })
+    : t('{value} кбит/с', { value: speed });
 }
 
 export function VideoPlayer({
@@ -112,6 +141,7 @@ export function VideoPlayer({
   title,
   poster,
   autoplay = false,
+  initialTime,
   autoNext,
   nextTitle,
   onNext,
@@ -119,7 +149,8 @@ export function VideoPlayer({
   theaterAvailable = true,
   onTheaterChange,
 }: VideoPlayerProps) {
-  const media = useMediaPlayback(showId, season, episode, autoplay);
+  useLanguage();
+  const media = useMediaPlayback(showId, season, episode, autoplay, initialTime);
   const { state, videoRef } = media;
   const containerRef = useRef<HTMLDivElement>(null);
   const settingsRef = useRef<HTMLDivElement>(null);
@@ -137,22 +168,22 @@ export function VideoPlayer({
   const settingsInPortal = useCompactSettings() && !fullscreen;
   const [message, setMessage] = useState('');
   const [countdown, setCountdown] = useState<number | null>(null);
-  const [seekTarget, setSeekTarget] = useState<SeekTarget | null>(null);
+  const [scrubbedTime, setScrubbedTime] = useState<number | null>(null);
+  const [previewing, setPreviewing] = useState(false);
+  const [hoveredButton, setHoveredButton] = useState<HTMLButtonElement | null>(null);
+  const [focusedButton, setFocusedButton] = useState<HTMLButtonElement | null>(null);
+  const hint = hoveredButton ?? focusedButton;
+  const onScrub = useCallback((time: number | null, active: boolean) => {
+    setScrubbedTime(time);
+    setPreviewing(active);
+  }, []);
   const [captionAppearance, setCaptionAppearance] = useState<string>(subtitleAppearance);
   const [oldTvEffect, setOldTvEffect] = useState(loadOldTvEffect);
   const video = videoRef.current;
   const videoRatio = video?.videoHeight ? video.videoWidth / video.videoHeight : 0;
   const playing = state.status === 'playing' || state.status === 'buffering';
-  const controlsPinned = !playing || settingsOpen || countdown !== null || seekTarget !== null;
-  const progress =
-    state.duration > 0 ? Math.min(100, (state.currentTime / state.duration) * 100) : 0;
-  const buffers = bufferedSegments(videoRef.current?.buffered, state.duration);
-  const previewPosition = (event: ReactPointerEvent<HTMLInputElement>) => {
-    const rect = event.currentTarget.getBoundingClientRect();
-    if (!state.duration || !rect.width) return;
-    const ratio = Math.min(1, Math.max(0, (event.clientX - rect.left) / rect.width));
-    setSeekTarget({ time: ratio * state.duration, percent: ratio * 100 });
-  };
+  const controlsPinned =
+    !playing || settingsOpen || countdown !== null || previewing || hint !== null;
   const canFullscreen = typeof document !== 'undefined' && document.fullscreenEnabled;
   const canPicture =
     typeof document !== 'undefined' &&
@@ -178,7 +209,6 @@ export function VideoPlayer({
     return () => clearTimeout(hideTimer.current);
   }, [revealControls]);
   useEffect(() => () => clearTimeout(messageTimer.current), []);
-  useEffect(() => setSeekTarget(null), [state.previewUrl]);
 
   const toggleFullscreen = useCallback(async () => {
     try {
@@ -233,6 +263,8 @@ export function VideoPlayer({
         return;
       const key = physicalKeys[event.code] ?? event.key.toLowerCase();
       if (key === 'escape') {
+        setHoveredButton(null);
+        setFocusedButton(null);
         // Native fullscreen and the settings panel get the first Escape.
         if (fullscreen || document.fullscreenElement) return;
         if (settingsOpen) {
@@ -380,10 +412,10 @@ export function VideoPlayer({
     state.manifest?.sources.findIndex((source) => source.type !== 'application/x-bittorrent') ?? -1;
   const statusLabel =
     state.status === 'loading'
-      ? 'Загрузка видео'
+      ? t('Загрузка видео')
       : state.status === 'buffering'
-        ? 'Ожидаем данные для продолжения'
-        : 'Ищем раздающих и загружаем метаданные';
+        ? t('Ожидаем данные для продолжения')
+        : t('Ищем раздающих и загружаем метаданные');
   const closeSettings = () => {
     setSettingsOpen(false);
     if (document.fullscreenElement) void document.exitFullscreen().catch(() => {});
@@ -404,11 +436,34 @@ export function VideoPlayer({
         }
         tabIndex={0}
         role="region"
-        aria-label={`Видеоплеер: ${title}`}
+        aria-label={t('Видеоплеер: {title}', { title: title })}
         onPointerMove={revealControls}
-        onPointerDown={revealControls}
-        onFocus={revealControls}
-        onBlur={revealControls}
+        onPointerDown={() => {
+          setHoveredButton(null);
+          setFocusedButton(null);
+          revealControls();
+        }}
+        onPointerOver={(event) => {
+          if (event.pointerType !== 'mouse' || !window.matchMedia('(hover: hover)').matches) return;
+          const button = controlAt(event.target);
+          if (button && button !== controlAt(event.relatedTarget)) setHoveredButton(button);
+        }}
+        onPointerOut={(event) => {
+          const button = controlAt(event.target);
+          if (button !== controlAt(event.relatedTarget)) {
+            setHoveredButton((current) => (current === button ? null : current));
+          }
+        }}
+        onFocus={(event) => {
+          const button = controlAt(event.target);
+          if (button?.matches(':focus-visible')) setFocusedButton(button);
+          revealControls();
+        }}
+        onBlur={(event) => {
+          const button = controlAt(event.target);
+          setFocusedButton((current) => (current === button ? null : current));
+          revealControls();
+        }}
       >
         <video
           ref={videoRef}
@@ -461,18 +516,20 @@ export function VideoPlayer({
             <div className="fp-tv-texture" />
           </div>
         )}
-        {!state.started && <img className="fp-cover" src={poster} alt="" />}
+        {!state.started && state.currentTime === 0 && (
+          <img className="fp-cover" src={poster} alt="" />
+        )}
         <div className="fp-shade" />
         <div className="fp-top fp-chrome" inert={state.status === 'error'}>
-          <span className="fp-playing-title">
-            {state.manifest?.isDemo ? state.manifest.title : title}
-          </span>
+          {state.manifest?.isDemo && (
+            <span className="fp-playing-title">{state.manifest.title}</span>
+          )}
           <div className="fp-top-actions">
             {theaterAvailable && !theater && (
               <button
                 className="fp-icon fp-theater-toggle"
-                aria-label="Режим кинотеатра"
-                title="Кинозал (T)"
+                aria-label={t('Режим кинотеатра')}
+                aria-keyshortcuts="T"
                 onClick={onTheaterChange}
               >
                 <Monitor size={20} />
@@ -481,7 +538,7 @@ export function VideoPlayer({
             {canPicture && (
               <button
                 className="fp-icon"
-                aria-label={inPicture ? 'Вернуть видео' : 'Картинка в картинке'}
+                aria-label={inPicture ? t('Вернуть видео') : t('Картинка в картинке')}
                 aria-pressed={inPicture}
                 disabled={!state.duration}
                 onClick={() => void togglePicture()}
@@ -491,6 +548,12 @@ export function VideoPlayer({
             )}
           </div>
         </div>
+        {hint?.isConnected &&
+          !hint.disabled &&
+          !hidden &&
+          !settingsOpen &&
+          state.status !== 'error' &&
+          containerRef.current && <ControlHint anchor={hint} frame={containerRef.current} />}
 
         {busy && (
           <div className="fp-loading" role="status" aria-label={statusLabel}>
@@ -501,39 +564,43 @@ export function VideoPlayer({
                 className="fp-cancel-connection"
                 onClick={() => media.selectSource(state.sourceIndex)}
               >
-                Отменить подключение
+                {t('Отменить подключение')}
               </button>
             )}
           </div>
         )}
         {!busy && !needsSource && state.status !== 'error' && !state.started && (
-          <button className="fp-big-play" onClick={media.play} aria-label="Воспроизвести видео">
+          <button
+            className="fp-big-play"
+            onClick={media.play}
+            aria-label={t('Воспроизвести видео')}
+          >
             <Play size={34} fill="currentColor" />
           </button>
         )}
         {state.status === 'error' && (
           <div className="fp-error" role="alert">
             <Patron pose="booth" />
-            <h2>Видео недоступно</h2>
-            <p>{state.error}</p>
+            <h2>{t('Видео недоступно')}</h2>
+            <p>{t(state.error ?? '')}</p>
             <button className="fp-retry" onClick={media.retry}>
               <RotateCcw size={17} />
-              Повторить
+              {t('Повторить')}
             </button>
             {fullscreen && (
               <button className="fp-retry fp-retry-alt" onClick={() => void toggleFullscreen()}>
-                Выйти из полного экрана
+                {t('Выйти из полного экрана')}
               </button>
             )}
             {(state.manifest?.sources.length ?? 0) > 1 && (
               <select
-                aria-label="Другой источник"
+                aria-label={t('Другой источник')}
                 className="fp-alternative"
                 value=""
                 onChange={(event) => media.selectSource(Number(event.currentTarget.value))}
               >
                 <option value="" disabled>
-                  Другой источник
+                  {t('Другой источник')}
                 </option>
                 {state.manifest?.sources.map(
                   (source, index) =>
@@ -550,31 +617,31 @@ export function VideoPlayer({
                 className="fp-retry fp-retry-alt"
                 onClick={() => media.selectSource(state.sourceIndex)}
               >
-                Способ воспроизведения
+                {t('Способ воспроизведения')}
               </button>
             )}
           </div>
         )}
         {needsSource && (
           <div role="status" className="fp-source-hint">
-            Выберите способ просмотра под плеером
+            {t('Выберите способ просмотра под плеером')}
           </div>
         )}
         {message && (
           <div className="fp-message" role="status">
-            {message}
+            {t(message)}
           </div>
         )}
         {countdown !== null && nextTitle && (
-          <div className="fp-next" aria-label="Следующая серия">
+          <div className="fp-next" aria-label={t('Следующая серия')}>
             <button
               className="fp-next-cancel"
-              aria-label="Отменить переход к следующей серии"
+              aria-label={t('Отменить переход к следующей серии')}
               onClick={() => setCountdown(null)}
             >
               <X size={18} />
             </button>
-            <span>Следующая серия через {countdown} с</span>
+            <span>{t('Следующая серия через {countdown} с', { countdown: countdown })}</span>
             <strong>{nextTitle}</strong>
             <button
               onClick={() => {
@@ -582,62 +649,33 @@ export function VideoPlayer({
                 onNext?.();
               }}
             >
-              Смотреть сейчас
+              {t('Смотреть сейчас')}
               <ChevronRight size={17} />
             </button>
           </div>
         )}
 
         <div className="fp-bottom fp-chrome" inert={state.status === 'error'}>
-          <div
-            className="fp-seek"
-            data-probing={seekTarget !== null}
-            style={
-              {
-                '--progress': `${progress}%`,
-                '--intent': `${seekTarget?.percent ?? progress}%`,
-              } as CSSProperties
-            }
-          >
-            {seekTarget && state.duration > 0 && (
-              <SeekPreview target={seekTarget} src={state.previewUrl} />
-            )}
-            <TimelineArt
-              world={showId}
-              progress={progress}
-              buffers={buffers}
-              hasDuration={state.duration > 0}
-            />
-            <input
-              type="range"
-              min={0}
-              max={state.duration || 1}
-              step={0.1}
-              value={Math.min(state.currentTime, state.duration || 1)}
-              disabled={!state.duration}
-              onChange={(event) => media.seek(Number(event.target.value))}
-              onPointerDown={(event) => {
-                if (event.pointerType === 'touch') previewPosition(event);
-              }}
-              onPointerMove={(event) => {
-                if (event.pointerType !== 'touch' || event.buttons) previewPosition(event);
-              }}
-              onPointerUp={(event) => {
-                if (event.pointerType === 'touch') setSeekTarget(null);
-              }}
-              onPointerCancel={() => setSeekTarget(null)}
-              onPointerLeave={() => setSeekTarget(null)}
-              aria-label="Позиция воспроизведения"
-              aria-valuetext={`${formatPlaybackTime(state.currentTime)} из ${formatPlaybackTime(state.duration)}`}
-            />
-          </div>
+          <SeekBar
+            currentTime={state.currentTime}
+            duration={state.duration}
+            buffered={videoRef.current?.buffered}
+            previewUrl={state.previewUrl}
+            world={showId}
+            onSeek={media.seek}
+            onScrub={onScrub}
+          />
           <div className="fp-controls-row">
             <button
               className="fp-icon fp-play-control"
               onClick={media.togglePlay}
               disabled={state.status === 'error' || needsSource || state.status === 'connecting'}
               aria-label={
-                playing ? 'Пауза' : state.status === 'ended' ? 'Смотреть снова' : 'Воспроизвести'
+                playing
+                  ? t('Пауза')
+                  : state.status === 'ended'
+                    ? t('Смотреть снова')
+                    : t('Воспроизвести')
               }
             >
               {playing ? (
@@ -646,34 +684,13 @@ export function VideoPlayer({
                 <Play size={24} fill="currentColor" />
               )}
             </button>
-            <button
-              className="fp-icon fp-skip"
-              onClick={() => media.skip(-10)}
-              disabled={!state.duration}
-              aria-label="Назад на 10 секунд"
-            >
-              <RotateCcw size={25} />
-              <span>10</span>
-            </button>
-            <button
-              className="fp-icon fp-skip"
-              onClick={() => media.skip(10)}
-              disabled={!state.duration}
-              aria-label="Вперёд на 10 секунд"
-            >
-              <RotateCw size={25} />
-              <span>10</span>
-            </button>
-            <span className="fp-time">
-              {formatPlaybackTime(state.currentTime)}
-              <span> / {formatPlaybackTime(state.duration)}</span>
-            </span>
-            <div className="fp-control-spacer" />
             <div className="fp-volume">
               <button
                 className="fp-icon"
                 onClick={media.toggleMute}
-                aria-label={state.muted || state.volume === 0 ? 'Включить звук' : 'Выключить звук'}
+                aria-label={
+                  state.muted || state.volume === 0 ? t('Включить звук') : t('Выключить звук')
+                }
               >
                 {state.muted || state.volume === 0 ? <VolumeX size={22} /> : <Volume2 size={22} />}
               </button>
@@ -683,15 +700,23 @@ export function VideoPlayer({
                 max={1}
                 step={0.01}
                 value={state.muted ? 0 : state.volume}
+                style={{ '--level': (state.muted ? 0 : state.volume * 100) + '%' } as CSSProperties}
                 onChange={(event) => media.setVolume(Number(event.target.value))}
-                aria-label="Громкость"
+                aria-label={t('Громкость')}
                 aria-valuetext={`${Math.round((state.muted ? 0 : state.volume) * 100)}%`}
               />
             </div>
+            <span className="fp-time">
+              {formatPlaybackTime(scrubbedTime ?? state.currentTime)}
+              <span> / {formatPlaybackTime(state.duration)}</span>
+            </span>
+            <div className="fp-control-spacer" />
             {state.captions.length > 0 && (
               <button
                 className="fp-icon fp-caption-toggle"
-                aria-label={state.caption === 'off' ? 'Включить субтитры' : 'Выключить субтитры'}
+                aria-label={
+                  state.caption === 'off' ? t('Включить субтитры') : t('Выключить субтитры')
+                }
                 aria-pressed={state.caption !== 'off'}
                 onClick={() =>
                   media.setCaption(state.caption === 'off' ? state.captions[0].id : 'off')
@@ -704,7 +729,7 @@ export function VideoPlayer({
               <button
                 ref={settingsButtonRef}
                 className="fp-icon"
-                aria-label="Настройки плеера"
+                aria-label={t('Настройки плеера')}
                 aria-expanded={settingsOpen}
                 aria-controls={settingsOpen ? 'playback-settings' : undefined}
                 onClick={() => setSettingsOpen((value) => !value)}
@@ -718,13 +743,13 @@ export function VideoPlayer({
                     className={settingsInPortal ? 'fp-settings fp-settings-compact' : 'fp-settings'}
                     id="playback-settings"
                     role="dialog"
-                    aria-label="Настройки воспроизведения"
+                    aria-label={t('Настройки воспроизведения')}
                   >
                     <div className="fp-settings-heading">
-                      <strong>Воспроизведение</strong>
+                      <strong>{t('Настройки')}</strong>
                       <button
                         className="fp-icon"
-                        aria-label="Закрыть настройки"
+                        aria-label={t('Закрыть настройки')}
                         onClick={() => {
                           setSettingsOpen(false);
                           settingsButtonRef.current?.focus();
@@ -735,7 +760,7 @@ export function VideoPlayer({
                     </div>
                     {(state.manifest?.sources.length ?? 0) > 1 && (
                       <label>
-                        Источник
+                        {t('Источник')}
                         <select
                           value={state.sourceIndex}
                           onChange={(event) => {
@@ -752,29 +777,29 @@ export function VideoPlayer({
                       </label>
                     )}
                     <label>
-                      Скорость
+                      {t('Скорость')}
                       <select
                         value={state.speed}
                         onChange={(event) => media.setSpeed(Number(event.target.value))}
                       >
                         {[0.5, 0.75, 1, 1.25, 1.5, 1.75, 2].map((speed) => (
                           <option key={speed} value={speed}>
-                            {speed === 1 ? 'Обычная' : `${speed}×`}
+                            {speed === 1 ? t('Обычная') : `${speed}×`}
                           </option>
                         ))}
                       </select>
                     </label>
                     {state.qualities.length > 1 && (
                       <label>
-                        Качество
+                        {t('Качество')}
                         <select
                           value={state.quality}
                           onChange={(event) => media.setQuality(event.target.value)}
                         >
-                          <option value="-1">Автоматически</option>
+                          <option value="-1">{t('Автоматически')}</option>
                           {state.qualities.map((choice) => (
                             <option key={choice.id} value={choice.id}>
-                              {choice.label}
+                              {playbackChoiceLabel(choice)}
                             </option>
                           ))}
                         </select>
@@ -782,14 +807,14 @@ export function VideoPlayer({
                     )}
                     {state.audioTracks.length > 1 && (
                       <label>
-                        Аудиодорожка
+                        {t('Аудиодорожка')}
                         <select
                           value={state.audioTrack}
                           onChange={(event) => media.setAudioTrack(event.target.value)}
                         >
                           {state.audioTracks.map((choice) => (
                             <option key={choice.id} value={choice.id}>
-                              {choice.label}
+                              {playbackChoiceLabel(choice)}
                             </option>
                           ))}
                         </select>
@@ -797,15 +822,15 @@ export function VideoPlayer({
                     )}
                     {state.captions.length > 0 && (
                       <label>
-                        Субтитры
+                        {t('Субтитры')}
                         <select
                           value={state.caption}
                           onChange={(event) => media.setCaption(event.target.value)}
                         >
-                          <option value="off">Выключены</option>
+                          <option value="off">{t('Выключены')}</option>
                           {state.captions.map((choice) => (
                             <option key={choice.id} value={choice.id}>
-                              {choice.label}
+                              {playbackChoiceLabel(choice)}
                             </option>
                           ))}
                         </select>
@@ -813,7 +838,7 @@ export function VideoPlayer({
                     )}
                     {state.captions.length > 0 && (
                       <label>
-                        Вид субтитров
+                        {t('Вид субтитров')}
                         <select
                           value={captionAppearance}
                           onChange={(event) => {
@@ -825,14 +850,14 @@ export function VideoPlayer({
                             }
                           }}
                         >
-                          <option value="default">Обычные</option>
-                          <option value="large">Крупные</option>
-                          <option value="opaque">Чёрный фон</option>
+                          <option value="default">{t('Обычные')}</option>
+                          <option value="large">{t('Крупные')}</option>
+                          <option value="opaque">{t('Чёрный фон')}</option>
                         </select>
                       </label>
                     )}
                     <label className="fp-settings-switch">
-                      Эффект старого ТВ
+                      {t('Эффект старого ТВ')}
                       <input
                         type="checkbox"
                         role="switch"
@@ -848,23 +873,80 @@ export function VideoPlayer({
                         }}
                       />
                     </label>
-                    <button
-                      className="fp-settings-done"
-                      onClick={() => {
-                        setSettingsOpen(false);
-                        settingsButtonRef.current?.focus();
-                      }}
-                    >
-                      Готово
-                      <Check size={16} />
-                    </button>
+                    {state.manifest && !needsSource && (
+                      <details className="fp-diagnostics">
+                        <summary>{t('Диагностика воспроизведения')}</summary>
+                        <dl>
+                          <dt>{t('Подключение')}</dt>
+                          <dd>{t(transportLabels[state.transport])}</dd>
+                          <dt>{t('Запас видео')}</dt>
+                          <dd>
+                            {t('{value} с', {
+                              value: Math.max(0, state.buffered - state.currentTime).toFixed(1),
+                            })}
+                          </dd>
+                          {state.manifest.sources[state.sourceIndex]?.bitrate && (
+                            <>
+                              <dt>{t('Битрейт по каталогу')}</dt>
+                              <dd>
+                                {t('{value} Мбит/с', {
+                                  value: (
+                                    state.manifest.sources[state.sourceIndex].bitrate! / 1e6
+                                  ).toFixed(2),
+                                })}
+                              </dd>
+                            </>
+                          )}
+                          {state.stats.file && (
+                            <>
+                              <dt>{t('Файл')}</dt>
+                              <dd>{state.stats.file}</dd>
+                            </>
+                          )}
+                          {state.stats.peers !== undefined && (
+                            <>
+                              <dt>{t('Раздающие')}</dt>
+                              <dd>{state.stats.peers}</dd>
+                            </>
+                          )}
+                          {state.stats.downloadRate !== undefined && (
+                            <>
+                              <dt>{t('Получение')}</dt>
+                              <dd>{bitRate(state.stats.downloadRate)}</dd>
+                            </>
+                          )}
+                          {state.stats.uploadRate !== undefined && (
+                            <>
+                              <dt>{t('Отдача')}</dt>
+                              <dd>{bitRate(state.stats.uploadRate)}</dd>
+                            </>
+                          )}
+                          {state.stats.downloadedBytes !== undefined && (
+                            <>
+                              <dt>{t('Получено')}</dt>
+                              <dd>
+                                {t('{value} МБ', {
+                                  value: (state.stats.downloadedBytes / 1024 ** 2).toFixed(2),
+                                })}
+                              </dd>
+                            </>
+                          )}
+                          {state.error && (
+                            <>
+                              <dt>{t('Ошибка')}</dt>
+                              <dd>{t(state.error ?? '')}</dd>
+                            </>
+                          )}
+                        </dl>
+                      </details>
+                    )}
                   </div>,
                 )}
             </div>
             {nextTitle && (
               <button
                 className="fp-icon fp-next-control"
-                aria-label="Следующая серия"
+                aria-label={t('Следующая серия')}
                 onClick={onNext}
               >
                 <SkipForward size={21} />
@@ -874,7 +956,7 @@ export function VideoPlayer({
               <button
                 className="fp-icon"
                 onClick={() => void toggleFullscreen()}
-                aria-label={fullscreen ? 'Выйти из полного экрана' : 'На весь экран'}
+                aria-label={fullscreen ? t('Выйти из полного экрана') : t('На весь экран')}
               >
                 {fullscreen ? <Minimize size={22} /> : <Maximize size={22} />}
               </button>
@@ -885,8 +967,8 @@ export function VideoPlayer({
       {needsSource &&
         (state.files.length ? (
           <div className="fp-source-panel">
-            <h2>Файлы раздачи</h2>
-            <p>{state.connectNotice}</p>
+            <h2>{t('Файлы раздачи')}</h2>
+            <p>{t(state.connectNotice)}</p>
             <div className="fp-source-actions">
               {state.files.map((file) => (
                 <button key={file.index} onClick={() => media.selectFile(file.index)}>
@@ -894,7 +976,7 @@ export function VideoPlayer({
                 </button>
               ))}
               <button onClick={() => media.selectSource(state.sourceIndex)}>
-                Способ воспроизведения
+                {t('Способ воспроизведения')}
               </button>
             </div>
           </div>
@@ -904,61 +986,6 @@ export function VideoPlayer({
             chooseDirect={directIndex < 0 ? undefined : () => media.selectSource(directIndex)}
           />
         ))}
-      {state.manifest && !needsSource && (
-        <details className="fp-diagnostics">
-          <summary>Диагностика воспроизведения</summary>
-          <dl>
-            <dt>Подключение</dt>
-            <dd>{transportLabels[state.transport]}</dd>
-            <dt>Запас видео</dt>
-            <dd>{Math.max(0, state.buffered - state.currentTime).toFixed(1)} с</dd>
-            {state.manifest.sources[state.sourceIndex]?.bitrate && (
-              <>
-                <dt>Битрейт по каталогу</dt>
-                <dd>
-                  {(state.manifest.sources[state.sourceIndex].bitrate! / 1e6).toFixed(2)} Мбит/с
-                </dd>
-              </>
-            )}
-            {state.stats.file && (
-              <>
-                <dt>Файл</dt>
-                <dd>{state.stats.file}</dd>
-              </>
-            )}
-            {state.stats.peers !== undefined && (
-              <>
-                <dt>Раздающие</dt>
-                <dd>{state.stats.peers}</dd>
-              </>
-            )}
-            {state.stats.downloadRate !== undefined && (
-              <>
-                <dt>Получение</dt>
-                <dd>{bitRate(state.stats.downloadRate)}</dd>
-              </>
-            )}
-            {state.stats.uploadRate !== undefined && (
-              <>
-                <dt>Отдача</dt>
-                <dd>{bitRate(state.stats.uploadRate)}</dd>
-              </>
-            )}
-            {state.stats.downloadedBytes !== undefined && (
-              <>
-                <dt>Получено</dt>
-                <dd>{(state.stats.downloadedBytes / 1024 ** 2).toFixed(2)} МБ</dd>
-              </>
-            )}
-            {state.error && (
-              <>
-                <dt>Ошибка</dt>
-                <dd>{state.error}</dd>
-              </>
-            )}
-          </dl>
-        </details>
-      )}
     </>
   );
 }

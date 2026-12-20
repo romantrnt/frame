@@ -2,14 +2,6 @@ import { fireEvent, render, screen, act } from '@testing-library/react';
 import { vi, it, expect, beforeEach, afterEach } from 'vitest';
 import CinemaIntro from '../src/components/intro/CinemaIntro';
 
-vi.mock('three', () => ({
-  WebGLRenderer: class {
-    constructor() {
-      throw new Error('No WebGL');
-    }
-  },
-}));
-
 beforeEach(() => {
   vi.useFakeTimers();
   document.body.style.overflow = '';
@@ -36,7 +28,7 @@ it('offers skip immediately, restores focus and overflow, and completes once', a
   button.remove();
 });
 
-it('finishes on time when WebGL fails', async () => {
+it('finishes on time independently of image loading', async () => {
   const complete = vi.fn();
   render(<CinemaIntro onComplete={complete} />);
   await act(() => vi.advanceTimersByTimeAsync(3799));

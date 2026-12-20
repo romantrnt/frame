@@ -2262,3 +2262,35 @@ html.night :is(.account-page, .account-dialog, .access-page) .btn-primary:not(:d
     font-size: 16px;
   }
 }
+
+.account-settings-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+.account-settings-toolbar .account-segmented {
+  margin: 0;
+}
+.account-settings-toolbar .language-select {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.875rem;
+}
+.account-settings-toolbar .language-select select {
+  min-height: 44px;
+  min-width: 100px;
+  color: var(--text);
+  background-color: var(--surface);
+  border: 1px solid var(--outline);
+  border-radius: 6px;
+  padding-inline: 8px;
+}
+@media (max-width: 460px) {
+  .account-settings-toolbar .language-select {
+    margin-left: auto;
+  }
+}

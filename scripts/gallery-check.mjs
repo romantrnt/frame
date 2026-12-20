@@ -33,6 +33,13 @@ try {
       await page.waitForTimeout(380);
     }
   };
+  await goto('');
+  await page.locator('.screening-room').waitFor();
+  const title = await page.locator('.screening-room').getAttribute('aria-label');
+  await swipe('.screening-room');
+  assert.notEqual(await page.locator('.screening-room').getAttribute('aria-label'), title);
+  assert.ok(page.url().endsWith('#/'));
+  console.log('touch home film change OK');
   await goto('library');
   await page.locator('.pick-preview').waitFor();
   const initial = await page.locator('.pick-tools strong').innerText();

@@ -1,0 +1,661 @@
+{
+  "spring": {
+    "title": ["Весна", "Spring", "春"],
+    "description": [
+      "В горной долине зима никак не кончается. Юная пастушка и её пёс отправляются в лес, где спят древние духи, от которых зависит приход весны.",
+      "Winter lingers in a mountain valley. A young shepherdess and her dog venture into a forest where the ancient spirits that govern the arrival of spring lie sleeping.",
+      "山谷里的冬天迟迟不肯结束。年轻的牧羊姑娘带着狗走进森林，寻找掌管春天到来的古老精灵。它们仍在沉睡。"
+    ],
+    "genres": [
+      ["Анимация", "Animation", "动画"],
+      ["Фэнтези", "Fantasy", "奇幻"],
+      ["Короткий метр", "Short Film", "短片"]
+    ],
+    "cast": [],
+    "directors": [["Энди Горачек", "Andy Goralczyk", "安迪·戈拉尔奇克"]],
+    "episodes": {
+      "spring-feature": {
+        "title": ["Весна", "Spring", "春"]
+      }
+    }
+  },
+  "sintel": {
+    "title": ["Синтел", "Sintel", "寻龙记"],
+    "description": [
+      "Синтел выхаживает раненого дракончика, но однажды его уносит взрослый дракон. Поиски приводят девушку через горные перевалы к пещере, где ей предстоит сделать выбор.",
+      "Sintel nurses an injured young dragon back to health. When an adult dragon carries it off, her search takes her over mountain passes to a cave where she must make a choice.",
+      "辛特尔悉心照料一只受伤的小龙。一天，一条成年龙带走了它。为了找回小龙，她翻山越岭来到一处洞穴，面临一个艰难的选择。"
+    ],
+    "genres": [
+      ["Анимация", "Animation", "动画"],
+      ["Фэнтези", "Fantasy", "奇幻"],
+      ["Приключения", "Adventure", "冒险"],
+      ["Короткий метр", "Short Film", "短片"]
+    ],
+    "cast": [
+      ["Халина Рейн", "Halina Reijn", "哈里纳·雷金"],
+      ["Рутгер Хауэр", "Rutger Hauer", "鲁特格尔·哈尔"]
+    ],
+    "directors": [["Колин Леви", "Colin Levy", "科林·利维"]],
+    "episodes": {
+      "sintel-feature": {
+        "title": ["Синтел", "Sintel", "寻龙记"]
+      }
+    }
+  },
+  "charge": {
+    "title": ["Заряд", "Charge", "充能"],
+    "description": [
+      "В мире, где энергия на исходе, старик пробирается на фабрику батарей. Одно неверное движение будит охранного робота.",
+      "In a world running out of energy, an old man sneaks into a battery factory. One wrong move wakes a security robot.",
+      "能源即将耗尽，一位老人潜入电池工厂。一次失手惊醒了守卫机器人。"
+    ],
+    "genres": [
+      ["Анимация", "Animation", "动画"],
+      ["Фантастика", "Science Fiction", "科幻"],
+      ["Короткий метр", "Short Film", "短片"]
+    ],
+    "cast": [],
+    "directors": [["Хьяльти Хьяульмарссон", "Hjalti Hjálmarsson", "赫亚尔蒂·赫亚尔马松"]],
+    "episodes": {
+      "charge-feature": {
+        "title": ["Заряд", "Charge", "充能"]
+      }
+    }
+  },
+  "big-buck-bunny": {
+    "title": ["Большой Бак Банни", "Big Buck Bunny", "大巴克兔"],
+    "description": [
+      "Кролик Бак любит тишину и бабочек. Когда трое лесных задир портят ему утро, Бак решает преподать им урок.",
+      "Buck the rabbit likes peace and quiet, and butterflies. When three woodland bullies spoil his morning, he decides to teach them a lesson.",
+      "兔子巴克喜欢清静，也喜欢蝴蝶。三个森林恶霸毁了他美好的早晨，他决定给它们一点教训。"
+    ],
+    "genres": [
+      ["Анимация", "Animation", "动画"],
+      ["Комедия", "Comedy", "喜剧"],
+      ["Короткий метр", "Short Film", "短片"]
+    ],
+    "cast": [],
+    "directors": [["Саша Гедде", "Sacha Goedegebure", "萨沙·古德格布尔"]],
+    "episodes": {
+      "big-buck-bunny-feature": {
+        "title": ["Большой Бак Банни", "Big Buck Bunny", "大巴克兔"]
+      }
+    }
+  },
+  "tears-of-steel": {
+    "title": ["Стальные слёзы", "Tears of Steel", "钢铁之泪"],
+    "description": [
+      "В Амстердаме будущего люди пытаются остановить восстание роботов, воссоздавая одну сцену из прошлого. Началась она с разговора на мосту.",
+      "In a future Amsterdam, a group of people tries to stop a robot uprising by recreating a moment from the past. It all began with a conversation on a bridge.",
+      "在未来的阿姆斯特丹，一群人试图重现过去的一幕，阻止机器人起义。一切始于桥上的一场对话。"
+    ],
+    "genres": [
+      ["Фантастика", "Science Fiction", "科幻"],
+      ["Драма", "Drama", "剧情"],
+      ["Короткий метр", "Short Film", "短片"]
+    ],
+    "cast": [
+      ["Дерек де Линт", "Derek de Lint", "德里克·德·林特"],
+      ["Серхио Хасселбайнк", "Sergio Hasselbaink", "塞尔希奥·哈塞尔巴因克"],
+      ["Дениз Реберген", "Denise Rebergen", "丹尼斯·雷贝亨"]
+    ],
+    "directors": [["Иэн Хьюберт", "Ian Hubert", "伊恩·休伯特"]],
+    "episodes": {
+      "tears-of-steel-feature": {
+        "title": ["Стальные слёзы", "Tears of Steel", "钢铁之泪"]
+      }
+    }
+  },
+  "cosmos-laundromat": {
+    "title": ["Космическая прачечная", "Cosmos Laundromat", "宇宙洗衣店"],
+    "description": [
+      "На пустынном острове баран Франк встречает торговца Виктора. Тот предлагает Франку прожить множество жизней, каждая в новом мире и всего на несколько минут.",
+      "On a barren island, a ram named Franck meets a salesman called Victor. Victor offers him the chance to live many lives, each lasting just a few minutes in a different world.",
+      "在一座荒岛上，公羊弗兰克遇见了推销员维克托。维克托让他体验许多种人生，每一次都在不同的世界里，短短几分钟便会结束。"
+    ],
+    "genres": [
+      ["Анимация", "Animation", "动画"],
+      ["Фантастика", "Science Fiction", "科幻"],
+      ["Драма", "Drama", "剧情"],
+      ["Короткий метр", "Short Film", "短片"]
+    ],
+    "cast": [
+      ["Пьер Бокма", "Pierre Bokma", "皮埃尔·博克马"],
+      ["Рейнаут Схолтен ван Ашат", "Reinout Scholten van Aschat", "赖瑙特·斯霍尔滕·范·阿斯哈特"],
+      ["Браха ван Дусбург", "Bracha van Doesburgh", "布拉哈·范·杜斯堡"]
+    ],
+    "directors": [["Матьё Овре", "Mathieu Auvray", "马蒂厄·奥夫雷"]],
+    "episodes": {
+      "cosmos-laundromat-feature": {
+        "title": ["Космическая прачечная", "Cosmos Laundromat", "宇宙洗衣店"]
+      }
+    }
+  },
+  "elephants-dream": {
+    "title": ["Сон слонов", "Elephants Dream", "大象之梦"],
+    "description": [
+      "Пруг ведёт юного Эмо по огромной машине, полной живых механизмов. Эмо всё меньше верит рассказам своего проводника.",
+      "Proog leads young Emo through an immense machine full of living mechanisms. Emo begins to doubt the stories his guide tells him.",
+      "普鲁格带着年轻的埃莫穿过一台巨大的机器，里面的装置仿佛都有生命。埃莫越来越怀疑向导所说的话。"
+    ],
+    "genres": [
+      ["Анимация", "Animation", "动画"],
+      ["Фантастика", "Science Fiction", "科幻"],
+      ["Короткий метр", "Short Film", "短片"]
+    ],
+    "cast": [
+      ["Тиго Гернандт", "Tygo Gernandt", "泰戈·赫尔南特"],
+      ["Кас Янсен", "Cas Jansen", "卡斯·扬森"]
+    ],
+    "directors": [["Бассам Курдали", "Bassam Kurdali", "巴萨姆·库尔达利"]],
+    "episodes": {
+      "elephants-dream-feature": {
+        "title": ["Сон слонов", "Elephants Dream", "大象之梦"]
+      }
+    }
+  },
+  "caminandes": {
+    "title": ["Каминандес", "Caminandes", "卡米南德斯"],
+    "description": [
+      "Короткие истории о ламе Коро, которая ищет еду в Патагонии. По пути ей попадаются машины, электрическая ограда и пингвин с таким же хорошим аппетитом.",
+      "Short adventures about Koro, a llama looking for food in Patagonia. Along the way he runs into cars, an electric fence and a penguin with an appetite to match his own.",
+      "美洲驼科罗在巴塔哥尼亚四处觅食。一路上，它遇到汽车、电围栏，还有一只跟它一样贪吃的企鹅。"
+    ],
+    "genres": [
+      ["Анимация", "Animation", "动画"],
+      ["Комедия", "Comedy", "喜剧"],
+      ["Короткий метр", "Short Film", "短片"]
+    ],
+    "cast": [],
+    "directors": [["Пабло Васкес", "Pablo Vázquez", "巴勃罗·巴斯克斯"]],
+    "episodes": {
+      "caminandes-1": {
+        "title": ["Лама и дорога (Llama Drama)", "Llama Drama", "过马路"],
+        "description": [
+          "Лама Коро пытается перебраться на другую сторону дороги в Патагонии.",
+          "Koro the llama tries to cross a road in Patagonia.",
+          "美洲驼科罗想穿过巴塔哥尼亚的一条公路。"
+        ]
+      },
+      "caminandes-2": {
+        "title": ["За оградой (Gran Dillama)", "Gran Dillama", "围栏那边"],
+        "description": [
+          "Между Коро и вкусной травой всего одна ограда. У ограды есть сюрприз.",
+          "Only a fence stands between Koro and a meal of fresh grass. The fence has a surprise in store.",
+          "科罗和鲜嫩的青草之间只隔着一道围栏。可这道围栏并不简单。"
+        ]
+      },
+      "caminandes-3": {
+        "title": ["Друзья (Llamigos)", "Llamigos", "朋友"],
+        "description": [
+          "В зимней Патагонии Коро и пингвин Оти охотятся за последней ягодой.",
+          "In wintry Patagonia, Koro and Oti the penguin go after the last berry.",
+          "在巴塔哥尼亚的寒冬里，科罗和企鹅奥蒂争抢最后一颗浆果。"
+        ]
+      }
+    }
+  },
+  "rick": {
+    "title": ["Рик и Морти", "Rick and Morty", "瑞克和莫蒂"],
+    "description": [
+      "Гениальный учёный, его не очень смелый внук и бесконечное количество способов попасть в неприятности. Пристегнись: законы физики сегодня не работают.",
+      "A brilliant scientist and his timid grandson have an endless talent for getting into trouble. Buckle up: the laws of physics are taking the day off.",
+      "一个天才科学家和他胆量不大的外孙，总能闯出新花样。系好安全带，今天物理定律休假。"
+    ],
+    "tagline": [
+      "Бесконечная вселенная.\nОдин очень плохой план.",
+      "An infinite universe.\nOne very bad plan.",
+      "无垠的宇宙。\n一个糟糕透顶的计划。"
+    ],
+    "genres": [
+      ["Анимация", "Animation", "动画"],
+      ["Фантастика", "Science Fiction", "科幻"],
+      ["Комедия", "Comedy", "喜剧"]
+    ],
+    "cast": [
+      ["Джастин Ройланд", "Justin Roiland", "贾斯汀·罗兰"],
+      ["Крис Парнелл", "Chris Parnell", "克里斯·帕内尔"],
+      ["Спенсер Грэммер", "Spencer Grammer", "斯宾瑟·格拉默"],
+      ["Сара Чок", "Sarah Chalke", "萨拉·乔克"]
+    ],
+    "episodes": {
+      "rick-s1-e1": {
+        "title": ["Пилот", "Pilot", "试播集"]
+      },
+      "rick-s1-e2": {
+        "title": ["Пёс-газонокосильщик", "Lawnmower Dog", "割草机狗"]
+      },
+      "rick-s1-e3": {
+        "title": ["Анатомический парк", "Anatomy Park", "人体公园"]
+      },
+      "rick-s1-e4": {
+        "title": ["М. Найт Шьямал-Инопланетяне!", "M. Night Shaym-Aliens!", "外星大骗局！"]
+      },
+      "rick-s1-e5": {
+        "title": ["Мисиксы и разрушение", "Meeseeks and Destroy", "米西克先生与毁灭"]
+      },
+      "rick-s1-e6": {
+        "title": ["Напиток Рика № 9", "Rick Potion #9", "瑞克的九号药水"]
+      },
+      "rick-s1-e7": {
+        "title": ["Воспитание Газорпазорпа", "Raising Gazorpazorp", "抚养加佐帕佐"]
+      },
+      "rick-s1-e8": {
+        "title": ["Риксель № 1", "Rixty Minutes", "瑞克六十分钟"]
+      },
+      "rick-s1-e9": {
+        "title": ["Нужные вещи", "Something Ricked This Way Comes", "瑞克与魔鬼的交易"]
+      },
+      "rick-s1-e10": {
+        "title": [
+          "Близкие рик-контакты рик-степени",
+          "Close Rick-Counters of the Rick Kind",
+          "瑞克的近距离接触"
+        ]
+      },
+      "rick-s1-e11": {
+        "title": ["Риксованный бизнес", "Ricksy Business", "瑞克的派对"]
+      }
+    }
+  },
+  "ladybug": {
+    "title": ["Леди Баг и Супер-Кот", "Miraculous: Tales of Ladybug & Cat Noir", "奇迹少女"],
+    "description": [
+      "Днём Маринетт — обычная парижская школьница. Но когда городу грозит опасность, она превращается в Леди Баг. Вместе с Супер-Котом ей предстоит спасти Париж и разобраться в собственных чувствах.",
+      "Marinette is an ordinary Parisian schoolgirl until danger calls and she becomes Ladybug. With Cat Noir by her side, she must save Paris and sort out her own feelings.",
+      "平日里，玛丽内特只是巴黎的一名普通学生。城市遇到危险时，她就会变身瓢虫少女。她要和黑猫诺尔一起拯救巴黎，也要弄清自己的心意。"
+    ],
+    "tagline": [
+      "Париж. Любовь.\nИ немного суперсилы.",
+      "Paris. Love.\nAnd a few superpowers.",
+      "巴黎。爱情。\n还有一点超能力。"
+    ],
+    "genres": [
+      ["Анимация", "Animation", "动画"],
+      ["Приключения", "Adventure", "冒险"],
+      ["Семейный", "Family", "家庭"]
+    ],
+    "cast": [
+      ["Анук Отбуа", "Anouck Hautbois", "阿努克·奥布瓦"],
+      ["Бенжамен Болен", "Benjamin Bollen", "本雅明·博伦"],
+      ["Антуан Томе", "Antoine Tomé", "安托万·托梅"],
+      ["Мари Нонненмахер", "Marie Nonnenmacher", "玛丽·农南马谢"]
+    ],
+    "episodes": {
+      "ladybug-s1-e1": {
+        "title": ["Буревестник", "Stormy Weather", "风暴少女"]
+      },
+      "ladybug-s1-e2": {
+        "title": ["Пузырь", "The Bubbler", "泡泡男孩"]
+      },
+      "ladybug-s1-e3": {
+        "title": ["Двойник", "Copycat", "冒牌黑猫"]
+      },
+      "ladybug-s1-e4": {
+        "title": ["Принцесса ароматов", "Princess Fragrance", "香水公主"]
+      },
+      "ladybug-s1-e5": {
+        "title": ["Фараон", "The Pharaoh", "法老"]
+      },
+      "ladybug-s1-e6": {
+        "title": ["Месье Голубь", "Mr. Pigeon", "鸽子先生"]
+      },
+      "ladybug-s1-e7": {
+        "title": ["Леди Вай-Фай", "Lady Wifi", "无线网络少女"]
+      },
+      "ladybug-s1-e8": {
+        "title": ["Художник", "The Evillustrator", "邪恶画师"]
+      },
+      "ladybug-s1-e9": {
+        "title": ["Роджер-полицейский", "Rogercop", "罗杰警官"]
+      },
+      "ladybug-s1-e10": {
+        "title": ["Страшила", "Horrificator", "恐怖怪兽"]
+      },
+      "ladybug-s1-e11": {
+        "title": ["Злобный купидон", "Dark Cupid", "黑暗丘比特"]
+      },
+      "ladybug-s1-e12": {
+        "title": ["Тёмный рыцарь", "Darkblade", "暗刃骑士"]
+      }
+    }
+  },
+  "star": {
+    "title": ["Стар против сил зла", "Star vs. the Forces of Evil", "星蝶公主"],
+    "description": [
+      "Принцесса Стар Баттерфляй отправляется на Землю, чтобы научиться управлять волшебной палочкой. Но обычная подростковая жизнь быстро превращается в межпространственное приключение.",
+      "Princess Star Butterfly is sent to Earth to learn how to use her magic wand. Ordinary teenage life soon turns into an adventure across dimensions.",
+      "星蝶公主被送到地球学习操控魔杖。原本平凡的青春生活，很快变成了穿越不同次元的冒险。"
+    ],
+    "tagline": [
+      "Немного магии.\nМного неприятностей.",
+      "A little magic.\nA lot of trouble.",
+      "一点魔法。\n一大堆麻烦。"
+    ],
+    "genres": [
+      ["Анимация", "Animation", "动画"],
+      ["Фэнтези", "Fantasy", "奇幻"],
+      ["Приключения", "Adventure", "冒险"]
+    ],
+    "cast": [
+      ["Иден Шер", "Eden Sher", "伊登·舍尔"],
+      ["Адам Макартур", "Adam McArthur", "亚当·麦克阿瑟"],
+      ["Грей Делайл", "Grey DeLisle", "格蕾·德莱尔"],
+      ["Алан Тьюдик", "Alan Tudyk", "艾伦·图代克"]
+    ],
+    "episodes": {
+      "star-s1-e1": {
+        "title": ["Стар приезжает на Землю", "Star Comes to Earth", "星蝶来到地球"]
+      },
+      "star-s1-e2": {
+        "title": ["Лучшие друзья", "Best Friends", "最好的朋友"]
+      },
+      "star-s1-e3": {
+        "title": ["Матч с монстром", "Monster Match", "和怪物比赛"]
+      },
+      "star-s1-e4": {
+        "title": ["Школьный дух", "School Spirit", "校园精神"]
+      },
+      "star-s1-e5": {
+        "title": ["День рождения", "Birthday", "生日"]
+      },
+      "star-s1-e6": {
+        "title": ["Монстр Арм", "Monster Arm", "怪物手臂"]
+      },
+      "star-s1-e7": {
+        "title": ["Другой ученик", "The Other Exchange Student", "另一位交换生"]
+      },
+      "star-s1-e8": {
+        "title": ["Вечеринка Бриттни", "Brittney’s Party", "布兰妮的派对"]
+      },
+      "star-s1-e9": {
+        "title": ["Весёлый автобус", "Party Bus", "欢乐巴士"]
+      },
+      "star-s1-e10": {
+        "title": ["Путешествие в измерение", "A Trip Across Dimensions", "次元之旅"]
+      }
+    }
+  },
+  "breaking": {
+    "title": ["Во все тяжкие", "Breaking Bad", "绝命毒师"],
+    "description": [
+      "Школьный учитель химии Уолтер Уайт узнаёт о страшном диагнозе. Чтобы обеспечить будущее семьи, он объединяется с бывшим учеником — и начинает стремительно терять себя.",
+      "High-school chemistry teacher Walter White receives a devastating diagnosis. To provide for his family, he teams up with a former student and quickly begins to lose himself.",
+      "高中化学老师沃尔特·怀特得知自己患上重病。为了保障家人的未来，他和一名前学生联手，却渐渐失去了自我。"
+    ],
+    "tagline": [
+      "У каждого изменения\nесть своя цена.",
+      "Every change\ncomes at a price.",
+      "每一次改变，\n都有代价。"
+    ],
+    "genres": [
+      ["Драма", "Drama", "剧情"],
+      ["Криминал", "Crime", "犯罪"],
+      ["Триллер", "Thriller", "惊悚"]
+    ],
+    "cast": [
+      ["Брайан Крэнстон", "Bryan Cranston", "布莱恩·克兰斯顿"],
+      ["Аарон Пол", "Aaron Paul", "亚伦·保尔"],
+      ["Анна Ганн", "Anna Gunn", "安娜·冈"],
+      ["Дин Норрис", "Dean Norris", "迪恩·诺里斯"]
+    ],
+    "episodes": {
+      "breaking-s1-e1": {
+        "title": ["Пилот", "Pilot", "试播集"]
+      },
+      "breaking-s1-e2": {
+        "title": ["Кот в мешке", "Cat’s in the Bag…", "猫在袋子里……"]
+      },
+      "breaking-s1-e3": {
+        "title": ["…И мешок в реке", "…And the Bag’s in the River", "……袋子在河里"]
+      },
+      "breaking-s1-e4": {
+        "title": ["Раковый больной", "Cancer Man", "癌症患者"]
+      },
+      "breaking-s1-e5": {
+        "title": ["Серая материя", "Gray Matter", "灰质"]
+      },
+      "breaking-s1-e6": {
+        "title": ["Пригоршня ничего", "Crazy Handful of Nothin’", "一把虚无"]
+      },
+      "breaking-s1-e7": {
+        "title": ["Сделка без грубости", "A No-Rough-Stuff-Type Deal", "一场文明的交易"]
+      }
+    }
+  },
+  "arcane": {
+    "title": ["Аркейн", "Arcane", "英雄联盟：双城之战"],
+    "description": [
+      "В утопическом Пилтовере и его угнетённом подземном двойнике Зауне две сестры оказываются по разные стороны конфликта магических технологий и убеждений.",
+      "In utopian Piltover and its oppressed underground counterpart, Zaun, two sisters find themselves on opposite sides of a conflict over magical technology and competing ideals.",
+      "繁荣的皮尔特沃夫与备受压迫的地下城祖安彼此对立。一场围绕魔法科技与信念的冲突，让一对姐妹走上了不同的道路。"
+    ],
+    "tagline": [
+      "Два города. Две сестры.\nОдна история.",
+      "Two cities. Two sisters.\nOne story.",
+      "两座城，一对姐妹。\n同一个故事。"
+    ],
+    "genres": [
+      ["Анимация", "Animation", "动画"],
+      ["Фэнтези", "Fantasy", "奇幻"],
+      ["Драма", "Drama", "剧情"]
+    ],
+    "cast": [
+      ["Хейли Стайнфелд", "Hailee Steinfeld", "海莉·斯坦菲尔德"],
+      ["Элла Пернелл", "Ella Purnell", "艾拉·珀内尔"],
+      ["Кевин Алехандро", "Kevin Alejandro", "凯文·阿历詹卓"]
+    ],
+    "episodes": {
+      "arcane-s1-e1": {
+        "title": [
+          "Добро пожаловать на игровую площадку",
+          "Welcome to the Playground",
+          "欢迎来到游乐场"
+        ]
+      },
+      "arcane-s1-e2": {
+        "title": [
+          "Некоторым тайнам лучше остаться нераскрытыми",
+          "Some Mysteries Are Better Left Unsolved",
+          "有些谜题最好别揭开"
+        ]
+      },
+      "arcane-s1-e3": {
+        "title": ["Базовое насилие", "The Base Violence Necessary for Change", "变革所需的暴力"]
+      },
+      "arcane-s1-e4": {
+        "title": ["Счастливого Дня прогресса!", "Happy Progress Day!", "进化日快乐！"]
+      },
+      "arcane-s1-e5": {
+        "title": [
+          "Все хотят быть моими врагами",
+          "Everybody Wants to Be My Enemy",
+          "人人都想与我为敌"
+        ]
+      },
+      "arcane-s1-e6": {
+        "title": ["Когда эти стены рухнут", "When These Walls Come Tumbling Down", "当高墙倒塌"]
+      }
+    }
+  },
+  "gravity": {
+    "title": ["Гравити Фолз", "Gravity Falls", "怪诞小镇"],
+    "description": [
+      "Близнецы Диппер и Мэйбл проводят лето у двоюродного дедушки в городке, где за каждым деревом прячется что-то необъяснимое.",
+      "Twins Dipper and Mabel spend the summer with their great-uncle in a town where something inexplicable lurks behind every tree.",
+      "双胞胎迪普和梅宝到叔公家过暑假。在这个小镇，每棵树背后都可能藏着一桩怪事。"
+    ],
+    "tagline": [
+      "Самое странное\nлето в твоей жизни.",
+      "The strangest\nsummer of your life.",
+      "你这辈子\n最怪诞的夏天。"
+    ],
+    "genres": [
+      ["Анимация", "Animation", "动画"],
+      ["Приключения", "Adventure", "冒险"],
+      ["Комедия", "Comedy", "喜剧"]
+    ],
+    "cast": [
+      ["Джейсон Риттер", "Jason Ritter", "杰森·雷特"],
+      ["Кристен Шаал", "Kristen Schaal", "克里斯汀·沙尔"],
+      ["Алекс Хирш", "Alex Hirsch", "亚历克斯·赫希"]
+    ],
+    "episodes": {
+      "gravity-s1-e1": {
+        "title": ["Секреты Гравити Фолз", "Tourist Trapped", "怪诞小镇的秘密"]
+      },
+      "gravity-s1-e2": {
+        "title": ["Легенда о Живогрызе", "The Legend of the Gobblewonker", "湖怪传说"]
+      },
+      "gravity-s1-e3": {
+        "title": ["Охотники за головами", "Headhunters", "寻头记"]
+      },
+      "gravity-s1-e4": {
+        "title": ["Рука, качающая Мэйбл", "The Hand That Rocks the Mabel", "牵动梅宝的手"]
+      },
+      "gravity-s1-e5": {
+        "title": ["Магазин ужастиков", "The Inconveniencing", "恐怖便利店"]
+      },
+      "gravity-s1-e6": {
+        "title": ["Диппер против мужественности", "Dipper vs. Manliness", "迪普的男子汉考验"]
+      }
+    }
+  },
+  "adventure": {
+    "title": ["Время приключений", "Adventure Time", "探险活宝"],
+    "description": [
+      "Финн и его лучший друг, волшебный пёс Джейк, исследуют удивительную страну Ууу. Всё возможно, если рядом друг.",
+      "Finn and his best friend Jake, a magical dog, explore the wondrous Land of Ooo. With a friend by your side, anything is possible.",
+      "芬恩和最好的朋友、会魔法的狗杰克一起探索奇妙的哇塞秘境。有朋友相伴，一切皆有可能。"
+    ],
+    "tagline": [
+      "Приключение\nуже за дверью.",
+      "Adventure is\nright outside the door.",
+      "冒险\n就在门外。"
+    ],
+    "genres": [
+      ["Анимация", "Animation", "动画"],
+      ["Фэнтези", "Fantasy", "奇幻"],
+      ["Комедия", "Comedy", "喜剧"]
+    ],
+    "cast": [
+      ["Джереми Шада", "Jeremy Shada", "杰里米·沙达"],
+      ["Джон Ди Маджио", "John DiMaggio", "约翰·迪马吉欧"],
+      ["Хинден Уолш", "Hynden Walch", "海登·沃尔奇"]
+    ],
+    "episodes": {
+      "adventure-s1-e1": {
+        "title": ["Паника на пижамной вечеринке", "Slumber Party Panic", "睡衣派对大恐慌"]
+      },
+      "adventure-s1-e2": {
+        "title": ["Проблемы в Бугристом пространстве", "Trouble in Lumpy Space", "肿泡泡空间的麻烦"]
+      },
+      "adventure-s1-e3": {
+        "title": ["Пленники любви", "Prisoners of Love", "爱情的囚徒"]
+      },
+      "adventure-s1-e4": {
+        "title": ["Трусливый воин", "The Cowardly Warrior", "胆小的战士"]
+      },
+      "adventure-s1-e5": {
+        "title": ["Энхиридион", "The Enchiridion!", "英雄手册！"]
+      }
+    }
+  },
+  "dune": {
+    "title": ["Дюна", "Dune", "沙丘"],
+    "description": [
+      "Наследник дома Атрейдесов Пол прибывает на самую опасную планету во Вселенной. Среди бескрайних песков Арракиса ему предстоит найти свою судьбу.",
+      "Paul, heir to House Atreides, arrives on the most dangerous planet in the universe. Amid the endless sands of Arrakis, he must discover his fate.",
+      "厄崔迪家族的继承人保罗来到宇宙中最危险的星球。在厄拉科斯无边的沙海中，他必须找到自己的命运。"
+    ],
+    "tagline": [
+      "Будущее\nза пределами страха.",
+      "The future lies\nbeyond fear.",
+      "穿越恐惧，\n才能看见未来。"
+    ],
+    "genres": [
+      ["Фантастика", "Science Fiction", "科幻"],
+      ["Приключения", "Adventure", "冒险"],
+      ["Драма", "Drama", "剧情"]
+    ],
+    "cast": [
+      ["Тимоти Шаламе", "Timothée Chalamet", "蒂莫西·柴勒梅德"],
+      ["Ребекка Фергюсон", "Rebecca Ferguson", "丽贝卡·弗格森"],
+      ["Оскар Айзек", "Oscar Isaac", "奥斯卡·伊萨克"],
+      ["Зендея", "Zendaya", "赞达亚"]
+    ],
+    "directors": [["Дени Вильнёв", "Denis Villeneuve", "丹尼斯·维伦纽瓦"]],
+    "episodes": {
+      "dune-s1-e1": {
+        "title": ["Дюна", "Dune", "沙丘"]
+      }
+    }
+  },
+  "interstellar": {
+    "title": ["Интерстеллар", "Interstellar", "星际穿越"],
+    "description": [
+      "Когда Земля становится непригодной для жизни, команда исследователей отправляется через червоточину искать новый дом для человечества.",
+      "As Earth becomes uninhabitable, a team of explorers travels through a wormhole in search of a new home for humanity.",
+      "当地球渐渐不再适宜居住，一支探险队穿越虫洞，为人类寻找新的家园。"
+    ],
+    "tagline": [
+      "Любовь сильнее\nпространства и времени.",
+      "Love transcends\nspace and time.",
+      "爱能跨越\n时间与空间。"
+    ],
+    "genres": [
+      ["Фантастика", "Science Fiction", "科幻"],
+      ["Драма", "Drama", "剧情"],
+      ["Приключения", "Adventure", "冒险"]
+    ],
+    "cast": [
+      ["Мэттью Макконахи", "Matthew McConaughey", "马修·麦康纳"],
+      ["Энн Хэтэуэй", "Anne Hathaway", "安妮·海瑟薇"],
+      ["Джессика Честейн", "Jessica Chastain", "杰西卡·查斯坦"]
+    ],
+    "directors": [["Кристофер Нолан", "Christopher Nolan", "克里斯托弗·诺兰"]],
+    "episodes": {
+      "interstellar-s1-e1": {
+        "title": ["Интерстеллар", "Interstellar", "星际穿越"]
+      }
+    }
+  },
+  "spiderverse": {
+    "title": [
+      "Человек-паук: Паутина вселенных",
+      "Spider-Man: Across the Spider-Verse",
+      "蜘蛛侠：纵横宇宙"
+    ],
+    "description": [
+      "Майлз Моралес путешествует по мультивселенной, где встречает команду Людей-пауков, защищающих само её существование.",
+      "Miles Morales journeys across the multiverse, where he meets a team of Spider-People working to protect its very existence.",
+      "迈尔斯·莫拉莱斯穿梭多元宇宙，遇见了一群蜘蛛侠。他们守护着整个多元宇宙的存亡。"
+    ],
+    "tagline": [
+      "Каждый может\nнадеть маску.",
+      "Anyone can\nwear the mask.",
+      "谁都可以\n戴上面罩。"
+    ],
+    "genres": [
+      ["Анимация", "Animation", "动画"],
+      ["Фантастика", "Science Fiction", "科幻"],
+      ["Приключения", "Adventure", "冒险"]
+    ],
+    "cast": [
+      ["Шамеик Мур", "Shameik Moore", "沙梅克·摩尔"],
+      ["Хейли Стайнфелд", "Hailee Steinfeld", "海莉·斯坦菲尔德"],
+      ["Оскар Айзек", "Oscar Isaac", "奥斯卡·伊萨克"]
+    ],
+    "directors": [
+      ["Жуакин Душ Сантуш", "Joaquim Dos Santos", "乔伊姆·多斯·桑托斯"],
+      ["Кемп Пауэрс", "Kemp Powers", "凯普·鲍尔斯"],
+      ["Джастин Томпсон", "Justin K. Thompson", "贾斯汀·K·汤普森"]
+    ],
+    "episodes": {
+      "spiderverse-s1-e1": {
+        "title": ["Паутина вселенных", "Across the Spider-Verse", "纵横宇宙"]
+      }
+    }
+  }
+}

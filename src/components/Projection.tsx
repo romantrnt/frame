@@ -1,3 +1,4 @@
+import { t } from '../i18n';
 import { Patron } from './Projectionist';
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { Link } from 'react-router-dom';
@@ -118,9 +119,9 @@ export function Credits({ catalog }: { catalog: Show[] }) {
   const current = films.indexOf(film);
   const next = (i: number) => setChoice(films[(i + films.length) % films.length].id);
   return (
-    <section className="credits" aria-label="Кинолента">
+    <section className="credits" aria-label={t('Кинолента')}>
       <div className="closing-line">
-        <span>Кинолента</span>
+        <span>{t('Кинолента')}</span>
         <button
           onClick={() => {
             document.querySelector<HTMLElement>('.header .brand')?.focus({ preventScroll: true });
@@ -134,7 +135,7 @@ export function Credits({ catalog }: { catalog: Show[] }) {
             });
           }}
         >
-          Наверх
+          {t('Наверх')}
           <ArrowUp size={18} />
         </button>
       </div>
@@ -147,7 +148,7 @@ export function Credits({ catalog }: { catalog: Show[] }) {
           <button
             key={f.id}
             title={f.title}
-            aria-label={'Кинолента · ' + f.title}
+            aria-label={t('Кинолента ·') + ' ' + f.title}
             aria-pressed={film === f}
             onPointerEnter={(e) => {
               if (e.pointerType === 'mouse') next(i);
@@ -161,7 +162,7 @@ export function Credits({ catalog }: { catalog: Show[] }) {
       </div>
       <Link
         className="credits-type"
-        aria-label={'К фильму «' + film.title + '»'}
+        aria-label={t('К фильму «') + film.title + '»'}
         to={'/title/' + film.id}
         onKeyDown={(e) => {
           if (['ArrowLeft', 'ArrowRight'].includes(e.key)) {

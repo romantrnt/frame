@@ -120,13 +120,13 @@ try {
   await page.waitForFunction(() => document.querySelector('video').videoHeight === 144);
   await quality.selectOption({ label: '288p' });
   await page.waitForFunction(() => document.querySelector('video').videoHeight === 288);
-  const confirm = dialog.getByRole('button', { name: 'Готово' });
+  const confirm = dialog.getByRole('button', { name: 'Закрыть настройки' });
   assert(
     await confirm.evaluate((button) => {
       const box = button.getBoundingClientRect();
       return box.top >= 0 && box.bottom <= innerHeight;
     }),
-    'Settings confirmation is visible in the 360 px mobile viewport',
+    'Settings close control is visible in the 360 px mobile viewport',
   );
   await confirm.click();
   assert(

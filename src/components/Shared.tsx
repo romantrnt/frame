@@ -1,3 +1,5 @@
+import { sceneTimes } from './scenes';
+import { t } from '../i18n';
 import { Patron } from './Projectionist';
 import {
   memo,
@@ -9,15 +11,7 @@ import {
   type ReactNode,
 } from 'react';
 import { Link } from 'react-router-dom';
-import {
-  Play,
-  Bookmark,
-  ArrowRight,
-  ChevronLeft,
-  ChevronRight,
-  Film,
-  RefreshCw,
-} from 'lucide-react';
+import { Bookmark, ArrowRight, ChevronLeft, ChevronRight, Film, RefreshCw } from 'lucide-react';
 import type { Show } from '../data';
 import artwork from '../generated/artwork.json';
 
@@ -99,6 +93,24 @@ export const PosterCard = memo(function PosterCard({
   later?: boolean;
 }) {
   const saved = library.includes(show.id);
+  const shots = landscape ? sceneTimes(show) : undefined;
+  const [preview, setPreview] = useState<number | null>(null);
+  const swipe = useRef<number | null>(null);
+  const browse = (el: HTMLElement, x: number) => {
+    if (
+      !shots ||
+      document.documentElement.matches('.reduce-motion') ||
+      matchMedia('(prefers-reduced-motion:reduce)').matches
+    )
+      return;
+    const rect = el.getBoundingClientRect();
+    setPreview(
+      Math.min(
+        shots.length - 1,
+        Math.max(0, Math.floor(((x - rect.left) / rect.width) * shots.length)),
+      ),
+    );
+  };
   const prefetch = () => {
     void import('../pages/TitlePages');
   };
@@ -107,8 +119,23 @@ export const PosterCard = memo(function PosterCard({
       <div className="poster-art">
         <Link
           to={`/title/${show.id}`}
-          aria-label={`Открыть ${show.title}`}
+          aria-label={t('Открыть {title}', { title: show.title })}
           onPointerEnter={prefetch}
+          onPointerMove={(e) => {
+            if (e.pointerType === 'mouse') browse(e.currentTarget, e.clientX);
+          }}
+          onPointerLeave={(e) => {
+            if (e.pointerType === 'mouse') setPreview(null);
+          }}
+          onTouchStart={(e) => {
+            swipe.current = e.touches.length === 1 ? e.touches[0].clientX : null;
+          }}
+          onTouchMove={(e) => {
+            if (swipe.current !== null && Math.abs(e.touches[0].clientX - swipe.current) > 14)
+              browse(e.currentTarget, e.touches[0].clientX);
+          }}
+          onTouchCancel={() => setPreview(null)}
+          onTouchEnd={() => setPreview(null)}
           onFocus={prefetch}
         >
           <Artwork
@@ -117,12 +144,26 @@ export const PosterCard = memo(function PosterCard({
             alt=""
           />
           <span className="poster-shade" />
-          <span className="poster-play" aria-hidden="true">
-            <Play size={22} fill="currentColor" />
-          </span>
+          {shots && preview !== null && (
+            <span className="poster-scan" aria-hidden="true">
+              <img
+                alt=""
+                src={'/films/scenes/' + show.id + '-' + shots[preview] + '.webp'}
+                onError={() => setPreview(null)}
+              />
+              <span>
+                {shots.map((time, i) => (
+                  <i key={time} data-active={i === preview} />
+                ))}
+              </span>
+            </span>
+          )}
         </Link>
         {show.rating > 0 && (
-          <span className="rating" aria-label={`Рейтинг ${show.rating.toFixed(1)} из 10`}>
+          <span
+            className="rating"
+            aria-label={t('Рейтинг {rating} из 10', { rating: show.rating.toFixed(1) })}
+          >
             {show.rating.toFixed(1)}
           </span>
         )}
@@ -138,11 +179,11 @@ export const PosterCard = memo(function PosterCard({
           aria-label={
             later
               ? saved
-                ? 'Убрать «' + show.title + '» из очереди'
-                : 'Смотреть позже · ' + show.title
+                ? t('Убрать «') + show.title + t('» из очереди')
+                : t('Смотреть позже ·') + ' ' + show.title
               : saved
-                ? `Убрать ${show.title} из коллекции`
-                : `Добавить ${show.title} в коллекцию`
+                ? t('Убрать {title} из коллекции', { title: show.title })
+                : t('Добавить {title} в коллекцию', { title: show.title })
           }
           onClick={() => toggleLibrary(show.id)}
         >
@@ -156,7 +197,9 @@ export const PosterCard = memo(function PosterCard({
         <span>{show.year}</span>
         <span>{show.genres[0]}</span>
         {show.age && <span>{show.age}</span>}
-        {!show.episodes.some((e) => e.availability === 'available') && <span>Без видео</span>}
+        {!show.episodes.some((e) => e.availability === 'available') && (
+          <span>{t('Без видео')}</span>
+        )}
       </p>
     </article>
   );
@@ -166,7 +209,7 @@ export function SectionHead({
   title,
   sub,
   to,
-  label = 'Все',
+  label = t('Все'),
   id,
   children,
 }: {
@@ -249,7 +292,7 @@ export function MediaRail({
             <button
               type="button"
               className="icon-btn"
-              aria-label={`${title}: назад`}
+              aria-label={t('{title}: назад', { title: title })}
               disabled={edges.start}
               onClick={() => slide(-1)}
             >
@@ -258,7 +301,7 @@ export function MediaRail({
             <button
               type="button"
               className="icon-btn"
-              aria-label={`${title}: дальше`}
+              aria-label={t('{title}: дальше', { title: title })}
               disabled={edges.end}
               onClick={() => slide(1)}
             >
@@ -278,7 +321,7 @@ export function EmptyState({
   title,
   description,
   to = '/catalog',
-  label = 'Открыть каталог',
+  label = t('Открыть каталог'),
 }: {
   title: string;
   description: string;
@@ -300,7 +343,7 @@ export function EmptyState({
 
 export function LoadError({
   retry,
-  title = 'Не удалось загрузить каталог',
+  title = t('Не удалось загрузить каталог'),
 }: {
   retry: () => void;
   title?: string;
@@ -309,10 +352,10 @@ export function LoadError({
     <div className="empty-state" role="alert">
       <Patron pose="booth" />
       <h2>{title}</h2>
-      <p>Проверь соединение и попробуй ещё раз.</p>
+      <p>{t('Проверь соединение и попробуй ещё раз.')}</p>
       <button className="btn btn-secondary" onClick={retry}>
         <RefreshCw size={18} />
-        Повторить
+        {t('Повторить')}
       </button>
     </div>
   );
@@ -320,8 +363,8 @@ export function LoadError({
 
 export function PageSkeleton({ cards = 6 }: { cards?: number }) {
   return (
-    <div className="page-container skeleton-page" aria-label="Загрузка" role="status">
-      <span className="sr-only">Загрузка страницы</span>
+    <div className="page-container skeleton-page" aria-label={t('Загрузка')} role="status">
+      <span className="sr-only">{t('Загрузка страницы')}</span>
       <div className="skeleton skeleton-heading" />
       <div className="skeleton skeleton-line" />
       <div className="poster-grid">

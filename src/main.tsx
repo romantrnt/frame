@@ -1,3 +1,4 @@
+import { t } from './i18n';
 import React from 'react';
 import ReactDOM from 'react-dom/client';
 import { HashRouter } from 'react-router-dom';
@@ -14,7 +15,13 @@ async function start() {
   } catch {
     const root = document.getElementById('root')!;
     root.innerHTML =
-      '<div class="page-container"><h1>Сервер не отвечает</h1><p>Проверьте подключение к Frame и повторите попытку.</p><button class="btn btn-primary">Повторить</button></div>';
+      '<div class="page-container"><h1>' +
+      t('Сервер не отвечает') +
+      '</h1><p>' +
+      t('Проверьте подключение к Frame и повторите попытку.') +
+      '</p><button class="btn btn-primary">' +
+      t('Повторить') +
+      '</button></div>';
     root.querySelector('button')!.onclick = () => location.reload();
     return;
   }

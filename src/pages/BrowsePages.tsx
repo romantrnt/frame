@@ -1,3 +1,4 @@
+import { t, getLanguage } from '../i18n';
 import { PlayLabel } from '../components/Resume';
 import { Lettering, Projection } from '../components/Projection';
 import { Projectionist, Moviegoer, Patron } from '../components/Projectionist';
@@ -86,7 +87,7 @@ function ContinueCard({
       <Link
         to={`/watch/${show.id}?season=${entry.season}&episode=${entry.episode}`}
         className="continue-art"
-        aria-label={`Продолжить ${show.title}`}
+        aria-label={t('Продолжить {title}', { title: show.title })}
       >
         <Artwork
           src={
@@ -101,12 +102,14 @@ function ContinueCard({
           <Play size={20} fill="currentColor" />
         </span>
         {secondsLeft !== null && (
-          <span className="time-left">{formatTime(secondsLeft)} осталось</span>
+          <span className="time-left">
+            {formatTime(secondsLeft)} {t('осталось')}
+          </span>
         )}
         <span
           className="continue-progress"
           role="progressbar"
-          aria-label="Просмотрено"
+          aria-label={t('Просмотрено')}
           aria-valuenow={Math.round(entry.progress)}
           aria-valuemin={0}
           aria-valuemax={100}
@@ -116,7 +119,7 @@ function ContinueCard({
       </Link>
       <button
         className="continue-remove icon-btn"
-        aria-label={`Убрать ${show.title} из истории`}
+        aria-label={t('Убрать {title} из истории', { title: show.title })}
         onClick={onRemove}
       >
         <X size={16} />
@@ -130,7 +133,10 @@ function ContinueCard({
       <p>
         {show.type === 'series' ? (
           <>
-            {entry.season} сезон, {entry.episode + 1} серия
+            {t('{season} сезон, {episode} серия', {
+              season: entry.season,
+              episode: entry.episode + 1,
+            })}
             <span>
               {
                 show.episodes.find(
@@ -153,6 +159,7 @@ function ContinueCard({
 export function HomePage({ library, toggleLibrary, notify }: BrowseProps) {
   const { catalog, loading, error, refresh } = useCatalog();
   const [activeId, setActiveId] = useState('spring');
+  const swipeOrigin = useRef<[number, number] | null>(null);
   const [engineReady, setEngineReady] = useState(0);
   const history = useHistory();
   useEffect(() => {
@@ -183,7 +190,7 @@ export function HomePage({ library, toggleLibrary, notify }: BrowseProps) {
         (e.target as HTMLElement)?.closest?.('input,textarea,select,[contenteditable=true]')
       )
         return;
-      if (e.code === 'KeyR') {
+      if (e.code === 'KeyR' && window.scrollY < 240) {
         pickRandom();
         return;
       }
@@ -253,10 +260,10 @@ export function HomePage({ library, toggleLibrary, notify }: BrowseProps) {
     return (
       <div className="page-container">
         <EmptyState
-          title="В каталоге пока пусто"
-          description="Добавленные фильмы и сериалы появятся здесь."
+          title={t('В каталоге пока пусто')}
+          description={t('Добавленные фильмы и сериалы появятся здесь.')}
           to="/admin"
-          label="Управление каталогом"
+          label={t('Управление каталогом')}
         />
       </div>
     );
@@ -267,12 +274,34 @@ export function HomePage({ library, toggleLibrary, notify }: BrowseProps) {
     try {
       removeHistory(id);
     } catch {
-      notify('Не удалось изменить историю. Попробуй ещё раз.');
+      notify(t('Не удалось изменить историю. Попробуй ещё раз.'));
     }
   };
   return (
     <>
-      <section className="screening-room" aria-label={hero.title}>
+      <section
+        className="screening-room"
+        aria-label={hero.title}
+        onTouchStart={(e) => {
+          const finger = e.touches[0];
+          swipeOrigin.current = e.touches.length === 1 ? [finger.clientX, finger.clientY] : null;
+        }}
+        onTouchEnd={(e) => {
+          const start = swipeOrigin.current;
+          swipeOrigin.current = null;
+          if (!start || featured.length < 2) return;
+          const dx = e.changedTouches[0].clientX - start[0],
+            dy = e.changedTouches[0].clientY - start[1];
+          if (Math.abs(dx) > 48 && Math.abs(dx) > Math.abs(dy) * 1.5) {
+            if (e.cancelable) e.preventDefault();
+            setActiveId(
+              featured[
+                (featured.indexOf(hero) + (dx < 0 ? 1 : -1) + featured.length) % featured.length
+              ].id,
+            );
+          }
+        }}
+      >
         <Projection src={hero.backdrop} />
         <div className="film-orbit">
           {featured.map((show, index) => (
@@ -283,7 +312,7 @@ export function HomePage({ library, toggleLibrary, notify }: BrowseProps) {
               className="orbit-frame"
               onClick={() => setActiveId(show.id)}
               title={show.title}
-              aria-label={'Показать ' + show.title}
+              aria-label={t('Показать') + ' ' + show.title}
               aria-pressed={hero.id === show.id}
             >
               <Artwork src={show.backdrop} sizes="190px" priority />
@@ -300,7 +329,7 @@ export function HomePage({ library, toggleLibrary, notify }: BrowseProps) {
                   onClick={() => setActiveId(show.id)}
                   data-frame={i + featured.length}
                   className="orbit-frame"
-                  aria-label={'Выбрать «' + show.title + '» по кадру ' + (i + 1)}
+                  aria-label={t('Выбрать «') + show.title + t('» по кадру') + ' ' + (i + 1)}
                   title={show.title}
                 >
                   <Artwork src={'/films/still-' + still + '.webp'} sizes="185px" />
@@ -312,8 +341,9 @@ export function HomePage({ library, toggleLibrary, notify }: BrowseProps) {
           {featured.length > 1 ? (
             <button
               className="random-pick"
-              aria-label="Выбрать случайный фильм"
-              title="Случайный выбор · R"
+              aria-label={t('Выбрать случайный фильм')}
+              aria-keyshortcuts="R"
+              data-key="R"
               onClick={pickRandom}
             >
               <Projectionist key={hero.id} />
@@ -324,8 +354,8 @@ export function HomePage({ library, toggleLibrary, notify }: BrowseProps) {
           <div aria-live="polite" aria-atomic="true">
             <p className="screening-credit">
               {hero.type === 'series'
-                ? countLabel(hero.seasons, ['сезон', 'сезона', 'сезонов'])
-                : hero.duration + ' мин'}
+                ? countLabel(hero.seasons, [t('сезон'), t('сезона'), t('сезонов')])
+                : hero.duration + ' ' + t('мин')}
               <span>·</span>
               {hero.genres[0] && (
                 <>
@@ -360,23 +390,24 @@ export function HomePage({ library, toggleLibrary, notify }: BrowseProps) {
                 <PlayLabel resume={resume} />
               </Link>
             ) : (
-              <span className="unavailable-film">Видео недоступно</span>
+              <span className="unavailable-film">{t('Видео недоступно')}</span>
             )}
             <Moviegoer right />
           </div>
           <div className="screening-links">
             <Link to={'/title/' + hero.id}>
-              {hero.type === 'series' ? 'О сериале' : 'О фильме'}
+              {hero.type === 'series' ? t('О сериале') : t('О фильме')}
             </Link>
             <button
               type="button"
-              title="Сохранить · S"
-              aria-label={saved ? 'Убрать из коллекции' : 'Добавить в коллекцию'}
+              aria-keyshortcuts="S"
+              data-key="S"
+              aria-label={saved ? t('Убрать из коллекции') : t('Добавить в коллекцию')}
               aria-pressed={saved}
               onClick={() => toggleLibrary(hero.id)}
             >
               <Bookmark size={14} fill={saved ? 'currentColor' : 'none'} />
-              {saved ? 'В коллекции' : 'В коллекцию'}
+              {saved ? t('В коллекции') : t('В коллекцию')}
             </button>
           </div>
         </div>
@@ -384,9 +415,9 @@ export function HomePage({ library, toggleLibrary, notify }: BrowseProps) {
       <div className="home-body">
         {continuation.length > 0 && (
           <MediaRail
-            title="Продолжить просмотр"
+            title={t('Продолжить просмотр')}
             to="/history"
-            label="История"
+            label={t('История')}
             className="continue-section"
           >
             {continuation.map((entry) => (
@@ -400,9 +431,9 @@ export function HomePage({ library, toggleLibrary, notify }: BrowseProps) {
           </MediaRail>
         )}
         {available.length > 0 && (
-          <section className="now-playing" aria-label="Смотреть сейчас">
+          <section className="now-playing" aria-label={t('Смотреть сейчас')}>
             {(library.length > 0 || history.length > 0 || list.length > 0) && (
-              <SectionHead title="Для тебя" to="/catalog?play=1" label="Все доступные" />
+              <SectionHead title={t('Для тебя')} to="/catalog?play=1" label={t('Все доступные')} />
             )}
             <div className="cinema-grid">
               {(recommendations.length ? recommendations : available)
@@ -423,7 +454,7 @@ export function HomePage({ library, toggleLibrary, notify }: BrowseProps) {
         )}
         {worlds.length > 0 && (
           <section className="worlds-section">
-            <SectionHead title="Миры сериалов" />
+            <SectionHead title={t('Миры сериалов')} />
             <div className="world-grid">
               {worlds.map((show) => (
                 <Link
@@ -451,9 +482,9 @@ export function HomePage({ library, toggleLibrary, notify }: BrowseProps) {
         )}
         {catalog.some((show) => show.type === 'movie' && !playable(show)) && (
           <MediaRail
-            title="Ещё в каталоге"
+            title={t('Ещё в каталоге')}
             to="/catalog?type=movie"
-            label="Все фильмы"
+            label={t('Все фильмы')}
             className="film-section"
           >
             {catalog
@@ -485,16 +516,21 @@ function CatalogFilters({
   genres: string[];
   expanded: boolean;
 }) {
+  const { index } = useCatalog();
+  const raw = params.get('genre') || '';
+  const selected = index.genres.get(raw) ?? raw;
   return (
     <>
-      <div className="genre-chips" aria-label="Жанр">
-        {['Все жанры', ...genres].map((genre) => (
+      <div className="genre-chips" aria-label={t('Жанр')}>
+        {[t('Все жанры'), ...genres].map((genre) => (
           <button
             type="button"
             key={genre}
-            className={`chip ${(params.get('genre') || 'Все жанры') === genre ? 'selected' : ''}`}
-            aria-pressed={(params.get('genre') || 'Все жанры') === genre}
-            onClick={() => set('genre', genre === 'Все жанры' ? '' : genre)}
+            className={`chip ${(selected || t('Все жанры')) === (index.genres.get(genre) ?? genre) ? 'selected' : ''}`}
+            aria-pressed={(selected || t('Все жанры')) === (index.genres.get(genre) ?? genre)}
+            onClick={() =>
+              set('genre', genre === t('Все жанры') ? '' : (index.genres.get(genre) ?? genre))
+            }
           >
             {genre}
           </button>
@@ -503,27 +539,27 @@ function CatalogFilters({
       {expanded && (
         <div className="expanded-filters" id="catalog-filters">
           <label>
-            Рейтинг
+            {t('Рейтинг')}
             <select
               value={params.get('rating') || '0'}
               onChange={(event) => set('rating', event.target.value)}
             >
-              <option value="0">Любой</option>
-              <option value="8">От 8.0</option>
-              <option value="8.5">От 8.5</option>
-              <option value="9">От 9.0</option>
+              <option value="0">{t('Любой')}</option>
+              <option value="8">{t('От 8.0')}</option>
+              <option value="8.5">{t('От 8.5')}</option>
+              <option value="9">{t('От 9.0')}</option>
             </select>
           </label>
           <label>
-            Год выхода
+            {t('Год выхода')}
             <select
               value={params.get('year') || ''}
               onChange={(event) => set('year', event.target.value)}
             >
-              <option value="">Все годы</option>
-              <option value="2020">С 2020</option>
-              <option value="2010">С 2010</option>
-              <option value="2000">С 2000</option>
+              <option value="">{t('Все годы')}</option>
+              <option value="2020">{t('С 2020')}</option>
+              <option value="2010">{t('С 2010')}</option>
+              <option value="2000">{t('С 2000')}</option>
             </select>
           </label>
         </div>
@@ -545,7 +581,7 @@ function FilmIndex({
   return (
     <div className="film-index">
       <div className="contact-print">
-        <Link to={'/title/' + current.id} aria-label={'Подробнее о «' + current.title + '»'}>
+        <Link to={'/title/' + current.id} aria-label={t('Подробнее о «') + current.title + '»'}>
           <Artwork
             key={current.id}
             priority
@@ -562,10 +598,10 @@ function FilmIndex({
           </span>
           {items.length > 1 && (
             <>
-              <button aria-label="Предыдущий кадр" onClick={() => change(-1)}>
+              <button aria-label={t('Предыдущий кадр')} onClick={() => change(-1)}>
                 <ChevronLeft size={19} />
               </button>
-              <button aria-label="Следующий кадр" onClick={() => change(1)}>
+              <button aria-label={t('Следующий кадр')} onClick={() => change(1)}>
                 <ChevronRight size={19} />
               </button>
             </>
@@ -578,7 +614,7 @@ function FilmIndex({
           {episode && (
             <Link
               className="contact-play"
-              aria-label={'Смотреть «' + current.title + '»'}
+              aria-label={t('Смотреть «') + current.title + '»'}
               to={
                 '/watch/' +
                 current.id +
@@ -608,7 +644,10 @@ function FilmIndex({
               }}
               onFocus={() => setFocus(show.id)}
             >
-              <Link aria-label={'Открыть ' + show.title} to={'/title/' + show.id}>
+              <Link
+                aria-label={t('Открыть {title}', { title: show.title })}
+                to={'/title/' + show.id}
+              >
                 <span className="register-number">{String(i + 1).padStart(2, '0')}</span>
                 <Artwork src={show.backdrop} sizes="115px" />
                 <span className="register-title">
@@ -620,10 +659,10 @@ function FilmIndex({
                 </span>
                 <span className="register-runtime">
                   {!playable(show)
-                    ? 'Без видео'
+                    ? t('Без видео')
                     : show.type === 'series'
-                      ? countLabel(show.seasons, ['сезон', 'сезона', 'сезонов'])
-                      : show.duration + ' мин'}
+                      ? countLabel(show.seasons, [t('сезон'), t('сезона'), t('сезонов')])
+                      : show.duration + ' ' + t('мин')}
                 </span>
               </Link>
               <button
@@ -631,8 +670,8 @@ function FilmIndex({
                 aria-pressed={saved}
                 aria-label={
                   saved
-                    ? 'Убрать ' + show.title + ' из коллекции'
-                    : 'Добавить ' + show.title + ' в коллекцию'
+                    ? t('Убрать {title} из коллекции', { title: show.title })
+                    : t('Добавить {title} в коллекцию', { title: show.title })
                 }
                 onClick={() => toggleLibrary(show.id)}
               >
@@ -651,14 +690,16 @@ export function CatalogPage({
   toggleLibrary,
   latest = false,
 }: BrowseProps & { latest?: boolean }) {
-  const { catalog, loading, error, refresh } = useCatalog();
+  const { catalog, loading, error, refresh, index } = useCatalog();
   const [params, setParams] = useSearchParams();
   const [filtersOpen, setFiltersOpen] = useState(false);
   const query = params.get('q') || '';
   const deferred = useDeferredValue(query);
   const type = params.get('type') || 'all';
   const play = params.get('play') === '1';
-  const genre = params.get('genre') || '';
+  const requestedGenre = params.get('genre') || '';
+  const genre = index.genres.get(requestedGenre) ?? requestedGenre;
+  const match = useMemo(() => index.find(deferred), [index, deferred]);
   const rating = Number(params.get('rating') || 0);
   const year = Number(params.get('year') || 0);
   const sort = params.get('sort') || (latest ? 'new' : 'available');
@@ -671,13 +712,10 @@ export function CatalogPage({
           (show) =>
             (!play || playable(show)) &&
             (type === 'all' || show.type === type) &&
-            (!genre || show.genres.includes(genre)) &&
+            (!genre || show.genres.some((g) => (index.genres.get(g) ?? g) === genre)) &&
             show.rating >= (Number.isFinite(rating) ? rating : 0) &&
             show.year >= (Number.isFinite(year) ? year : 0) &&
-            `${show.title} ${show.originalTitle} ${show.cast.join(' ')} ${show.directors?.join(' ') || ''}`
-              .toLocaleLowerCase('ru')
-              .replaceAll('ё', 'е')
-              .includes(deferred.toLocaleLowerCase('ru').replaceAll('ё', 'е')),
+            match(show),
         )
         .sort((a, b) =>
           sort === 'available'
@@ -685,10 +723,10 @@ export function CatalogPage({
             : sort === 'new'
               ? b.year - a.year
               : sort === 'name'
-                ? a.title.localeCompare(b.title, 'ru')
+                ? a.title.localeCompare(b.title, getLanguage())
                 : b.rating - a.rating,
         ),
-    [catalog, type, genre, rating, year, sort, deferred, play],
+    [catalog, type, genre, rating, year, sort, match, play, index],
   );
   const maxPage = Math.max(1, Math.ceil(filtered.length / 24));
   const page = Math.min(requestedPage, maxPage);
@@ -700,7 +738,7 @@ export function CatalogPage({
     setParams(next, { replace: key === 'q' });
   };
   const reset = () => {
-    setParams({});
+    setParams(params.get('view') === 'grid' ? { view: 'grid' } : {});
     setFiltersOpen(false);
   };
   const grid = params.get('view') === 'grid';
@@ -709,12 +747,12 @@ export function CatalogPage({
   return (
     <div className="page-container catalog-page">
       <div className="catalog-toolbar">
-        <h1>{latest ? 'Новинки' : 'Каталог'}</h1>
-        <div className="segmented" aria-label="Тип контента">
+        <h1>{latest ? t('Новинки') : t('Каталог')}</h1>
+        <div className="segmented" aria-label={t('Тип контента')}>
           {[
-            ['all', 'Всё'],
-            ['series', 'Сериалы'],
-            ['movie', 'Фильмы'],
+            ['all', t('Всё')],
+            ['series', t('Сериалы')],
+            ['movie', t('Фильмы')],
           ].map(([value, title]) => (
             <button
               type="button"
@@ -727,26 +765,6 @@ export function CatalogPage({
             </button>
           ))}
         </div>
-        <div className="catalog-search">
-          <Search size={19} />
-          <input
-            type="search"
-            aria-label="Поиск в каталоге"
-            placeholder="Название или актёр"
-            value={query}
-            maxLength={200}
-            onChange={(event) => update('q', event.target.value)}
-          />
-          {query && (
-            <button
-              className="icon-btn"
-              aria-label="Очистить поиск в каталоге"
-              onClick={() => update('q', '')}
-            >
-              <X size={17} />
-            </button>
-          )}
-        </div>
         <button
           type="button"
           className={`btn btn-secondary filter-button ${filtersOpen ? 'selected' : ''}`}
@@ -755,7 +773,7 @@ export function CatalogPage({
           onClick={() => setFiltersOpen((value) => !value)}
         >
           <SlidersHorizontal size={19} />
-          Фильтры
+          {t('Фильтры')}
           {(rating > 0 || year > 0) && (
             <span className="filter-count">{Number(rating > 0) + Number(year > 0)}</span>
           )}
@@ -764,10 +782,10 @@ export function CatalogPage({
       <CatalogFilters params={params} set={update} genres={genres} expanded={filtersOpen} />
       <div className="results-heading">
         <span role="status">
-          {countLabel(filtered.length, ['результат', 'результата', 'результатов'])}
-          {activeFilters && (
+          {countLabel(filtered.length, [t('результат'), t('результата'), t('результатов')])}
+          {activeFilters && filtered.length > 0 && (
             <button type="button" className="text-button" onClick={reset}>
-              Сбросить
+              {t('Сбросить')}
               <X size={14} />
             </button>
           )}
@@ -778,25 +796,25 @@ export function CatalogPage({
             checked={play}
             onChange={(e) => update('play', e.target.checked ? '1' : '')}
           />{' '}
-          С видео
+          {t('С видео')}
         </label>
         <label>
-          Сортировка
+          {t('Сортировка')}
           <select
-            aria-label="Сортировка"
+            aria-label={t('Сортировка')}
             value={sort}
             onChange={(event) => update('sort', event.target.value)}
           >
-            <option value="available">Сначала с видео</option>
-            <option value="rating">По рейтингу</option>
-            <option value="new">Сначала новые</option>
-            <option value="name">По названию</option>
+            <option value="available">{t('Сначала с видео')}</option>
+            <option value="rating">{t('По рейтингу')}</option>
+            <option value="new">{t('Сначала новые')}</option>
+            <option value="name">{t('По названию')}</option>
           </select>
         </label>
         <div className="catalog-switch">
           <button
             type="button"
-            aria-label="Список с кадрами"
+            aria-label={t('Список с кадрами')}
             aria-pressed={!grid}
             onClick={() => update('view', '')}
           >
@@ -804,7 +822,7 @@ export function CatalogPage({
           </button>
           <button
             type="button"
-            aria-label="Сетка постеров"
+            aria-label={t('Сетка постеров')}
             aria-pressed={grid}
             onClick={() => update('view', 'grid')}
           >
@@ -833,24 +851,24 @@ export function CatalogPage({
             </div>
           )}
           {maxPage > 1 && (
-            <nav className="pagination" aria-label="Страницы каталога">
+            <nav className="pagination" aria-label={t('Страницы каталога')}>
               <button
                 className="btn btn-secondary"
                 disabled={page === 1}
                 onClick={() => update('page', String(page - 1))}
               >
                 <ChevronLeft size={18} />
-                Назад
+                {t('Назад')}
               </button>
               <span>
-                {page} из {maxPage}
+                {page} {t('из')} {maxPage}
               </span>
               <button
                 className="btn btn-secondary"
                 disabled={page === maxPage}
                 onClick={() => update('page', String(page + 1))}
               >
-                Далее
+                {t('Далее')}
                 <ChevronRight size={18} />
               </button>
             </nav>
@@ -859,10 +877,10 @@ export function CatalogPage({
       ) : (
         <div className="empty-state">
           <Search size={32} />
-          <h2>Ничего не найдено</h2>
-          <p>Измени запрос или сбрось фильтры.</p>
+          <h2>{t('Ничего не найдено')}</h2>
+          <p>{t('Измени запрос или сбрось фильтры.')}</p>
           <button className="btn btn-secondary" onClick={reset}>
-            Сбросить фильтры
+            {t('Сбросить фильтры')}
           </button>
         </div>
       )}
@@ -926,7 +944,7 @@ function PickStack({
             if (swipe.current && e.detail > 0) e.preventDefault();
             swipe.current = false;
           }}
-          aria-label={'Подробнее о «' + top.title + '»'}
+          aria-label={t('Подробнее о «') + top.title + '»'}
         />
       </div>
       <div className="pick-tools">
@@ -938,10 +956,10 @@ function PickStack({
         </div>
         {cards.length > 1 && (
           <>
-            <button aria-label="Предыдущая рекомендация" onClick={() => change(-1)}>
+            <button aria-label={t('Предыдущая рекомендация')} onClick={() => change(-1)}>
               <ChevronLeft size={20} />
             </button>
-            <button aria-label="Следующая рекомендация" onClick={() => change(1)}>
+            <button aria-label={t('Следующая рекомендация')} onClick={() => change(1)}>
               <ChevronRight size={20} />
             </button>
           </>
@@ -949,7 +967,9 @@ function PickStack({
         <button
           className="pick-save"
           aria-label={
-            later ? 'Смотреть позже · ' + top.title : 'Добавить ' + top.title + ' в коллекцию'
+            later
+              ? t('Смотреть позже ·') + ' ' + top.title
+              : t('Добавить') + ' ' + top.title + ' ' + t('в коллекцию')
           }
           onClick={() => onPick(top.id)}
         >
@@ -968,7 +988,7 @@ export function LibraryPage({ library, toggleLibrary, notify }: BrowseProps) {
     try {
       toggle(id);
     } catch {
-      notify('Не удалось обновить список');
+      notify(t('Не удалось обновить список'));
     }
   };
   const [later, setLater] = useState(false);
@@ -977,7 +997,7 @@ export function LibraryPage({ library, toggleLibrary, notify }: BrowseProps) {
   return (
     <div className="page-container programme">
       <div className="programme-menu">
-        <h1>Моя коллекция</h1>
+        <h1>{t('Моя коллекция')}</h1>
         <div>
           <button
             aria-pressed={!later}
@@ -986,7 +1006,7 @@ export function LibraryPage({ library, toggleLibrary, notify }: BrowseProps) {
               setType('all');
             }}
           >
-            Избранное <span>{library.length}</span>
+            {t('Избранное')} <span>{library.length}</span>
           </button>
           <button
             aria-pressed={later}
@@ -995,21 +1015,21 @@ export function LibraryPage({ library, toggleLibrary, notify }: BrowseProps) {
               setType('all');
             }}
           >
-            Смотреть позже <span>{list.length}</span>
+            {t('Смотреть позже')} <span>{list.length}</span>
           </button>
         </div>
         <Link to="/history">
           <Clock size={18} />
-          История просмотра
+          {t('История просмотра')}
         </Link>
       </div>
       <div className="programme-results">
         {saved.length > 0 && (
-          <div className="library-nav segmented" aria-label="Тип сохранённого контента">
+          <div className="library-nav segmented" aria-label={t('Тип сохранённого контента')}>
             {[
-              ['all', 'Всё'],
-              ['series', 'Сериалы'],
-              ['movie', 'Фильмы'],
+              ['all', t('Всё')],
+              ['series', t('Сериалы')],
+              ['movie', t('Фильмы')],
             ].map(([value, title]) => (
               <button
                 type="button"
@@ -1041,25 +1061,27 @@ export function LibraryPage({ library, toggleLibrary, notify }: BrowseProps) {
           </div>
         ) : saved.length ? (
           <EmptyState
-            title="В этой категории пока пусто"
-            description="Измени фильтр или посмотри другие фильмы."
+            title={t('В этой категории пока пусто')}
+            description={t('Измени фильтр или посмотри другие фильмы.')}
           />
         ) : (
           <>
-            <h2>{later ? 'Смотреть позже' : 'Собери свою коллекцию'}</h2>
+            <h2>{later ? t('Смотреть позже') : t('Собери свою коллекцию')}</h2>
             <p className="shelf-intro">
               {later
-                ? 'Добавь фильм в очередь с помощью закладки.'
-                : 'Нажми на закладку, чтобы добавить фильм в избранное.'}
+                ? t('Добавь фильм в очередь с помощью закладки.')
+                : t('Нажми на закладку, чтобы добавить фильм в избранное.')}
             </p>
             <PickStack
               films={catalog.filter(playable)}
               later={later}
               onPick={later ? queue : toggleLibrary}
             />
-            <Link className="btn btn-secondary" to="/catalog">
-              Открыть каталог <ArrowRight size={17} />
-            </Link>
+            {!catalog.some(playable) && (
+              <Link className="btn btn-secondary" to="/catalog">
+                {t('Открыть каталог')} <ArrowRight size={17} />
+              </Link>
+            )}
           </>
         )}
       </div>
@@ -1076,22 +1098,22 @@ export function HistoryPage({ notify }: BrowseProps) {
     try {
       clearHistory();
       setConfirm(false);
-      notify('История очищена');
+      notify(t('История очищена'));
     } catch {
-      notify('Не удалось очистить историю. Попробуй ещё раз.');
+      notify(t('Не удалось очистить историю. Попробуй ещё раз.'));
     }
   };
   return (
     <div className="page-container">
       <div className="page-heading">
         <div>
-          <h1>История просмотра</h1>
-          <p>Твои фильмы, сериалы и сохранённая позиция</p>
+          <h1>{t('История просмотра')}</h1>
+          <p>{t('Твои фильмы, сериалы и сохранённая позиция')}</p>
         </div>
         {history.length > 0 && (
           <button className="btn btn-secondary" onClick={() => setConfirm(true)}>
             <Trash2 size={18} />
-            Очистить
+            {t('Очистить')}
           </button>
         )}
       </div>
@@ -1108,7 +1130,7 @@ export function HistoryPage({ notify }: BrowseProps) {
                 <Link
                   className="history-art"
                   to={`/watch/${show.id}?season=${entry.season}&episode=${entry.episode}`}
-                  aria-label={`Продолжить ${show.title}`}
+                  aria-label={t('Продолжить {title}', { title: show.title })}
                 >
                   <Artwork src={show.backdrop} sizes="240px" />
                   <Play fill="currentColor" size={26} />
@@ -1119,18 +1141,22 @@ export function HistoryPage({ notify }: BrowseProps) {
                   </Link>
                   <p>
                     {show.type === 'series'
-                      ? `${entry.season} сезон, ${entry.episode + 1} серия`
-                      : 'Фильм'}
+                      ? t('{season} сезон, {episode} серия', {
+                          season: entry.season,
+                          episode: entry.episode + 1,
+                        })
+                      : t('Фильм')}
                     <span>
-                      {new Intl.DateTimeFormat('ru', { day: 'numeric', month: 'long' }).format(
-                        entry.updatedAt,
-                      )}
+                      {new Intl.DateTimeFormat(getLanguage(), {
+                        day: 'numeric',
+                        month: 'long',
+                      }).format(entry.updatedAt)}
                     </span>
                   </p>
                   <div
                     className="thin-progress"
                     role="progressbar"
-                    aria-label="Просмотрено"
+                    aria-label={t('Просмотрено')}
                     aria-valuenow={Math.round(entry.progress)}
                     aria-valuemin={0}
                     aria-valuemax={100}
@@ -1139,10 +1165,13 @@ export function HistoryPage({ notify }: BrowseProps) {
                   </div>
                   <small>
                     {entry.completed
-                      ? 'Просмотрено'
+                      ? t('Просмотрено')
                       : entry.currentTime !== undefined && entry.duration
-                        ? `${formatTime(entry.currentTime)} из ${formatTime(entry.duration)}`
-                        : `${Math.round(entry.progress)}% просмотрено`}
+                        ? t('{time} из {duration}', {
+                            time: formatTime(entry.currentTime),
+                            duration: formatTime(entry.duration),
+                          })
+                        : t('{percent}% просмотрено', { percent: Math.round(entry.progress) })}
                   </small>
                 </div>
                 <Link
@@ -1154,16 +1183,16 @@ export function HistoryPage({ notify }: BrowseProps) {
                   ) : (
                     <Play size={17} fill="currentColor" />
                   )}
-                  <span>{entry.completed ? 'Сначала' : 'Продолжить'}</span>
+                  <span>{entry.completed ? t('Сначала') : t('Продолжить')}</span>
                 </Link>
                 <button
                   className="icon-btn"
-                  aria-label={`Удалить ${show.title} из истории`}
+                  aria-label={t('Удалить {title} из истории', { title: show.title })}
                   onClick={() => {
                     try {
                       removeHistory(show.id);
                     } catch {
-                      notify('Не удалось изменить историю');
+                      notify(t('Не удалось изменить историю'));
                     }
                   }}
                 >
@@ -1175,29 +1204,29 @@ export function HistoryPage({ notify }: BrowseProps) {
         </div>
       ) : (
         <EmptyState
-          title="Просмотров пока нет"
-          description="Здесь появятся фильмы и серии, которые ты начал смотреть."
+          title={t('Просмотров пока нет')}
+          description={t('Здесь появятся фильмы и серии, которые ты начал смотреть.')}
         />
       )}
       <Dialog
         open={confirm}
         onClose={() => setConfirm(false)}
-        label="Очистить историю просмотра"
+        label={t('Очистить историю просмотра')}
         className="confirm-dialog"
       >
         <div className="dialog-heading">
-          <h2>Очистить историю?</h2>
-          <button className="icon-btn" aria-label="Закрыть" onClick={() => setConfirm(false)}>
+          <h2>{t('Очистить историю?')}</h2>
+          <button className="icon-btn" aria-label={t('Закрыть')} onClick={() => setConfirm(false)}>
             <X size={20} />
           </button>
         </div>
-        <p>Сохранённые позиции просмотра будут удалены. Коллекция останется на месте.</p>
+        <p>{t('Сохранённые позиции просмотра будут удалены. Коллекция останется на месте.')}</p>
         <div className="dialog-actions">
           <button className="btn btn-secondary" onClick={() => setConfirm(false)}>
-            Отмена
+            {t('Отмена')}
           </button>
           <button className="btn btn-danger" onClick={clear}>
-            Очистить историю
+            {t('Очистить историю')}
           </button>
         </div>
       </Dialog>
@@ -1229,7 +1258,7 @@ const collections = [
     id: 'fantasy',
     title: 'Есть драконы?',
     description: 'Фэнтези',
-    include: (s: Show) => s.genres.includes('Фэнтези'),
+    include: (s: Show) => s.genres.includes(t('Фэнтези')),
   },
 ];
 
@@ -1243,8 +1272,8 @@ export function CollectionsPage({ library, toggleLibrary }: BrowseProps) {
   return (
     <div className="page-container programme">
       <div className="programme-menu">
-        <h1>Подборки</h1>
-        <div role="group" aria-label="Выбрать подборку">
+        <h1>{t('Подборки')}</h1>
+        <div role="group" aria-label={t('Выбрать подборку')}>
           {collections.map((collection) => (
             <button
               type="button"
@@ -1253,15 +1282,15 @@ export function CollectionsPage({ library, toggleLibrary }: BrowseProps) {
               onClick={() => setParams({ collection: collection.id })}
             >
               <span>
-                {collection.title}
-                <small>{collection.description}</small>
+                {t(collection.title)}
+                <small>{t(collection.description)}</small>
               </span>
               {active.id === collection.id && <ArrowRight size={23} />}
             </button>
           ))}
         </div>
       </div>
-      <div key={active.id} className="programme-results" aria-label={active.title} role="region">
+      <div key={active.id} className="programme-results" aria-label={t(active.title)} role="region">
         {loading ? (
           <PageSkeleton />
         ) : error ? (
@@ -1279,8 +1308,8 @@ export function CollectionsPage({ library, toggleLibrary }: BrowseProps) {
           </div>
         ) : (
           <EmptyState
-            title="Пока нет подходящих фильмов"
-            description="Выбери другую подборку или открой каталог."
+            title={t('Пока нет подходящих фильмов')}
+            description={t('Выбери другую подборку или открой каталог.')}
           />
         )}
       </div>
@@ -1292,10 +1321,10 @@ export function NotFoundPage() {
   return (
     <div className="page-container">
       <EmptyState
-        title="Страница не найдена"
-        description="Проверь адрес или вернись на главную."
+        title={t('Страница не найдена')}
+        description={t('Проверь адрес или вернись на главную.')}
         to="/"
-        label="На главную"
+        label={t('На главную')}
       />
     </div>
   );
@@ -1303,20 +1332,24 @@ export function NotFoundPage() {
 
 export function PersonPage({ library, toggleLibrary }: BrowseProps) {
   const { name } = useParams();
+  const { index } = useCatalog();
+  const original = index.people.get(name ?? '') ?? name;
+  const same = (value: string) => (index.people.get(value) ?? value) === original;
   const { catalog, loading, error, refresh } = useCatalog();
   if (loading) return <PageSkeleton />;
   if (error) return <LoadError retry={refresh} />;
+  const display = catalog.flatMap((s) => [...s.cast, ...(s.directors ?? [])]).find(same) ?? name;
   const groups = [
-    { label: 'Режиссура', shows: catalog.filter((s) => s.directors?.includes(name || '')) },
-    { label: 'В ролях', shows: catalog.filter((s) => s.cast.includes(name || '')) },
+    { label: t('Режиссура'), shows: catalog.filter((s) => s.directors?.some(same)) },
+    { label: t('В ролях'), shows: catalog.filter((s) => s.cast.some(same)) },
   ];
   return (
     <section className="page-container person-page">
       <Link to="/catalog" className="text-button">
-        Каталог
+        {t('Каталог')}
       </Link>
-      <h1>{name}</h1>
-      {groups.every((g) => !g.shows.length) && <p>В каталоге пока нет работ.</p>}
+      <h1>{display}</h1>
+      {groups.every((g) => !g.shows.length) && <p>{t('В каталоге пока нет работ.')}</p>}
       {groups
         .filter((g) => g.shows.length)
         .map((g) => (

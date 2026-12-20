@@ -58,8 +58,8 @@ describe('rendered application accessibility', () => {
 
   it('keeps search results and the empty-result state accessible', async () => {
     const user = userEvent.setup();
-    renderApp('/catalog');
-    await screen.findByRole('link', { name: 'Открыть Рик и Морти' });
+    renderApp('/');
+    await screen.findByRole('heading', { level: 1 });
     await user.click(screen.getByRole('button', { name: 'Поиск', exact: true }));
     const dialog = screen.getByRole('dialog', { name: 'Поиск по каталогу' });
     const search = within(dialog).getByRole('combobox', { name: 'Название, жанр или актёр' });

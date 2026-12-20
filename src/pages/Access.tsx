@@ -1,3 +1,4 @@
+import { t } from '../i18n';
 import { Patron } from '../components/Projectionist';
 import { useState, type FormEvent } from 'react';
 import { ArrowUpRight, Eye, EyeOff } from 'lucide-react';
@@ -21,7 +22,11 @@ export function Access({ admin = false }: { admin?: boolean }) {
       if (!admin) window.location.hash = session.user ? '/' : '/profile';
       window.location.reload();
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Не удалось связаться с сервером.');
+      setError(
+        e instanceof Error && !(e instanceof TypeError)
+          ? e.message
+          : 'Не удалось связаться с сервером.',
+      );
       setBusy(false);
     }
   }
@@ -30,28 +35,30 @@ export function Access({ admin = false }: { admin?: boolean }) {
       <div className="access-window">
         <form onSubmit={submit} className="frame-form access-form" aria-busy={busy}>
           <h1>
-            {session.user ? session.user.username : 'Вход в Frame'}
+            {session.user ? session.user.username : t('Вход в Frame')}
             {!session.user && <Patron pose="login" privateView={typing || visible} />}
           </h1>
           {session.user ? (
             <p>
               {admin
-                ? 'Управление доступно только администратору.'
-                : 'Профиль, история и коллекция синхронизируются между устройствами.'}
+                ? t('Управление доступно только администратору.')
+                : t('Профиль, история и коллекция синхронизируются между устройствами.')}
             </p>
           ) : (
             <>
               <p>
                 {admin
-                  ? 'Войдите как администратор для работы с каталогом.'
-                  : 'Войдите, чтобы продолжить просмотр на другом устройстве. Гостевая коллекция останется в этом браузере.'}
+                  ? t('Войдите как администратор для работы с каталогом.')
+                  : t(
+                      'Войдите, чтобы продолжить просмотр на другом устройстве. Гостевая коллекция останется в этом браузере.',
+                    )}
               </p>
               <label>
-                Логин
+                {t('Логин')}
                 <input name="username" autoComplete="username" required maxLength={40} />
               </label>
               <div className="password-field">
-                <label htmlFor="frame-password">Пароль</label>
+                <label htmlFor="frame-password">{t('Пароль')}</label>
                 <input
                   type={visible ? 'text' : 'password'}
                   onFocus={() => setTyping(true)}
@@ -64,7 +71,7 @@ export function Access({ admin = false }: { admin?: boolean }) {
                 />
                 <button
                   type="button"
-                  aria-label={visible ? 'Скрыть символы' : 'Показать символы'}
+                  aria-label={visible ? t('Скрыть символы') : t('Показать символы')}
                   aria-pressed={visible}
                   onClick={() => setVisible(!visible)}
                 >
@@ -73,20 +80,20 @@ export function Access({ admin = false }: { admin?: boolean }) {
               </div>
             </>
           )}
-          {error && <p role="alert">{error}</p>}
+          {error && <p role="alert">{t(error)}</p>}
           <div className="access-actions">
             <button className="btn btn-primary" disabled={busy}>
-              {busy ? 'Подождите…' : session.user ? 'Выйти из аккаунта' : 'Войти'}
+              {busy ? t('Подождите…') : session.user ? t('Выйти из аккаунта') : t('Войти')}
             </button>
             <Link to="/" className="text-button">
-              На главную
+              {t('На главную')}
             </Link>
           </div>
         </form>
-        <Link className="access-still" to="/title/sintel" aria-label="Открыть фильм Синтел">
+        <Link className="access-still" to="/title/sintel" aria-label={t('Открыть фильм Синтел')}>
           <img src="/films/sintel-backdrop.webp" alt="" width={1280} height={720} />
           <span className="access-still-caption">
-            Синтел <ArrowUpRight aria-hidden="true" />
+            {t('Синтел')} <ArrowUpRight aria-hidden="true" />
           </span>
         </Link>
       </div>
