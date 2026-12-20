@@ -71,6 +71,7 @@ try {
   await field.fill('春');
   await page.locator('.register-title').filter({ hasText: 'Весна' }).first().waitFor();
   await field.press('Escape');
+  await page.getByRole('button', { name: 'Фильтры', exact: true }).click();
   await page.getByRole('button', { name: 'Фэнтези', exact: true }).click();
   const filterURL = page.url();
   await choose('en');
@@ -89,7 +90,7 @@ try {
   await page.locator('.person-page .poster-card').first().waitFor();
   console.log('Cross-language search, genre, person, reload OK');
   await goto('title/spring');
-  await page.getByRole('button', { name: 'Кадр 3', exact: true }).click();
+  await page.getByRole('button', { name: 'Кадр 3 / 6', exact: true }).click();
   await page.locator('.scene-play').click();
   const video = page.locator('.fp-player > video');
   await page.waitForFunction(() => {
@@ -122,7 +123,8 @@ try {
   assert.equal(await page.locator('.moment-strip').count(), 0);
   console.log('Scene deep link, bookmark, duplicate, revisit, clipboard, reload, remove OK');
   await page.locator('.fp-settings-host>button').click();
-  await page.locator('.fp-rate button[aria-pressed="true"]').waitFor();
+  await page.getByRole('button', { name: 'Скорость', exact: true }).click();
+  await page.locator('.fp-setting-choice[aria-pressed="true"]').waitFor();
   await shot('controls');
   await page.keyboard.press('Escape');
   await goto('catalog');
@@ -135,6 +137,10 @@ try {
     const issues = await page.evaluate(() => {
       const failures = [];
       if (document.documentElement.scrollWidth > innerWidth) failures.push('scroll');
+      for (const photo of document.querySelectorAll('.print-photo')) {
+        if (photo.clientHeight < 128 || photo.getBoundingClientRect().right > innerWidth + 1)
+          failures.push('clipped film');
+      }
       const search = document.querySelector('.catalog-search').getBoundingClientRect();
       const nav = document.querySelector('.desktop-nav').getBoundingClientRect();
       if (search.left < nav.right) failures.push('nav overlap');
@@ -142,15 +148,35 @@ try {
         '.brand,.avatar-button,.light-switch,.mobile-menu-button,.pick-tools button,.shelf-link:not(:has(span))',
       )) {
         if (!b.closest('header')) continue;
-        if (b.offsetWidth !== b.offsetHeight) failures.push(b.className);
+        if (b.classList.contains('brand')) {
+          if (
+            b.offsetHeight < 40 ||
+            b.offsetWidth < 40 ||
+            b.getBoundingClientRect().right > search.left
+          )
+            failures.push('logo hit area');
+        } else if (b.offsetWidth !== b.offsetHeight) failures.push(b.className);
       }
-      for (const n of document.querySelectorAll('.register-line'))
+      for (const n of document.querySelectorAll('.film-register .register-line'))
         if (n.offsetHeight > 200) failures.push(n.innerText);
       return failures;
     });
     assert.deepEqual(issues, [], String(width) + 'px: ' + issues);
   }
   console.log('22 viewport sizes, header controls and full catalog OK');
+
+  await page.setViewportSize({ width: 390, height: 844 });
+  const cycle = page.locator('.catalog-switch button:visible');
+  await cycle.focus();
+  for (const selector of ['.catalog-grid', '.film-register', '.film-prints']) {
+    await page.keyboard.press('Enter');
+    await page.locator(selector).waitFor();
+    assert.ok(
+      await cycle.evaluate((button) => button === document.activeElement),
+      'View switch lost focus',
+    );
+  }
+  console.log('Mobile keyboard cycles through all catalog views without losing focus');
 
   const shelf = await browser.newPage({ viewport: { width: 1230, height: 800 } });
   shelf.setDefaultTimeout(8000);

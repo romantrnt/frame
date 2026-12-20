@@ -392,6 +392,7 @@ export default function App() {
         <header className={`header ${isImmersive ? 'header-immersive' : ''}`}>
           <Link to="/" className="brand" aria-label={t('FRAME — главная')}>
             <Projectionist small />
+            <span className="frame-word">frame.</span>
           </Link>
           <nav className="desktop-nav" aria-label={t('Главная навигация')}>
             <NavLink to="/" end data-key="1" aria-keyshortcuts="1">

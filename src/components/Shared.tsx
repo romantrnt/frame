@@ -1,3 +1,5 @@
+import { PlayLabel } from './Resume';
+import { Play } from 'lucide-react';
 import { publicPath } from '../publicPath.ts';
 import { sceneTimes } from './scenes';
 import { t } from '../i18n';
@@ -21,7 +23,7 @@ import {
   Film,
   RefreshCw,
 } from 'lucide-react';
-import type { Show } from '../data';
+import type { Show, HistoryEntry } from '../data';
 import artwork from '../generated/artwork.json';
 
 type ImageAsset = { width: number; height: number; variants: { src: string; width: number }[] };
@@ -93,6 +95,7 @@ export const PosterCard = memo(function PosterCard({
   index,
   landscape = false,
   later = false,
+  resume,
 }: {
   show: Show;
   library: string[];
@@ -100,6 +103,7 @@ export const PosterCard = memo(function PosterCard({
   index?: number;
   landscape?: boolean;
   later?: boolean;
+  resume?: HistoryEntry;
 }) {
   const saved = library.includes(show.id);
   const shots = landscape ? sceneTimes(show) : undefined;
@@ -212,6 +216,15 @@ export const PosterCard = memo(function PosterCard({
           )}
         </button>
       </div>
+      {resume && (
+        <Link
+          className="library-resume"
+          to={'/watch/' + show.id + '?season=' + resume.season + '&episode=' + resume.episode}
+        >
+          <Play size={14} fill="currentColor" />
+          <PlayLabel resume={resume} />
+        </Link>
+      )}
       <Link className="poster-title" to={`/title/${show.id}`}>
         {show.title}
       </Link>

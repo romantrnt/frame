@@ -189,22 +189,26 @@ export function SubtitleStyleEditor({
           onChange={(event) => change({ background: Number(event.currentTarget.value) })}
         />
       </label>
-      <label>
-        {t('Позиция субтитров')}
-        <select
-          value={value.position}
-          onChange={(event) =>
-            change({
-              position: event.currentTarget.value as SubtitleStyle['position'],
-            })
-          }
-        >
-          <option value="auto">{t('Автоматически')}</option>
-          <option value="top">{t('Вверху')}</option>
-          <option value="center">{t('По центру')}</option>
-          <option value="bottom">{t('Внизу')}</option>
-        </select>
-      </label>
+      <div className="fp-subtitle-position" role="group" aria-label={t('Позиция субтитров')}>
+        <span aria-hidden="true">{t('Позиция субтитров')}</span>
+        {(
+          [
+            ['auto', 'Автоматически'],
+            ['top', 'Вверху'],
+            ['center', 'По центру'],
+            ['bottom', 'Внизу'],
+          ] as const
+        ).map(([position, label]) => (
+          <button
+            key={position}
+            type="button"
+            aria-pressed={value.position === position}
+            onClick={() => change({ position })}
+          >
+            {t(label)}
+          </button>
+        ))}
+      </div>
       <div className="fp-subtitle-actions">
         <button
           type="button"

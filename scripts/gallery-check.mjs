@@ -102,9 +102,9 @@ try {
   );
   await page.route('**/films/sintel-backdrop.webp', (route) => route.fulfill({ status: 404 }));
   await goto('title/sintel');
-  await page.locator('.still-main img[src$="fallback.svg"]').waitFor();
+  await page.locator('.strip button[aria-pressed=true] img[src$="fallback.svg"]').waitFor();
   await button('Кадр 2').tap();
-  await page.locator('.still-main img[src*="scenes"]').waitFor();
+  await page.locator('.strip button[aria-pressed=true] img[src*="scenes"]').waitFor();
   console.log('reduced motion and artwork recovery OK');
   assert.deepEqual(errors, []);
 } finally {

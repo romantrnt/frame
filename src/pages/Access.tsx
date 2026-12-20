@@ -1,8 +1,7 @@
 import { t } from '../i18n';
-import { Patron } from '../components/Projectionist';
 import { publicPath } from '../publicPath';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
-import { ArrowUpRight, Eye, EyeOff, KeyRound, UserPlus } from 'lucide-react';
+import { ArrowLeft, ArrowUpRight, Eye, EyeOff, KeyRound, UserPlus } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import {
   announceSessionChange,
@@ -22,10 +21,10 @@ const usernamePattern = /^[a-z0-9][a-z0-9_.-]{2,39}$/i;
 
 function AccountStill() {
   return (
-    <Link className="access-still" to="/title/sintel" aria-label={t('Открыть фильм Синтел')}>
-      <img src={publicPath('films/sintel-backdrop.webp')} alt="" width={1280} height={720} />
+    <Link className="access-still" to="/title/spring" aria-label={t('Открыть фильм Весна')}>
+      <img src={publicPath('films/spring-backdrop.webp')} alt="" width={1280} height={720} />
       <span className="access-still-caption">
-        {t('Синтел')} <ArrowUpRight aria-hidden="true" />
+        {t('Весна')} <ArrowUpRight aria-hidden="true" />
       </span>
     </Link>
   );
@@ -46,7 +45,8 @@ function LocalAccount() {
             <Link to="/profile" className="btn btn-primary">
               {t('Профиль')}
             </Link>
-            <Link to="/" className="text-button">
+            <Link to="/" className="text-button access-back">
+              <ArrowLeft aria-hidden="true" />
               {t('На главную')}
             </Link>
           </div>
@@ -74,7 +74,6 @@ function AccountForm({ admin = false }: { admin?: boolean }) {
   const [mode, setMode] = useState<Mode>('login');
   const [error, setError] = useState('');
   const [fieldIssue, setFieldIssue] = useState<FieldIssue>();
-  const [typing, setTyping] = useState(false);
   const [visible, setVisible] = useState(false);
   const [busy, setBusy] = useState(false);
   const [receipt, setReceipt] = useState<Receipt>();
@@ -108,7 +107,6 @@ function AccountForm({ admin = false }: { admin?: boolean }) {
     setError('');
     setFieldIssue(undefined);
     setVisible(false);
-    setTyping(false);
     focusOnMode.current = true;
     setMode(next);
   }
@@ -168,7 +166,6 @@ function AccountForm({ admin = false }: { admin?: boolean }) {
       if (!isRotate) announceSessionChange();
       form.reset();
       setVisible(false);
-      setTyping(false);
       setReceipt({
         code:
           typeof result?.recoveryCode === 'string' && recoveryCodePattern.test(result.recoveryCode)
@@ -243,7 +240,6 @@ function AccountForm({ admin = false }: { admin?: boolean }) {
       >
         <h1 ref={heading} tabIndex={-1}>
           {title}
-          {!user && <Patron pose="login" privateView={typing || visible} />}
         </h1>
         <p>{description}</p>
         {!isLogout && (
@@ -278,8 +274,6 @@ function AccountForm({ admin = false }: { admin?: boolean }) {
                   maxLength={128}
                   aria-invalid={fieldIssue?.field === 'recoveryCode' || undefined}
                   aria-describedby={problem('recoveryCode')}
-                  onFocus={() => setTyping(true)}
-                  onBlur={() => setTyping(false)}
                   onChange={() => fieldIssue?.field === 'recoveryCode' && setFieldIssue(undefined)}
                 />
               </label>
@@ -289,8 +283,6 @@ function AccountForm({ admin = false }: { admin?: boolean }) {
               <label htmlFor="frame-password">{isRecover ? t('Новый пароль') : t('Пароль')}</label>
               <input
                 type={visible ? 'text' : 'password'}
-                onFocus={() => setTyping(true)}
-                onBlur={() => setTyping(false)}
                 id="frame-password"
                 name="password"
                 autoComplete={needsPasswordHint ? 'new-password' : 'current-password'}
@@ -328,7 +320,8 @@ function AccountForm({ admin = false }: { admin?: boolean }) {
             {busy ? t('Подождите…') : submitLabel}
           </button>
           {mode === 'login' && (
-            <Link to="/" className="text-button">
+            <Link to="/" className="text-button access-back">
+              <ArrowLeft aria-hidden="true" />
               {t('На главную')}
             </Link>
           )}

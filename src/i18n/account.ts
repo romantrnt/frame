@@ -496,5 +496,8 @@ export const account: Record<string, [string, string]> = {
     '请检查密码或重新登录。',
   ],
   Плеер: ['Player', '播放器'],
+  'Открыть фильм Весна': ['Open the film Spring', '打开电影《春》'],
+  'Предпросмотр субтитров': ['Subtitle preview', '字幕预览'],
+  'Я кое-кого ищу.': ['I am looking for someone.', '我在找一个人。'],
   'При наличии дорожки': ['When a subtitle track is available', '有字幕轨道时'],
 };

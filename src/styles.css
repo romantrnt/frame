@@ -1,4 +1,10 @@
 @font-face {
+  font-family: 'Golos Text';
+  src: url('/assets/golos-text.ttf') format('truetype');
+  font-weight: 400 900;
+  font-display: swap;
+}
+@font-face {
   font-family: Manrope;
   src: url('/assets/manrope-latin.woff2') format('woff2');
   font-weight: 200 800;
@@ -16,7 +22,7 @@
 }
 :root {
   color-scheme: dark;
-  font-family: Manrope, Arial, sans-serif;
+  font-family: 'Golos Text', Arial, sans-serif;
   font-synthesis: none;
   font-size: 16px;
   line-height: 1.5;

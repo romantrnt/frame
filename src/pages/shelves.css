@@ -75,7 +75,7 @@
 }
 .programme-results .poster-meta {
   font:
-    14px Manrope,
+    14px 'Golos Text',
     sans-serif;
 }
 .programme-results .library-nav {
@@ -131,7 +131,7 @@
 .catalog-page .catalog-toolbar h1,
 .collections-page .page-heading h1 {
   font:
-    550 clamp(40px, 4.4vw, 72px)/1 Manrope,
+    550 clamp(40px, 4.4vw, 72px)/1 'Golos Text',
     sans-serif;
   letter-spacing: -0.055em;
 }
@@ -211,7 +211,7 @@
 .contact-caption {
   border-bottom: 1px solid var(--line);
   font:
-    12px Manrope,
+    12px 'Golos Text',
     sans-serif;
   color: var(--muted);
   min-height: 43px;
@@ -236,7 +236,7 @@
 }
 .contact-info h2 {
   font:
-    550 clamp(33px, 3.5vw, 54px)/1.05 Manrope,
+    550 clamp(33px, 3.5vw, 54px)/1.05 'Golos Text',
     sans-serif;
   letter-spacing: -0.04em;
   overflow-wrap: anywhere;
@@ -294,7 +294,7 @@
 .register-title small {
   display: block;
   font:
-    500 13px/1.45 Manrope,
+    500 13px/1.45 'Golos Text',
     sans-serif;
   color: var(--muted);
   letter-spacing: normal;
@@ -303,7 +303,7 @@
 .register-number,
 .register-runtime {
   font:
-    13px Manrope,
+    13px 'Golos Text',
     sans-serif;
   color: var(--muted);
 }
@@ -364,7 +364,7 @@
   }
   .register-runtime {
     font:
-      12px Manrope,
+      12px 'Golos Text',
       sans-serif;
   }
   .register-line button {

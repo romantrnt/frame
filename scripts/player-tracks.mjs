@@ -257,16 +257,20 @@ try {
     const english = await measure(440, 'English cue');
     const settings = page.getByRole('button', { name: 'Player settings' });
     const panel = page.getByRole('dialog', { name: 'Playback settings' });
-    const voices = panel.getByRole('combobox', { name: 'Audio track' });
-    const captions = panel.getByRole('combobox', { name: 'Subtitles' });
+    const option = (name) => panel.getByRole('button', { name, exact: true });
+    const selected = (name) => panel.getByRole('button', { name, exact: true, pressed: true });
     await settings.click();
-    assert.equal(await voices.locator('option:checked').textContent(), 'English tone');
-    assert.equal(await captions.locator('option:checked').textContent(), 'English cues');
-    assert.equal(await captions.getByRole('option', { name: 'External English' }).count(), 1);
+    await option('Audio track').click();
+    await selected('English tone').waitFor();
     const video = page.locator('.fp-player video').first();
     const before = await video.evaluate((v) => v.currentTime);
-    await voices.selectOption({ label: 'Russian tone' });
-    await captions.selectOption({ label: 'Russian cues' });
+    await option('Russian tone').click();
+    await option('Back').click();
+    await option('Subtitles').click();
+    await selected('English cues').waitFor();
+    assert.equal(await option('External English').count(), 1);
+    await option('Russian cues').click();
+    await option('Back').click();
     const russian = await measure(880, 'Русская реплика');
     const after = await video.evaluate((v) => v.currentTime);
     assert(
@@ -274,12 +278,12 @@ try {
       'Changing tracks preserves the playback position',
     );
     const editor = panel.getByRole('group', { name: 'Subtitle style' });
-    await panel.locator('summary').click();
+    await option('Subtitle style').click();
     const size = editor.getByRole('slider', { name: 'Text size' });
     const opacity = editor.getByRole('slider', { name: 'Background opacity' });
     await size.press('End');
     await opacity.press('Home');
-    await editor.getByRole('combobox', { name: 'Subtitle position' }).selectOption('top');
+    await editor.getByRole('button', { name: 'Top', exact: true }).click();
     assert.equal(
       await editor
         .locator('.fp-subtitle-sample')
@@ -307,17 +311,16 @@ try {
     assert.equal(await page.evaluate(() => document.documentElement.lang), 'en');
     const reopened = await measure(880, 'Русская реплика');
     await settings.click();
-    await panel.locator('summary').click();
+    await option('Subtitle style').click();
     assert.equal(await size.inputValue(), '160');
     assert.equal(await opacity.inputValue(), '0');
-    assert.equal(
-      await editor.getByRole('combobox', { name: 'Subtitle position' }).inputValue(),
-      'top',
-    );
+    await selected('Top').waitFor();
     await editor.getByRole('button', { name: 'Reset subtitle style' }).click();
     assert.equal(await size.inputValue(), '100');
     assert.equal(await opacity.inputValue(), '80');
-    await captions.selectOption({ label: 'Off' });
+    await option('Back').click();
+    await option('Subtitles').click();
+    await option('Off').click();
     await page.waitForFunction(() =>
       Array.from(document.querySelector('.fp-player video').textTracks).every(
         (track) => track.mode !== 'showing',
@@ -329,7 +332,9 @@ try {
         (await page.waitForFunction(() => Math.abs(window.readFrequency() - 880) < 25)),
     );
     await settings.click();
-    assert.equal(await captions.locator('option:checked').textContent(), 'Off');
+    await option('Subtitles').click();
+    await selected('Off').waitFor();
+    await option('Back').click();
     assert(
       await page.evaluate(() =>
         Array.from(document.querySelector('.fp-player video').textTracks).every(

@@ -91,7 +91,9 @@ describe('playback preferences', () => {
         <SettingsPage notify={notify} />
       </MemoryRouter>,
     );
+    expect(screen.queryByText('Я кое-кого ищу.')).not.toBeInTheDocument();
     await user.click(screen.getByRole('switch', { name: /Субтитры по умолчанию/ }));
+    expect(screen.getByText('Я кое-кого ищу.')).toBeVisible();
     fireEvent.change(screen.getByRole('slider', { name: 'Громкость по умолчанию' }), {
       target: { value: '40' },
     });
@@ -106,6 +108,7 @@ describe('playback preferences', () => {
       within(dialog).getByRole('button', { name: 'Сбросить настройки', exact: true }),
     );
     await waitFor(() => expect(loadPreferences()).toMatchObject({ subtitles: false, volume: 75 }));
+    expect(screen.queryByText('Я кое-кого ищу.')).not.toBeInTheDocument();
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
 });

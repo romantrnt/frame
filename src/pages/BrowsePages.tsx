@@ -1,3 +1,4 @@
+import { FilmPrint } from './FilmPrints';
 import { publicPath } from '../publicPath.ts';
 import { t, getLanguage } from '../i18n';
 import { PlayLabel } from '../components/Resume';
@@ -10,6 +11,7 @@ import {
   ArrowRight,
   SlidersHorizontal,
   LayoutGrid,
+  GalleryHorizontal,
   List,
   Bookmark,
   Search,
@@ -751,14 +753,20 @@ export function CatalogPage({
     setParams(next, { replace: key === 'q' });
   };
   const reset = () => {
-    setParams(params.get('view') === 'grid' ? { view: 'grid' } : {});
+    setParams(params.has('view') ? { view: params.get('view')! } : {});
     setFiltersOpen(false);
   };
   const grid = params.get('view') === 'grid';
+  const rows = params.get('view') === 'list';
+  const history = useHistory();
   const pageItems = filtered.slice((page - 1) * 24, page * 24);
   const activeFilters = Boolean(play || query || genre || type !== 'all' || rating || year);
   return (
-    <div className="page-container catalog-page">
+    <div
+      className="page-container catalog-page"
+      data-filtering={filtersOpen || !!genre}
+      data-filtered={activeFilters}
+    >
       <div className="catalog-toolbar">
         <h1>{latest ? t('Новинки') : t('Каталог')}</h1>
         <div className="segmented" aria-label={t('Тип контента')}>
@@ -777,6 +785,46 @@ export function CatalogPage({
               {title}
             </button>
           ))}
+        </div>
+        <div className="catalog-switch">
+          <button
+            type="button"
+            aria-label={t('Кадры')}
+            aria-pressed={!grid && !rows}
+            onClick={() => update('view', '')}
+          >
+            <GalleryHorizontal size={20} />
+          </button>
+          <button
+            type="button"
+            aria-label={t('Список с кадрами')}
+            aria-pressed={rows}
+            onClick={() => update('view', 'list')}
+          >
+            <List size={20} />
+          </button>
+          <button
+            type="button"
+            aria-label={t('Сетка постеров')}
+            aria-pressed={grid}
+            onClick={() => update('view', 'grid')}
+          >
+            <LayoutGrid size={19} />
+          </button>
+          <button
+            type="button"
+            className="cycle-view"
+            aria-label={grid ? t('Список с кадрами') : rows ? t('Кадры') : t('Сетка постеров')}
+            onClick={() => update('view', grid ? 'list' : rows ? '' : 'grid')}
+          >
+            {grid ? (
+              <List size={20} />
+            ) : rows ? (
+              <GalleryHorizontal size={20} />
+            ) : (
+              <LayoutGrid size={19} />
+            )}
+          </button>
         </div>
         <button
           type="button"
@@ -829,24 +877,6 @@ export function CatalogPage({
             <option value="name">{t('По названию')}</option>
           </select>
         </label>
-        <div className="catalog-switch">
-          <button
-            type="button"
-            aria-label={t('Список с кадрами')}
-            aria-pressed={!grid}
-            onClick={() => update('view', '')}
-          >
-            <List size={20} />
-          </button>
-          <button
-            type="button"
-            aria-label={t('Сетка постеров')}
-            aria-pressed={grid}
-            onClick={() => update('view', 'grid')}
-          >
-            <LayoutGrid size={19} />
-          </button>
-        </div>
       </div>
       {loading ? (
         <PageSkeleton />
@@ -854,7 +884,22 @@ export function CatalogPage({
         <LoadError retry={refresh} />
       ) : filtered.length ? (
         <div aria-busy={query !== deferred}>
-          {!grid ? (
+          {!grid && !rows ? (
+            <div className="film-prints">
+              {pageItems.map((show, i) => (
+                <FilmPrint
+                  key={show.id}
+                  show={show}
+                  priority={i < 2}
+                  saved={library.includes(show.id)}
+                  toggle={toggleLibrary}
+                  resume={history.find(
+                    (entry) => entry.showId === show.id && entry.progress < 98 && !entry.completed,
+                  )}
+                />
+              ))}
+            </div>
+          ) : rows ? (
             <FilmIndex items={pageItems} library={library} toggleLibrary={toggleLibrary} />
           ) : (
             <div className="poster-grid catalog-grid">
@@ -1013,6 +1058,7 @@ export function LibraryPage({ library, toggleLibrary, notify }: BrowseProps) {
   const saved = catalog.filter((show) => (later ? list : library).includes(show.id));
   const filtered = saved.filter((show) => type === 'all' || show.type === type);
   const shelf = useRef<HTMLDivElement>(null);
+  const history = useHistory();
   function remove(id: string) {
     const active = document.activeElement;
     if (active?.matches('.save-small:focus-visible') && shelf.current?.contains(active)) {
@@ -1067,7 +1113,7 @@ export function LibraryPage({ library, toggleLibrary, notify }: BrowseProps) {
         </Link>
       </div>
       <div className="programme-results">
-        {saved.length > 0 && (
+        {(new Set(saved.map((show) => show.type)).size > 1 || type !== 'all') && (
           <div className="library-nav segmented" aria-label={t('Тип сохранённого контента')}>
             {[
               ['all', t('Всё')],
@@ -1097,6 +1143,10 @@ export function LibraryPage({ library, toggleLibrary, notify }: BrowseProps) {
                 key={show.id}
                 show={show}
                 later={later}
+                landscape
+                resume={history.find(
+                  (entry) => entry.showId === show.id && !entry.completed && entry.progress < 98,
+                )}
                 library={later ? list : library}
                 toggleLibrary={remove}
               />

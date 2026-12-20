@@ -199,6 +199,7 @@ describe('real and accessible controls', () => {
     const video = await ready();
     fireEvent.click(screen.getByRole('button', { name: 'Настройки плеера' }));
     const panel = screen.getByRole('dialog');
+    fireEvent.click(within(panel).getByRole('button', { name: 'Скорость' }));
     fireEvent.click(within(panel).getByRole('button', { name: '2×' }));
     expect(video.playbackRate).toBe(2);
     fireEvent.click(within(panel).getByRole('button', { name: '1×' }));
@@ -211,6 +212,7 @@ describe('real and accessible controls', () => {
     const video = await ready();
     fireEvent.click(screen.getByRole('button', { name: 'Настройки плеера' }));
     const panel = within(screen.getByRole('dialog'));
+    fireEvent.click(panel.getByRole('button', { name: 'Скорость' }));
     const initial = video.currentTime;
     for (const [key, rate] of [
       ['ArrowRight', 1.25],
@@ -232,12 +234,16 @@ describe('real and accessible controls', () => {
     const video = await ready();
     fireEvent.click(screen.getByRole('button', { name: 'Настройки плеера' }));
     const dialog = screen.getByRole('dialog', { name: 'Настройки воспроизведения' });
-    expect(within(dialog).getByRole('button', { name: '1×' })).toHaveFocus();
+    expect(within(dialog).getByRole('button', { name: 'Скорость' })).toHaveFocus();
     expect(within(dialog).queryByText('Качество')).not.toBeInTheDocument();
     expect(within(dialog).queryByText('Аудиодорожка')).not.toBeInTheDocument();
     expect(within(dialog).queryByText('Субтитры')).not.toBeInTheDocument();
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Скорость' }));
+    expect(within(dialog).getByRole('button', { name: '1×' })).toHaveFocus();
     fireEvent.click(within(dialog).getByRole('button', { name: '1.5×' }));
     expect(video.playbackRate).toBe(1.5);
+    fireEvent.keyDown(dialog, { key: 'Escape' });
+    expect(within(dialog).getByRole('button', { name: 'Скорость' })).toHaveFocus();
     fireEvent.keyDown(dialog, { key: 'Escape' });
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Настройки плеера' })).toHaveFocus();
@@ -419,13 +425,13 @@ describe('HLS transport', () => {
     });
     fireEvent.click(screen.getByRole('button', { name: 'Настройки плеера' }));
     const dialog = screen.getByRole('dialog');
-    fireEvent.change(within(dialog).getByRole('combobox', { name: 'Качество' }), {
-      target: { value: '1' },
-    });
+    expect(within(dialog).queryByRole('combobox')).not.toBeInTheDocument();
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Качество' }));
+    fireEvent.click(within(dialog).getByRole('button', { name: '1080p' }));
     expect(hls.currentLevel).toBe(1);
-    fireEvent.change(within(dialog).getByRole('combobox', { name: 'Аудиодорожка' }), {
-      target: { value: '1' },
-    });
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Назад' }));
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Аудиодорожка' }));
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Русский' }));
     expect(hls.audioTrack).toBe(1);
     vi.useFakeTimers();
     act(() => hls.emit('error', { fatal: true, type: 'network' }));
@@ -436,6 +442,8 @@ describe('HLS transport', () => {
     expect(hls.startLoad).toHaveBeenCalledTimes(2);
     act(() => hls.emit('error', { fatal: true, type: 'network' }));
     expect(screen.getByRole('alert')).toHaveTextContent('Поток видео прервался');
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Повторить' })).toHaveFocus();
     view.unmount();
     expect(hls.destroy).toHaveBeenCalledOnce();
   });
@@ -470,12 +478,11 @@ it('chooses native tracks by interface language and preserves an explicit choice
   expect(tracks.map((item) => item.mode)).toEqual(['disabled', 'showing']);
   video.currentTime = 18;
   fireEvent.click(screen.getByRole('button', { name: 'Настройки плеера' }));
-  fireEvent.change(screen.getByRole('combobox', { name: 'Аудиодорожка' }), {
-    target: { value: '0' },
-  });
-  fireEvent.change(screen.getByRole('combobox', { name: 'Субтитры' }), {
-    target: { value: 'text:0' },
-  });
+  fireEvent.click(screen.getByRole('button', { name: 'Аудиодорожка' }));
+  fireEvent.click(screen.getByRole('button', { name: 'English' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Назад' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Субтитры' }));
+  fireEvent.click(screen.getByRole('button', { name: 'English CC' }));
   expect(audio.map((item) => item.enabled)).toEqual([true, false]);
   expect(tracks.map((item) => item.mode)).toEqual(['showing', 'disabled']);
   expect(video.currentTime).toBe(18);
