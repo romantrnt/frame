@@ -147,6 +147,7 @@ export const account: Record<string, [string, string]> = {
   'Леди Баг': ['Ladybug', '瓢虫'],
   'Личный кабинет': ['My account', '我的账户'],
   Логин: ['Username', '用户名'],
+  'Введите логин.': ['Enter your username.', '请输入用户名。'],
   Луна: ['Moon', '月亮'],
   'На главную': ['Home', '返回首页'],
   Название: ['Title', '片名'],

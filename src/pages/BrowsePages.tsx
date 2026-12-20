@@ -678,6 +678,7 @@ function FilmIndex({
               <button
                 type="button"
                 aria-pressed={saved}
+                data-save-hint={saved ? t('Убрать из коллекции') : t('Добавить в коллекцию')}
                 aria-label={
                   saved
                     ? t('Убрать {title} из коллекции', { title: show.title })
@@ -780,12 +781,13 @@ export function CatalogPage({
         <button
           type="button"
           className={`btn btn-secondary filter-button ${filtersOpen ? 'selected' : ''}`}
+          data-hint
+          aria-label={t('Фильтры')}
           aria-expanded={filtersOpen}
           aria-controls="catalog-filters"
           onClick={() => setFiltersOpen((value) => !value)}
         >
-          <SlidersHorizontal size={19} />
-          {t('Фильтры')}
+          <SlidersHorizontal size={20} />
           {(rating > 0 || year > 0) && (
             <span className="filter-count">{Number(rating > 0) + Number(year > 0)}</span>
           )}
@@ -1010,8 +1012,24 @@ export function LibraryPage({ library, toggleLibrary, notify }: BrowseProps) {
   const [later, setLater] = useState(false);
   const saved = catalog.filter((show) => (later ? list : library).includes(show.id));
   const filtered = saved.filter((show) => type === 'all' || show.type === type);
+  const shelf = useRef<HTMLDivElement>(null);
+  function remove(id: string) {
+    const active = document.activeElement;
+    if (active?.matches('.save-small:focus-visible') && shelf.current?.contains(active)) {
+      // Move off a disappearing button and avoid deleting a second film on repeated Enter.
+      const index = filtered.findIndex((film) => film.id === id);
+      const cards = shelf.current.querySelectorAll<HTMLElement>('.poster-art > a');
+      const fallback = shelf.current.querySelector<HTMLElement>(
+        filtered.length === 1 && saved.length > 1
+          ? '.library-nav button'
+          : '.programme-menu button[aria-pressed=true]',
+      );
+      (cards[index + 1] ?? cards[index - 1] ?? fallback)?.focus({ preventScroll: true });
+    }
+    (later ? queue : toggleLibrary)(id);
+  }
   return (
-    <div className="page-container programme library-page">
+    <div ref={shelf} className="page-container programme library-page">
       <div className="programme-menu">
         <h1>{t('Моя коллекция')}</h1>
         <div>
@@ -1080,7 +1098,7 @@ export function LibraryPage({ library, toggleLibrary, notify }: BrowseProps) {
                 show={show}
                 later={later}
                 library={later ? list : library}
-                toggleLibrary={later ? queue : toggleLibrary}
+                toggleLibrary={remove}
               />
             ))}
           </div>
@@ -1295,7 +1313,7 @@ export function CollectionsPage({ library, toggleLibrary }: BrowseProps) {
     .filter(active.include)
     .sort((a, b) => Number(playable(b)) - Number(playable(a)));
   return (
-    <div className="page-container programme">
+    <div className="page-container programme collections-page">
       <div className="programme-menu">
         <h1>{t('Подборки')}</h1>
         <div role="group" aria-label={t('Выбрать подборку')}>
@@ -1310,7 +1328,15 @@ export function CollectionsPage({ library, toggleLibrary }: BrowseProps) {
                 {t(collection.title)}
                 <small>{t(collection.description)}</small>
               </span>
-              {active.id === collection.id && <ArrowRight size={23} />}
+              <span className="collection-preview" aria-hidden="true">
+                {catalog
+                  .filter(collection.include)
+                  .slice(0, 2)
+                  .map((f) => (
+                    <Artwork key={f.id} src={f.poster} sizes="36px" alt="" />
+                  ))}
+                <ArrowRight size={18} />
+              </span>
             </button>
           ))}
         </div>

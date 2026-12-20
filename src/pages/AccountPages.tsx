@@ -1,29 +1,25 @@
+import { avatarOptions } from '../components/avatars';
 import { LanguageSelect, t } from '../i18n';
 import { demoMode, serverMode, session } from '../services/session';
 import { Management, downloadCatalog } from './Management';
 import { useEffect, useId, useMemo, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { Link, NavLink, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import {
-  Aperture,
   ArrowDownToLine,
   ArrowUpRight,
   Bookmark,
-  Bug,
   Captions,
   Check,
   ChevronLeft,
   ChevronRight,
   CircleAlert,
-  Clapperboard,
   Database,
   EyeOff,
   Film,
-  Glasses,
   Globe2,
   History,
   ListVideo,
   LoaderCircle,
-  Moon,
   Move,
   Palette,
   Pencil,
@@ -32,7 +28,6 @@ import {
   Search,
   Settings2,
   Shield,
-  Star,
   UserRound,
   Volume2,
   X,
@@ -56,35 +51,7 @@ type AccountIssue = string | { copy: string; subject: string };
 function issueText(issue: AccountIssue): string {
   return typeof issue === 'string' ? t(issue) : t(issue.copy, { subject: t(issue.subject) });
 }
-type AvatarOption = {
-  id: Profile['avatar'];
-  name: string;
-  icon: LucideIcon;
-};
-export const avatarOptions: AvatarOption[] = [
-  {
-    id: 'orbit',
-    name: 'Хлопушка',
-    icon: Clapperboard,
-  },
-  {
-    id: 'portal',
-    name: 'Объектив',
-    icon: Aperture,
-  },
-  {
-    id: 'ladybug',
-    name: 'Леди Баг',
-    icon: Bug,
-  },
-  { id: 'star', name: 'Звезда', icon: Star },
-  {
-    id: 'chemistry',
-    name: 'Очки',
-    icon: Glasses,
-  },
-  { id: 'moon', name: 'Луна', icon: Moon },
-];
+export { avatarOptions, type AvatarOption } from '../components/avatars';
 
 export function ProfileAvatar({
   id,
@@ -629,6 +596,7 @@ function PreferenceSwitch({
 }
 
 export function SettingsPage({ notify }: PageProps) {
+  const sectionNav = useRef<HTMLElement>(null);
   const [params, setParams] = useSearchParams();
   const section = ['playback', 'appearance', 'data'].includes(params.get('section') || '')
     ? params.get('section')!
@@ -657,9 +625,13 @@ export function SettingsPage({ notify }: PageProps) {
     });
     setError('');
   }
+  function focusSection() {
+    sectionNav.current?.querySelector<HTMLElement>('button[aria-pressed="true"]')?.focus();
+  }
   async function submit(event: FormEvent) {
     event.preventDefault();
-    if (busy) return;
+    if (busy || !dirty) return;
+    const focusedSave = document.activeElement?.matches('.account-savebar button[type=submit]');
     setBusy(true);
     setError('');
     try {
@@ -667,6 +639,13 @@ export function SettingsPage({ notify }: PageProps) {
       setSaved(next);
       setDraft(next);
       notify(t('Настройки сохранены'));
+      const active = document.activeElement;
+      if (
+        focusedSave &&
+        (active === document.body || active?.matches('.account-savebar button[type=submit]'))
+      ) {
+        focusSection();
+      }
     } catch (failure) {
       setError(persistenceError(failure, 'Настройки'));
     } finally {
@@ -691,7 +670,7 @@ export function SettingsPage({ notify }: PageProps) {
   }
   return (
     <AccountLayout title={t('Настройки')}>
-      <nav className="settings-sections" aria-label={t('Разделы настроек')}>
+      <nav ref={sectionNav} className="settings-sections" aria-label={t('Разделы настроек')}>
         {[
           { id: 'playback', label: t('Плеер'), icon: Play },
           { id: 'appearance', label: t('Интерфейс'), icon: Palette },
@@ -836,6 +815,7 @@ export function SettingsPage({ notify }: PageProps) {
           dirty={dirty}
           busy={busy}
           onReset={() => {
+            focusSection();
             setDraft(saved);
             setError('');
           }}

@@ -12,7 +12,15 @@ import {
   type ReactNode,
 } from 'react';
 import { Link } from 'react-router-dom';
-import { Bookmark, ArrowRight, ChevronLeft, ChevronRight, Film, RefreshCw } from 'lucide-react';
+import {
+  Bookmark,
+  Clock,
+  ArrowRight,
+  ChevronLeft,
+  ChevronRight,
+  Film,
+  RefreshCw,
+} from 'lucide-react';
 import type { Show } from '../data';
 import artwork from '../generated/artwork.json';
 
@@ -177,6 +185,15 @@ export const PosterCard = memo(function PosterCard({
           type="button"
           className={`save-small ${saved ? 'saved' : ''}`}
           aria-pressed={saved}
+          data-save-hint={
+            later
+              ? saved
+                ? t('Убрать из очереди')
+                : t('Смотреть позже')
+              : saved
+                ? t('Убрать из коллекции')
+                : t('Добавить в коллекцию')
+          }
           aria-label={
             later
               ? saved
@@ -188,7 +205,11 @@ export const PosterCard = memo(function PosterCard({
           }
           onClick={() => toggleLibrary(show.id)}
         >
-          <Bookmark size={18} fill={saved ? 'currentColor' : 'none'} />
+          {later ? (
+            <Clock size={18} />
+          ) : (
+            <Bookmark size={18} fill={saved ? 'currentColor' : 'none'} />
+          )}
         </button>
       </div>
       <Link className="poster-title" to={`/title/${show.id}`}>

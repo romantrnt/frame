@@ -714,7 +714,7 @@
 
 /* Keep the movie and the transport fixed while choosing a setting. */
 #playback-settings {
-  --mix-tint: color-mix(in srgb, var(--world-color, #ffe9bb) 72%, white);
+  --mix-tint: #b4d5ff;
   position: absolute;
   inset: auto var(--side) 98px auto;
   z-index: 12;
@@ -724,7 +724,7 @@
   overscroll-behavior: contain;
   scrollbar-width: thin;
   color-scheme: dark;
-  background: rgb(20 21 22 / 93%);
+  background: color-mix(in srgb, #121418 91%, transparent);
   backdrop-filter: blur(24px) saturate(125%);
   color: #fff;
   border: 1px solid #ffffff29;
@@ -789,13 +789,17 @@
   background: transparent;
   font-size: 13px;
   font-weight: 600;
-  min-height: 42px;
+  min-height: 44px;
   cursor: pointer;
   border: 0;
   text-align: right;
   text-align-last: right;
   padding: 0 17px 0 0;
   text-overflow: ellipsis;
+}
+#playback-settings .fp-option:focus-within {
+  border-radius: 8px;
+  background: #ffffff0b;
 }
 #playback-settings .fp-option:after {
   content: '';
@@ -819,13 +823,32 @@
   display: grid;
   grid-template-columns: repeat(7, minmax(0, 1fr));
   border-radius: 10px;
-  background: #05050655;
-  box-shadow:
-    inset 0 1px 3px #0004,
-    0 1px #ffffff0e;
+  position: relative;
+  background: #ffffff09;
+  box-shadow: inset 0 0 0 1px #ffffff0a;
+}
+.fp-rate > div::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: calc(100% / 7);
+  transform: translateX(calc(var(--rate-index) * 100%));
+  background: radial-gradient(
+    ellipse 3px 3px at 50% calc(100% - 6px),
+    #abd2ff 75%,
+    transparent 100%
+  );
+  pointer-events: none;
+}
+@media (prefers-reduced-motion: no-preference) {
+  html:not(.reduce-motion) .fp-rate > div::before {
+    transition: transform 0.17s cubic-bezier(0.2, 0.8, 0.3, 1);
+  }
 }
 .fp-rate button {
-  min-height: 40px;
+  min-height: 44px;
   border: 0;
   padding: 0;
   border-radius: 9px;
@@ -842,12 +865,9 @@
   transform: scale(0.96);
 }
 #playback-settings .fp-rate button[aria-pressed='true'] {
-  color: #161719;
-  background: var(--mix-tint);
-  box-shadow:
-    0 2px 5px #0006,
-    inset 0 1px #ffffff99;
-  font-weight: 800;
+  background: transparent;
+  color: var(--mix-tint);
+  font-weight: 750;
 }
 #playback-settings :focus-visible {
   outline: 2px solid var(--mix-tint);
@@ -876,13 +896,12 @@
   gap: 4px;
 }
 #playback-settings.fp-settings-compact {
-  position: fixed;
-  z-index: 85;
-  inset: var(--player-bottom, 50dvh) 0 auto;
-  max-width: 410px;
+  position: relative;
+  inset: auto;
   width: calc(100% - 20px);
-  margin-inline: auto;
-  max-height: calc(100dvh - var(--player-bottom, 50dvh) - env(safe-area-inset-bottom) - 10px);
+  max-width: 460px;
+  margin: 10px auto 0;
+  max-height: max(180px, calc(100dvh - 56.25vw - env(safe-area-inset-bottom) - 94px));
 }
 @media (orientation: portrait) and (max-width: 760px) {
   .fp-player:fullscreen #playback-settings {

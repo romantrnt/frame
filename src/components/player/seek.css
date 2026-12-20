@@ -97,10 +97,10 @@
   inset-inline-start: var(--progress);
   width: 15px;
   height: 15px;
-  transform: translate(-50%, -50%);
+  transform: translate(-50%, -50%) scale(var(--pin-scale, 1));
   fill: var(--timeline-ink);
-  stroke: #171513;
-  stroke-width: 1.1;
+  stroke: #13181c90;
+  stroke-width: 0.8;
   filter: drop-shadow(0 1px 1px #000a);
 }
 
@@ -146,6 +146,14 @@
   stroke-width: 4.5px;
 }
 
+.fp-themed-seek:is([data-engaged='true'], :has(input:focus-visible)) .fp-theme-pin {
+  --pin-scale: 1.28;
+}
+@media (prefers-reduced-motion: no-preference) {
+  html:not(.reduce-motion) .fp-themed-seek:not([data-glide='true']) .fp-theme-pin {
+    transition: transform 120ms ease-out;
+  }
+}
 .fp-themed-seek[data-fine='true'] .fp-theme-pin {
   stroke: #fff6dd;
   stroke-width: 1.5;

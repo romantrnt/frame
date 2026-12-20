@@ -80,6 +80,8 @@ function AccountForm({ admin = false }: { admin?: boolean }) {
   const [receipt, setReceipt] = useState<Receipt>();
   const pending = useRef(false);
   const heading = useRef<HTMLHeadingElement>(null);
+  const formRef = useRef<HTMLFormElement>(null);
+  const errorRef = useRef<HTMLParagraphElement>(null);
   const focusOnMode = useRef(false);
   const isRegister = mode === 'register' && allowRegister;
   const isRecover = mode === 'recover' && !user;
@@ -92,6 +94,15 @@ function AccountForm({ admin = false }: { admin?: boolean }) {
     heading.current?.focus();
   }, [mode]);
 
+  useEffect(() => {
+    if (fieldIssue) {
+      const field = formRef.current?.elements.namedItem(fieldIssue.field);
+      if (field instanceof HTMLElement) field.focus();
+    } else if (error) {
+      errorRef.current?.focus();
+    }
+  }, [error, fieldIssue]);
+
   function changeMode(next: Mode) {
     if (pending.current) return;
     setError('');
@@ -100,12 +111,6 @@ function AccountForm({ admin = false }: { admin?: boolean }) {
     setTyping(false);
     focusOnMode.current = true;
     setMode(next);
-  }
-
-  function invalid(form: HTMLFormElement, issue: FieldIssue) {
-    setFieldIssue(issue);
-    const field = form.elements.namedItem(issue.field);
-    if (field instanceof HTMLElement) field.focus();
   }
 
   async function submit(event: FormEvent<HTMLFormElement>) {
@@ -119,14 +124,16 @@ function AccountForm({ admin = false }: { admin?: boolean }) {
     const password = String(data.get('password') ?? '');
     const recoveryCode = String(data.get('recoveryCode') ?? '').trim();
     if (!isLogout && !isRecover && !isRotate && !usernamePattern.test(username)) {
-      invalid(form, {
+      setFieldIssue({
         field: 'username',
-        copy: 'Укажите логин из 3–40 латинских букв, цифр, точек, подчёркиваний или дефисов. Первый символ — буква или цифра.',
+        copy: username
+          ? 'Укажите логин из 3–40 латинских букв, цифр, точек, подчёркиваний или дефисов. Первый символ — буква или цифра.'
+          : 'Введите логин.',
       });
       return;
     }
     if (isRecover && !recoveryCodePattern.test(recoveryCode)) {
-      invalid(form, {
+      setFieldIssue({
         field: 'recoveryCode',
         copy: 'Вставьте код восстановления целиком, включая frame-.',
       });
@@ -134,7 +141,7 @@ function AccountForm({ admin = false }: { admin?: boolean }) {
     }
     const issue = isLogout ? undefined : passwordError(password);
     if (issue) {
-      invalid(form, issue);
+      setFieldIssue(issue);
       return;
     }
     pending.current = true;
@@ -216,14 +223,19 @@ function AccountForm({ admin = false }: { admin?: boolean }) {
           : t('Войти');
   const needsPasswordHint = isRegister || isRecover;
   const problem = (field: Field, hint?: string) =>
-    [hint, fieldIssue?.field === field ? 'access-field-error' : undefined]
-      .filter(Boolean)
-      .join(' ') || undefined;
+    fieldIssue?.field === field ? 'access-field-error' : hint;
+  const fieldError = (field: Field) =>
+    fieldIssue?.field === field ? (
+      <p id="access-field-error" className="access-field-error" role="alert">
+        {t(fieldIssue.copy)}
+      </p>
+    ) : null;
 
   return (
     <>
       <form
         onSubmit={submit}
+        ref={formRef}
         key={mode}
         className="frame-form access-form"
         noValidate
@@ -252,6 +264,7 @@ function AccountForm({ admin = false }: { admin?: boolean }) {
                 />
               </label>
             )}
+            {fieldError('username')}
             {isRecover && (
               <label>
                 {t('Код восстановления')}
@@ -271,6 +284,7 @@ function AccountForm({ admin = false }: { admin?: boolean }) {
                 />
               </label>
             )}
+            {fieldError('recoveryCode')}
             <div className="password-field">
               <label htmlFor="frame-password">{isRecover ? t('Новый пароль') : t('Пароль')}</label>
               <input
@@ -298,15 +312,17 @@ function AccountForm({ admin = false }: { admin?: boolean }) {
                 {visible ? <EyeOff size={19} /> : <Eye size={19} />}
               </button>
             </div>
-            {needsPasswordHint && <p id="access-password-hint">{t('От 12 до 200 символов')}</p>}
+            {fieldError('password')}
+            {needsPasswordHint && fieldIssue?.field !== 'password' && (
+              <p id="access-password-hint">{t('От 12 до 200 символов')}</p>
+            )}
           </fieldset>
         )}
-        {fieldIssue && (
-          <p id="access-field-error" role="alert">
-            {t(fieldIssue.copy)}
+        {error && (
+          <p ref={errorRef} tabIndex={-1} className="access-request-error" role="alert">
+            {t(error)}
           </p>
         )}
-        {error && <p role="alert">{t(error)}</p>}
         <div className="access-actions">
           <button className="btn btn-primary" type="submit" disabled={busy}>
             {busy ? t('Подождите…') : submitLabel}
