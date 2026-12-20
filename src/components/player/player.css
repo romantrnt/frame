@@ -935,37 +935,45 @@
   background: linear-gradient(to right, var(--ink) var(--level), #ffffff47 var(--level)) center /
     100% 4px no-repeat;
 }
+.fp-player .fp-controls-row .fp-play-control {
+  border-radius: 4px;
+  background: #f8f0dc1a;
+}
+
+.fp-player .fp-controls-row .fp-play-control:not(:disabled):hover {
+  background: #f8f0dc35;
+}
+
+.fp-player .fp-controls-row .fp-time {
+  color: #f7f1e7;
+  font-weight: 620;
+  text-shadow: 0 1px 3px #000;
+}
+
+.fp-player .fp-controls-row .fp-time > span {
+  color: #dfd9d0;
+  font-weight: 450;
+}
+
 .fp-player .fp-volume input {
-  width: 78px;
-  background: linear-gradient(
-      to right,
-      var(--world-color, #fff) var(--level),
-      #ffffff59 var(--level)
-    )
-    center / 100% 100%;
-  mask: repeating-linear-gradient(to right, black 0 3px, transparent 3px 5px) center / 100% 16px
-    no-repeat;
-}
-.fp-player .fp-volume:focus-within {
-  outline: 1px solid #fff8;
-  outline-offset: 2px;
-  border-radius: 8px;
-}
-.fp-player .fp-volume input:is(:hover, :active, :focus-visible) {
-  mask-size: 100% 23px;
+  --ink: var(--world-color, #fff);
+  width: 62px;
+  margin-right: 10px;
+  accent-color: var(--ink);
 }
 .fp-player .fp-volume input::-webkit-slider-thumb {
   appearance: none;
-  background: white;
-  width: 5px;
-  height: 30px;
+  border-radius: 50%;
+  background: var(--ink);
+  width: 14px;
+  height: 14px;
 }
 .fp-player .fp-volume input::-moz-range-thumb {
-  background: white;
-  width: 5px;
-  height: 30px;
+  background: var(--ink);
+  width: 14px;
+  height: 14px;
   border: 0;
-  border-radius: 0;
+  border-radius: 50%;
 }
 .fp-subtitle-style input[type='range']::-webkit-slider-thumb {
   appearance: none;

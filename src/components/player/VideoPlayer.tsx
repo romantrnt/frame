@@ -719,6 +719,12 @@ export function VideoPlayer({
                 </button>
               </>
             )}
+            <Timecode
+              current={scrubbedTime ?? state.currentTime}
+              duration={state.duration}
+              seek={media.seek}
+            />
+            <div className="fp-control-spacer" />
             <div className="fp-volume">
               <button
                 className="fp-icon"
@@ -741,12 +747,6 @@ export function VideoPlayer({
                 aria-valuetext={`${Math.round((state.muted ? 0 : state.volume) * 100)}%`}
               />
             </div>
-            <Timecode
-              current={scrubbedTime ?? state.currentTime}
-              duration={state.duration}
-              seek={media.seek}
-            />
-            <div className="fp-control-spacer" />
             {state.captions.length > 0 && (
               <button
                 className="fp-icon fp-caption-toggle"
