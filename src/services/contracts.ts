@@ -43,6 +43,9 @@ export const showSchema = z
     tagline: z.string().max(1000).default(''),
     duration: z.number().finite().positive(),
     episodeNames: z.array(z.string().min(1).max(300)).max(10000),
+    tvmazeId: z.number().int().positive().optional(),
+    directors: z.array(z.string().min(1).max(150)).max(100).optional(),
+    trailer: mediaUrlSchema.optional(),
     cast: z.array(z.string().max(150)).max(100),
     visible: z.boolean().default(true),
     availableSeasons: z.array(z.number().int().min(1).max(200)).max(200),
@@ -84,12 +87,43 @@ export const showSchema = z
     }
   });
 export type Show = z.infer<typeof showSchema>;
-export const sourceSchema = z.object({
-  src: mediaUrlSchema,
-  type: z.enum(['video/mp4', 'application/vnd.apple.mpegurl']),
-  height: z.number().int().positive().max(16384).optional(),
-  label: z.string().max(80).optional(),
-});
+export const sourceSchema = z
+  .object({
+    src: z.union([
+      mediaUrlSchema,
+      z
+        .string()
+        .max(4096)
+        .regex(/^magnet:\?xt=urn:btih:(?:[0-9a-f]{40}|[a-z2-7]{32})(?:&[^\s]*)?$/i),
+    ]),
+    type: z.enum([
+      'video/mp4',
+      'video/webm',
+      'application/vnd.apple.mpegurl',
+      'application/x-bittorrent',
+    ]),
+    file: z.number().int().min(0).max(99999).optional(),
+    height: z.number().int().positive().max(16384).optional(),
+    bitrate: z.number().int().positive().max(1_000_000_000).optional(),
+    language: z
+      .string()
+      .regex(/^[a-z]{2,3}(-[a-z0-9]{2,8})*$/i)
+      .max(32)
+      .optional(),
+    codecs: z
+      .string()
+      .regex(/^[a-z0-9., _-]+$/i)
+      .max(160)
+      .optional(),
+    label: z.string().max(80).optional(),
+  })
+  .refine(
+    (source) =>
+      source.type === 'application/x-bittorrent'
+        ? source.src.toLowerCase().startsWith('magnet:?')
+        : source.file === undefined && !source.src.toLowerCase().startsWith('magnet:?'),
+    'Проверьте тип источника',
+  );
 export const trackSchema = z.object({
   src: mediaUrlSchema,
   kind: z.enum(['captions', 'subtitles']),

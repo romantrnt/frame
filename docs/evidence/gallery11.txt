@@ -1,0 +1,4 @@
+touch stack, independent lists and removal OK
+touch gallery and lightbox OK
+grid URL, film strip and top OK
+reduced motion and artwork recovery OK

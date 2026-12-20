@@ -1,0 +1,17 @@
+test_direct_copy_and_webvtt (test_prepare.PrepareTests.test_direct_copy_and_webvtt) ... ok
+test_existing_directory_playlist_and_size_unchanged (test_prepare.PrepareTests.test_existing_directory_playlist_and_size_unchanged) ... ok
+test_mkv_remux_and_ac3_audio_transcode (test_prepare.PrepareTests.test_mkv_remux_and_ac3_audio_transcode) ... ok
+test_mp4_moov_relocation (test_prepare.PrepareTests.test_mp4_moov_relocation) ... ok
+test_video_transcode_requires_explicit_flag (test_prepare.PrepareTests.test_video_transcode_requires_explicit_flag) ... ok
+test_webm_direct_play_and_muxer_output_limit (test_prepare.PrepareTests.test_webm_direct_play_and_muxer_output_limit) ... ok
+test_public_peer_filter (test_stream_engine.RangeTests.test_public_peer_filter) ... ok
+test_single_ranges (test_stream_engine.RangeTests.test_single_ranges) ... ok
+test_authorization_and_missing_peers (test_stream_engine.ServiceTests.test_authorization_and_missing_peers) ... ok
+test_metadata_validation_keeps_seed_until_video_download (test_stream_engine.ServiceTests.test_metadata_validation_keeps_seed_until_video_download) ... ok
+test_real_peer_range_episode_and_cleanup (test_stream_engine.ServiceTests.test_real_peer_range_episode_and_cleanup) ... BitTorrent payload: 212992 / 6759287 file bytes
+ok
+
+----------------------------------------------------------------------
+Ran 11 tests in 17.592s
+
+OK

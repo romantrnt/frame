@@ -1,3 +1,4 @@
+import { Patron } from './Projectionist';
 import {
   memo,
   useEffect,
@@ -10,8 +11,7 @@ import {
 import { Link } from 'react-router-dom';
 import {
   Play,
-  Plus,
-  Check,
+  Bookmark,
   ArrowRight,
   ChevronLeft,
   ChevronRight,
@@ -31,7 +31,8 @@ export function Artwork({
   sizes = '(max-width: 600px) 50vw, (max-width: 1000px) 33vw, 20vw',
   ...props
 }: Omit<ImgHTMLAttributes<HTMLImageElement>, 'src'> & { src: string; priority?: boolean }) {
-  const [failed, setFailed] = useState(false);
+  const [broken, setBroken] = useState('');
+  const failed = broken === src;
   const asset = images[src];
   return (
     <img
@@ -49,7 +50,11 @@ export function Artwork({
       loading={priority ? 'eager' : 'lazy'}
       fetchPriority={priority ? 'high' : 'auto'}
       decoding="async"
-      onError={() => setFailed(true)}
+      onError={(e) => {
+        if (asset && !failed) setBroken(src);
+        else if (!e.currentTarget.src.endsWith('/assets/fallback.svg'))
+          e.currentTarget.src = '/assets/fallback.svg';
+      }}
     />
   );
 }
@@ -84,12 +89,14 @@ export const PosterCard = memo(function PosterCard({
   toggleLibrary,
   index,
   landscape = false,
+  later = false,
 }: {
   show: Show;
   library: string[];
   toggleLibrary: (id: string) => void;
   index?: number;
   landscape?: boolean;
+  later?: boolean;
 }) {
   const saved = library.includes(show.id);
   const prefetch = () => {
@@ -114,9 +121,11 @@ export const PosterCard = memo(function PosterCard({
             <Play size={22} fill="currentColor" />
           </span>
         </Link>
-        <span className="rating" aria-label={`Рейтинг ${show.rating.toFixed(1)} из 10`}>
-          {show.rating.toFixed(1)}
-        </span>
+        {show.rating > 0 && (
+          <span className="rating" aria-label={`Рейтинг ${show.rating.toFixed(1)} из 10`}>
+            {show.rating.toFixed(1)}
+          </span>
+        )}
         {index !== undefined && (
           <span className="rank" aria-hidden="true">
             {index + 1}
@@ -127,11 +136,17 @@ export const PosterCard = memo(function PosterCard({
           className={`save-small ${saved ? 'saved' : ''}`}
           aria-pressed={saved}
           aria-label={
-            saved ? `Убрать ${show.title} из коллекции` : `Добавить ${show.title} в коллекцию`
+            later
+              ? saved
+                ? 'Убрать «' + show.title + '» из очереди'
+                : 'Смотреть позже · ' + show.title
+              : saved
+                ? `Убрать ${show.title} из коллекции`
+                : `Добавить ${show.title} в коллекцию`
           }
           onClick={() => toggleLibrary(show.id)}
         >
-          {saved ? <Check size={19} /> : <Plus size={19} />}
+          <Bookmark size={18} fill={saved ? 'currentColor' : 'none'} />
         </button>
       </div>
       <Link className="poster-title" to={`/title/${show.id}`}>
@@ -140,7 +155,8 @@ export const PosterCard = memo(function PosterCard({
       <p className="poster-meta">
         <span>{show.year}</span>
         <span>{show.genres[0]}</span>
-        <span>{show.age}</span>
+        {show.age && <span>{show.age}</span>}
+        {!show.episodes.some((e) => e.availability === 'available') && <span>Без видео</span>}
       </p>
     </article>
   );
@@ -291,7 +307,7 @@ export function LoadError({
 }) {
   return (
     <div className="empty-state" role="alert">
-      <Film size={32} aria-hidden="true" />
+      <Patron pose="booth" />
       <h2>{title}</h2>
       <p>Проверь соединение и попробуй ещё раз.</p>
       <button className="btn btn-secondary" onClick={retry}>

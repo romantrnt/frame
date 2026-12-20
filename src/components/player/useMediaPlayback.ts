@@ -1,12 +1,33 @@
+import { chooseDirect, rememberSource } from './suitability';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type Hls from 'hls.js';
 import { getPlayback, type PlaybackManifest } from '../../services/api';
 import { getResumePosition, saveHistoryProgress } from '../../stores/history';
 import { loadPreferences } from '../../stores/preferences';
+import {
+  connectEngine,
+  connectWebTorrent,
+  type TransferStats,
+  type Transport,
+  type TransportFile,
+} from './transports';
 
 export type MediaStatus =
-  'loading' | 'ready' | 'playing' | 'paused' | 'buffering' | 'ended' | 'error';
+  | 'loading'
+  | 'choose'
+  | 'connecting'
+  | 'ready'
+  | 'playing'
+  | 'paused'
+  | 'buffering'
+  | 'ended'
+  | 'error';
+type Selection = { index: number; mode: Transport; token?: string; file?: number };
 type Choice = { id: string; label: string };
+type NativeAudioTrack = { enabled: boolean; label: string; language: string };
+type NativeAudioTracks = EventTarget & ArrayLike<NativeAudioTrack>;
+const nativeAudioTracks = (video: HTMLVideoElement) =>
+  (video as HTMLVideoElement & { audioTracks?: NativeAudioTracks }).audioTracks;
 type MediaState = {
   status: MediaStatus;
   manifest: PlaybackManifest | null;
@@ -24,11 +45,27 @@ type MediaState = {
   audioTrack: string;
   captions: Choice[];
   caption: string;
+  sourceIndex: number;
+  transport: Transport;
+  stats: TransferStats;
+  files: TransportFile[];
+  connectNotice: string;
+  previewUrl?: string;
 };
 
 const finite = (value: number, fallback = 0) => (Number.isFinite(value) ? value : fallback);
 const clamp = (value: number, min: number, max: number) =>
   Math.min(max, Math.max(min, finite(value)));
+const playbackSpeeds = [0.5, 0.75, 1, 1.25, 1.5, 1.75, 2];
+
+function savedSpeed() {
+  try {
+    const speed = Number(localStorage.getItem('frame:playbackSpeed'));
+    return playbackSpeeds.includes(speed) ? speed : 1;
+  } catch {
+    return 1;
+  }
+}
 
 export function formatPlaybackTime(value: number): string {
   const seconds = Math.max(0, Math.floor(finite(value)));
@@ -50,7 +87,7 @@ function initialState(): MediaState {
     started: false,
     volume,
     muted: false,
-    speed: 1,
+    speed: savedSpeed(),
     error: null,
     qualities: [],
     quality: '-1',
@@ -58,6 +95,11 @@ function initialState(): MediaState {
     audioTrack: '0',
     captions: [],
     caption: 'off',
+    sourceIndex: 0,
+    transport: 'direct',
+    stats: {},
+    files: [],
+    connectNotice: '',
   };
 }
 
@@ -74,12 +116,44 @@ export function useMediaPlayback(
   const stateRef = useRef(state);
   stateRef.current = state;
   const [attempt, setAttempt] = useState(0);
+  const identity = `${showId}:${season}:${episode}`;
+  const [selected, select] = useState<(Selection & { identity: string }) | null>(null);
+  const selection = selected?.identity === identity ? selected : null;
+  const cachedManifest = useRef<{
+    identity: string;
+    attempt: number;
+    value: PlaybackManifest;
+  } | null>(null);
+  const selectSource = useCallback(
+    (index: number, mode: Transport = 'direct', token?: string) => {
+      select({ identity, index, mode, token });
+    },
+    [identity],
+  );
+  const selectFile = useCallback(
+    (file: number) => {
+      select((previous) => (previous?.identity === identity ? { ...previous, file } : previous));
+    },
+    [identity],
+  );
+  const retry = useCallback(() => setAttempt((value) => value + 1), []);
+
+  useEffect(() => {
+    const restored = (event: PageTransitionEvent) => {
+      if (event.persisted) retry();
+    };
+    window.addEventListener('pageshow', restored);
+    return () => window.removeEventListener('pageshow', restored);
+  }, [retry]);
 
   useEffect(() => {
     const video = videoRef.current;
     if (!video) return;
     const controller = new AbortController();
+    const transport = new AbortController();
     let disposed = false;
+    let terminal = false;
+    let directUrl = '';
     let restored = false;
     let hasPlayed = false;
     let lastSave = 0;
@@ -88,7 +162,10 @@ export function useMediaPlayback(
     let captionsInitialized = false;
     const preferences = loadPreferences();
     let recoveryTimer: ReturnType<typeof setTimeout> | undefined;
-    shouldPlay.current = autoplay;
+    let mediaTimer: ReturnType<typeof setTimeout> | undefined;
+    let pauseTimer: ReturnType<typeof setTimeout> | undefined;
+    const mode = selection?.mode ?? 'direct';
+    shouldPlay.current = autoplay || Boolean(selection && mode !== 'direct');
     const update = (patch: Partial<MediaState>) => {
       if (!disposed) setState((previous) => ({ ...previous, ...patch }));
     };
@@ -103,8 +180,15 @@ export function useMediaPlayback(
       qualities: [],
       quality: '-1',
       audioTracks: [],
+      audioTrack: '0',
       captions: [],
       caption: 'off',
+      sourceIndex: selection?.index ?? 0,
+      transport: mode,
+      stats: {},
+      files: [],
+      connectNotice: '',
+      previewUrl: undefined,
     });
     video.volume = stateRef.current.volume;
     video.muted = stateRef.current.muted;
@@ -121,10 +205,48 @@ export function useMediaPlayback(
       });
       lastSave = Date.now();
     };
+    const clearMediaTimer = () => {
+      clearTimeout(mediaTimer);
+      mediaTimer = undefined;
+    };
+    const releaseTransport = () => {
+      clearTimeout(pauseTimer);
+      clearMediaTimer();
+      transport.abort();
+    };
+    const destroyHls = () => {
+      clearTimeout(recoveryTimer);
+      hlsRef.current?.destroy();
+      hlsRef.current = null;
+    };
+    const fail = (message: string) => {
+      if (disposed || terminal) return;
+      terminal = true;
+      if (directUrl) rememberSource(directUrl, false);
+      persist();
+      releaseTransport();
+      destroyHls();
+      video.pause();
+      video.removeAttribute('src');
+      video.load();
+      update({ status: 'error', error: message, duration: 0 });
+    };
+    const armMediaTimer = () => {
+      if (mediaTimer !== undefined) return;
+      mediaTimer = setTimeout(
+        () =>
+          fail(
+            mode === 'direct'
+              ? 'Источник не прислал данные вовремя. Проверьте соединение или выберите другой источник.'
+              : 'Раздающие не успевают присылать данные. Повторите подключение или выберите другой источник.',
+          ),
+        28_000,
+      );
+    };
     const requestPlay = () => {
-      if (disposed || !shouldPlay.current) return;
+      if (disposed || terminal || !shouldPlay.current) return;
       void video.play().catch((error: unknown) => {
-        if (disposed) return;
+        if (disposed || terminal) return;
         if (
           error instanceof DOMException &&
           (error.name === 'NotAllowedError' || error.name === 'AbortError')
@@ -133,10 +255,11 @@ export function useMediaPlayback(
           update({ status: hasPlayed ? 'paused' : 'ready' });
           return;
         }
-        update({ status: 'error', error: 'Не удалось начать воспроизведение.' });
+        fail('Не удалось начать воспроизведение.');
       });
     };
     const metadata = () => {
+      if (terminal) return;
       const duration = finite(video.duration);
       update({
         duration,
@@ -192,12 +315,16 @@ export function useMediaPlayback(
       }
     };
     const canPlay = () => {
+      if (terminal) return;
+      clearMediaTimer();
       metadata();
       syncCaptions();
+      syncNativeAudio();
       if (video.paused) update({ status: hasPlayed ? 'paused' : 'ready' });
       requestPlay();
     };
     const timeUpdate = () => {
+      if (terminal) return;
       let buffered = 0;
       for (let index = 0; index < video.buffered.length; index += 1) {
         if (video.buffered.start(index) <= video.currentTime) buffered = video.buffered.end(index);
@@ -206,37 +333,82 @@ export function useMediaPlayback(
       if (Date.now() - lastSave >= 5000) persist();
     };
     const playing = () => {
+      if (terminal) return;
+      clearMediaTimer();
+      clearTimeout(pauseTimer);
       hasPlayed = true;
+      if (directUrl) rememberSource(directUrl, true);
       shouldPlay.current = true;
       update({ started: true, status: 'playing', error: null });
     };
     const paused = () => {
+      if (terminal) return;
       shouldPlay.current = false;
+      if (hasPlayed) clearMediaTimer();
       persist();
       if (!video.ended) update({ status: hasPlayed ? 'paused' : 'ready' });
+      if (mode !== 'direct' && hasPlayed && !video.ended) {
+        clearTimeout(pauseTimer);
+        pauseTimer = setTimeout(
+          () =>
+            fail('P2P-соединение закрыто после паузы. Повторите подключение, чтобы продолжить.'),
+          120_000,
+        );
+      }
     };
     const waiting = () => {
-      if (hasPlayed || shouldPlay.current) update({ status: 'buffering' });
+      if (terminal || (!hasPlayed && !shouldPlay.current)) return;
+      if (video.paused && !shouldPlay.current) return;
+      update({ status: 'buffering' });
+      armMediaTimer();
     };
     const ended = () => {
+      if (terminal) return;
       shouldPlay.current = false;
       persist();
       update({ status: 'ended', currentTime: finite(video.duration) });
+      if (mode !== 'direct') {
+        terminal = true;
+        if (directUrl) rememberSource(directUrl, false);
+        releaseTransport();
+      }
     };
     const failed = () => {
       if (controller.signal.aborted || video.error?.code === MediaError.MEDIA_ERR_ABORTED) return;
-      update({
-        status: 'error',
-        error:
-          video.error?.code === MediaError.MEDIA_ERR_NETWORK
-            ? 'Соединение с видео прервалось.'
+      fail(
+        video.error?.code === MediaError.MEDIA_ERR_NETWORK
+          ? 'Соединение с видео прервалось.'
+          : video.error?.code === MediaError.MEDIA_ERR_DECODE ||
+              video.error?.code === MediaError.MEDIA_ERR_SRC_NOT_SUPPORTED
+            ? 'Браузер не смог прочитать формат видео. Выберите другой источник.'
             : 'Не удалось загрузить это видео.',
-      });
+      );
     };
     const volumeChanged = () => update({ volume: video.volume, muted: video.muted });
     const rateChanged = () => update({ speed: video.playbackRate });
+    const nativeTracks = nativeAudioTracks(video);
+    const syncNativeAudio = () => {
+      if (hlsRef.current || !nativeTracks) return;
+      const tracks = Array.from(nativeTracks);
+      update({
+        audioTracks: tracks.map((track, index) => ({
+          id: String(index),
+          label: track.label || track.language || `Дорожка ${index + 1}`,
+        })),
+        audioTrack: String(
+          Math.max(
+            0,
+            tracks.findIndex((track) => track.enabled),
+          ),
+        ),
+      });
+    };
     const visibilityChanged = () => {
       if (document.visibilityState === 'hidden') persist();
+    };
+    const pageHidden = () => {
+      persist();
+      if (mode !== 'direct') releaseTransport();
     };
     const listeners: [string, EventListener][] = [
       ['loadedmetadata', metadata],
@@ -255,18 +427,72 @@ export function useMediaPlayback(
     ];
     listeners.forEach(([name, listener]) => video.addEventListener(name, listener));
     video.textTracks.addEventListener('addtrack', syncCaptions);
-    window.addEventListener('pagehide', persist);
+    nativeTracks?.addEventListener?.('addtrack', syncNativeAudio);
+    nativeTracks?.addEventListener?.('change', syncNativeAudio);
+    window.addEventListener('pagehide', pageHidden);
     document.addEventListener('visibilitychange', visibilityChanged);
 
     const load = async () => {
       try {
-        const manifest = await getPlayback(showId, season, episode, controller.signal);
+        const cached = cachedManifest.current;
+        const manifest =
+          cached?.identity === identity && cached.attempt === attempt
+            ? cached.value
+            : await getPlayback(showId, season, episode, controller.signal);
         if (disposed) return;
-        update({ manifest });
-        const source = manifest.sources[0];
+        cachedManifest.current = { identity, attempt, value: manifest };
+        const sourceIndex = selection?.index ?? chooseDirect(manifest.sources, video);
+        update({ manifest, sourceIndex });
+        const source = manifest.sources[sourceIndex];
         if (!source) throw new Error('Источник видео недоступен.');
+        if (source.type === 'application/x-bittorrent') {
+          if (mode === 'direct') {
+            update({ status: 'choose' });
+            return;
+          }
+          update({ status: 'connecting' });
+          const request = {
+            source,
+            season,
+            episode,
+            file: selection?.file,
+            signal: transport.signal,
+            canPlay: (type: string) =>
+              ['video/mp4', 'video/webm'].includes(type) && Boolean(video.canPlayType(type)),
+            onStats: (stats: TransferStats) => update({ stats }),
+            onFiles: (files: TransportFile[], connectNotice: string) => {
+              releaseTransport();
+              update({
+                status: files.length ? 'choose' : 'error',
+                files,
+                connectNotice,
+                error: files.length ? null : connectNotice,
+              });
+            },
+            onError: fail,
+          };
+          const stream =
+            mode === 'browser'
+              ? await connectWebTorrent(request)
+              : await connectEngine(request, mode, selection?.token);
+          if (stream && !transport.signal.aborted && !disposed && !terminal) {
+            update({ status: 'loading' });
+            armMediaTimer();
+            if (mode === 'local') video.crossOrigin = 'anonymous';
+            video.src = stream.url;
+            video.load();
+          }
+          return;
+        }
+        armMediaTimer();
+        directUrl = source.src;
         const isHls = source.type === 'application/vnd.apple.mpegurl';
-        if (!isHls || video.canPlayType(source.type)) {
+        const nativeHls = isHls && Boolean(video.canPlayType(source.type));
+        const preferNativeHls =
+          nativeHls &&
+          (typeof MediaSource === 'undefined' || navigator.vendor === 'Apple Computer, Inc.');
+        if (!isHls || preferNativeHls) {
+          if (!isHls) update({ previewUrl: source.src });
           video.src = source.src;
           video.load();
           return;
@@ -274,8 +500,18 @@ export function useMediaPlayback(
         const { default: HlsConstructor } = await import('hls.js');
         if (disposed) return;
         if (!HlsConstructor.isSupported()) {
-          const fallback = manifest.sources.find((item) => Boolean(video.canPlayType(item.type)));
+          if (nativeHls) {
+            video.src = source.src;
+            video.load();
+            return;
+          }
+          const fallback = manifest.sources.find(
+            (item) =>
+              item.type !== 'application/x-bittorrent' && Boolean(video.canPlayType(item.type)),
+          );
           if (!fallback) throw new Error('Браузер не поддерживает этот формат видео.');
+          update({ sourceIndex: manifest.sources.indexOf(fallback), previewUrl: fallback.src });
+          directUrl = fallback.src;
           video.src = fallback.src;
           video.load();
           return;
@@ -309,6 +545,7 @@ export function useMediaPlayback(
           if (data.type === HlsConstructor.ErrorTypes.NETWORK_ERROR && recoveryCount < 2) {
             recoveryCount += 1;
             update({ status: 'buffering' });
+            armMediaTimer();
             clearTimeout(recoveryTimer);
             recoveryTimer = setTimeout(() => {
               if (!disposed) hls.startLoad();
@@ -320,20 +557,14 @@ export function useMediaPlayback(
             mediaRecoveryCount += 1;
             hls.recoverMediaError();
           } else {
-            update({
-              status: 'error',
-              error: 'Поток видео прервался. Попробуйте подключиться снова.',
-            });
+            fail('Поток видео прервался. Попробуйте подключиться снова.');
           }
         });
         hls.attachMedia(video);
         hls.loadSource(source.src);
       } catch (error: unknown) {
-        if (disposed || controller.signal.aborted) return;
-        update({
-          status: 'error',
-          error: error instanceof Error ? error.message : 'Видео сейчас недоступно.',
-        });
+        if (disposed || controller.signal.aborted || transport.signal.aborted) return;
+        fail(error instanceof Error ? error.message : 'Видео сейчас недоступно.');
       }
     };
     void load();
@@ -341,22 +572,34 @@ export function useMediaPlayback(
       persist();
       disposed = true;
       controller.abort();
-      clearTimeout(recoveryTimer);
+      releaseTransport();
       listeners.forEach(([name, listener]) => video.removeEventListener(name, listener));
       video.textTracks.removeEventListener('addtrack', syncCaptions);
-      window.removeEventListener('pagehide', persist);
+      nativeTracks?.removeEventListener?.('addtrack', syncNativeAudio);
+      nativeTracks?.removeEventListener?.('change', syncNativeAudio);
+      window.removeEventListener('pagehide', pageHidden);
       document.removeEventListener('visibilitychange', visibilityChanged);
       video.pause();
-      hlsRef.current?.destroy();
-      hlsRef.current = null;
+      destroyHls();
+      video.removeAttribute('crossorigin');
       video.removeAttribute('src');
       video.load();
     };
-  }, [showId, season, episode, attempt, autoplay]);
+  }, [showId, season, episode, identity, attempt, autoplay, selection]);
 
   const play = useCallback(() => {
     const video = videoRef.current;
     if (!video) return;
+    if (stateRef.current.status === 'ended' && stateRef.current.transport !== 'direct') {
+      retry();
+      return;
+    }
+    if (
+      !['loading', 'ready', 'playing', 'paused', 'buffering', 'ended'].includes(
+        stateRef.current.status,
+      )
+    )
+      return;
     shouldPlay.current = true;
     if (video.ended) video.currentTime = 0;
     if (!video.currentSrc && video.readyState === 0) return;
@@ -364,7 +607,7 @@ export function useMediaPlayback(
       shouldPlay.current = false;
       setState((previous) => ({ ...previous, status: previous.started ? 'paused' : 'ready' }));
     });
-  }, []);
+  }, [retry]);
   const togglePlay = useCallback(() => {
     const video = videoRef.current;
     if (!video) return;
@@ -403,7 +646,13 @@ export function useMediaPlayback(
     }
   }, []);
   const setSpeed = useCallback((speed: number) => {
-    if (videoRef.current) videoRef.current.playbackRate = clamp(speed, 0.25, 2);
+    if (!playbackSpeeds.includes(speed) || !videoRef.current) return;
+    videoRef.current.playbackRate = speed;
+    try {
+      localStorage.setItem('frame:playbackSpeed', String(speed));
+    } catch {
+      // Playback settings can still be changed with storage disabled.
+    }
   }, []);
   const setQuality = useCallback((quality: string) => {
     if (hlsRef.current) hlsRef.current.currentLevel = Number(quality);
@@ -411,6 +660,13 @@ export function useMediaPlayback(
   }, []);
   const setAudioTrack = useCallback((audioTrack: string) => {
     if (hlsRef.current) hlsRef.current.audioTrack = Number(audioTrack);
+    else if (videoRef.current) {
+      const tracks = nativeAudioTracks(videoRef.current);
+      if (tracks)
+        Array.from(tracks).forEach((track, index) => {
+          track.enabled = String(index) === audioTrack;
+        });
+    }
     setState((previous) => ({ ...previous, audioTrack }));
   }, []);
   const setCaption = useCallback((caption: string) => {
@@ -430,7 +686,6 @@ export function useMediaPlayback(
     }
     setState((previous) => ({ ...previous, caption }));
   }, []);
-  const retry = useCallback(() => setAttempt((value) => value + 1), []);
   return {
     videoRef,
     state,
@@ -445,5 +700,7 @@ export function useMediaPlayback(
     setAudioTrack,
     setCaption,
     retry,
+    selectSource,
+    selectFile,
   };
 }

@@ -1,15 +1,27 @@
-import { useCallback, useEffect, useState, type CSSProperties, type KeyboardEvent } from 'react';
+import { PlayLabel } from '../components/Resume';
+import { Stills } from './Stills';
+import { useWatchlist } from '../stores/watchlist';
+import { Dialog } from '../components/ui/Dialog';
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type CSSProperties,
+  type KeyboardEvent,
+} from 'react';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
 import {
   ArrowLeft,
   ArrowRight,
-  ArrowUpRight,
+  Clock,
   Bookmark,
   Check,
   ChevronRight,
   LoaderCircle,
   Play,
-  Plus,
+  X,
+  Heart,
   Share2,
   SkipBack,
   SkipForward,
@@ -23,6 +35,7 @@ import { Artwork, EmptyState, PosterCard, ShowLogo } from '../components/Shared'
 import { VideoPlayer } from '../components/player/VideoPlayer';
 import type { BrowseProps } from './BrowsePages';
 import './titles.css';
+import './theater.css';
 
 type Episode = Show['episodes'][number];
 type Tab = { id: string; label: string };
@@ -296,7 +309,11 @@ export function TitlePage(props: BrowseProps) {
 
 function TitleContent({ show, library, toggleLibrary, notify }: BrowseProps & { show: Show }) {
   const { catalog } = useCatalog();
-  const [tab, setTab] = useState('episodes');
+  const [tab, setTab] = useState(show.type === 'movie' ? 'about' : 'episodes');
+  const [still, setStill] = useState('');
+  const [chooseList, setChooseList] = useState(false);
+  const [trailer, setTrailer] = useState(false);
+  const { list, toggle } = useWatchlist();
   const [season, setSeason] = useState(show.availableSeasons[0] ?? 1);
   const episodes = show.episodes.filter((episode) => episode.season === season);
   const saved = library.includes(show.id);
@@ -326,7 +343,6 @@ function TitleContent({ show, library, toggleLibrary, notify }: BrowseProps & { 
   const tabs =
     show.type === 'movie'
       ? [
-          { id: 'episodes', label: 'Смотреть' },
           { id: 'about', label: 'О фильме' },
           { id: 'similar', label: 'Похожие' },
         ]
@@ -337,69 +353,127 @@ function TitleContent({ show, library, toggleLibrary, notify }: BrowseProps & { 
 
   return (
     <div className={`title-page theme-${show.id}`} style={worldStyle(show)}>
-      <WorldAtmosphere id={show.id} />
       <section className="title-hero" aria-labelledby="title-heading">
-        <Artwork src={show.backdrop} className="title-backdrop" alt="" priority sizes="100vw" />
-        <div className="title-hero-shade" />
+        <div className="bloom" aria-hidden="true">
+          <Artwork src={still || show.backdrop} sizes="50vw" />
+        </div>
+        <WorldAtmosphere id={show.id} />
+        <Stills show={show} onScene={setStill} />
         <div className="title-hero-content">
-          <Link to="/catalog" className="title-back">
-            <ArrowLeft size={17} />
-            Каталог
-          </Link>
-          <ShowLogo show={show} large />
-          <h1 id="title-heading" className="sr-only">
-            {show.title}
-          </h1>
+          {['rick', 'ladybug', 'star', 'breaking'].includes(show.id) ? (
+            <>
+              <ShowLogo show={show} large />
+              <h1 className="sr-only" id="title-heading">
+                {show.title}
+              </h1>
+            </>
+          ) : (
+            <h1 id="title-heading">{show.title}</h1>
+          )}
           <div className="title-metadata">
-            <span className="title-rating">
-              <Star size={15} fill="currentColor" />
-              {show.rating.toFixed(1)}
-            </span>
+            {show.rating > 0 && (
+              <span className="title-rating">
+                <Star size={15} fill="currentColor" />
+                {show.rating.toFixed(1)}
+              </span>
+            )}
             <span>{show.year}</span>
             <span>
               {show.type === 'series'
                 ? countLabel(show.seasons, ['сезон', 'сезона', 'сезонов'])
                 : `${show.duration} мин`}
             </span>
-            <span className="title-age">{show.age}</span>
+            {show.age && <span className="title-age">{show.age}</span>}
+            {show.genres.map((genre) => (
+              <Link key={genre} to={'/catalog?genre=' + encodeURIComponent(genre)}>
+                {genre}
+              </Link>
+            ))}
           </div>
-          <p className="title-description">{show.description}</p>
           <div className="title-actions">
             {firstEpisode ? (
               <Link className="btn btn-world" to={watchLink}>
                 <Play size={19} fill="currentColor" />
-                {resume ? 'Продолжить' : 'Смотреть'}
+                <PlayLabel resume={resume} />
               </Link>
             ) : (
-              <button className="btn btn-world" disabled>
-                Видео недоступно
-              </button>
+              <span className="no-stream">Видео недоступно</span>
             )}
             <button
-              className="btn btn-glass title-save"
-              aria-label={saved ? 'Убрать из коллекции' : 'Добавить в коллекцию'}
-              aria-pressed={saved}
-              onClick={() => toggleLibrary(show.id)}
+              type="button"
+              className="list-action"
+              aria-label="Сохранить в список"
+              title="Сохранить в список"
+              aria-haspopup="dialog"
+              onClick={() => setChooseList(true)}
             >
-              {saved ? <Check size={19} /> : <Plus size={19} />}
-              <span>{saved ? 'В коллекции' : 'В коллекцию'}</span>
+              <Bookmark
+                fill={saved || list.includes(show.id) ? 'currentColor' : 'none'}
+                size={22}
+              />
             </button>
             <button
-              className="icon-btn title-share"
+              type="button"
+              className="list-action"
               aria-label="Поделиться"
+              title="Поделиться"
               onClick={() => void shareCurrentPage(notify)}
             >
-              <Share2 size={19} />
+              <Share2 size={21} />
             </button>
           </div>
-          <div className="title-genres">
-            {show.genres.map((genre) => (
-              <Link to={`/catalog?genre=${encodeURIComponent(genre)}`} key={genre}>
-                {genre}
-                <ArrowUpRight size={13} />
-              </Link>
-            ))}
-          </div>
+          <p className="title-description">{show.description}</p>
+          {show.trailer && (
+            <button className="film-trailer" onClick={() => setTrailer(true)}>
+              <Play size={16} fill="currentColor" />
+              Трейлер
+            </button>
+          )}
+          {chooseList && (
+            <Dialog
+              open
+              label="Сохранить в список"
+              className="list-dialog"
+              onClose={() => setChooseList(false)}
+            >
+              <div>
+                <strong>{show.title}</strong>
+                <button aria-label="Закрыть" onClick={() => setChooseList(false)}>
+                  <X size={20} />
+                </button>
+              </div>
+              <button aria-pressed={saved} onClick={() => toggleLibrary(show.id)}>
+                <Heart size={20} />
+                Избранное{saved && <Check size={19} />}
+              </button>
+              <button
+                aria-pressed={list.includes(show.id)}
+                onClick={() => {
+                  try {
+                    toggle(show.id);
+                  } catch {
+                    notify('Не удалось сохранить фильм');
+                  }
+                }}
+              >
+                <Clock size={20} />
+                Смотреть позже{list.includes(show.id) && <Check size={19} />}
+              </button>
+            </Dialog>
+          )}
+          {show.trailer && trailer && (
+            <Dialog
+              open
+              onClose={() => setTrailer(false)}
+              label="Трейлер"
+              className="trailer-dialog"
+            >
+              <button className="btn" onClick={() => setTrailer(false)}>
+                Закрыть
+              </button>
+              <video src={show.trailer} autoPlay playsInline controls />
+            </Dialog>
+          )}
         </div>
       </section>
 
@@ -458,12 +532,46 @@ function TitleContent({ show, library, toggleLibrary, notify }: BrowseProps & { 
           {tab === 'about' && (
             <div className="title-about">
               <div>
-                <h2>{show.type === 'series' ? 'О сериале' : 'О фильме'}</h2>
-                <p>{show.description}</p>
-                <h3>В главных ролях</h3>
+                {show.tagline && show.tagline !== show.description && <h2>{show.tagline}</h2>}
+                {show.tvmazeId && (
+                  <p>
+                    Данные и изображения{' '}
+                    <a
+                      href={'https://www.tvmaze.com/shows/' + show.tvmazeId}
+                      rel="noreferrer"
+                      target="_blank"
+                    >
+                      <u>TVmaze</u>
+                    </a>{' '}
+                    ·{' '}
+                    <a
+                      href="https://creativecommons.org/licenses/by-sa/4.0/"
+                      target="_blank"
+                      rel="noreferrer"
+                    >
+                      CC BY-SA
+                    </a>
+                    , с изменениями
+                  </p>
+                )}
+                {!!show.directors?.length && (
+                  <>
+                    <h3>Режиссура</h3>
+                    <ul className="title-cast">
+                      {show.directors.map((name) => (
+                        <li key={name}>
+                          <Link to={'/person/' + encodeURIComponent(name)}>{name}</Link>
+                        </li>
+                      ))}
+                    </ul>
+                  </>
+                )}
+                {show.cast.length > 0 && <h3>В главных ролях</h3>}
                 <ul className="title-cast">
                   {show.cast.map((name) => (
-                    <li key={name}>{name}</li>
+                    <li key={name}>
+                      <Link to={'/person/' + encodeURIComponent(name)}>{name}</Link>
+                    </li>
                   ))}
                 </ul>
               </div>
@@ -482,7 +590,7 @@ function TitleContent({ show, library, toggleLibrary, notify }: BrowseProps & { 
                 </div>
                 <div>
                   <dt>Возрастной рейтинг</dt>
-                  <dd>{show.age}</dd>
+                  <dd>{show.age || 'Не указан'}</dd>
                 </div>
               </dl>
             </div>
@@ -526,16 +634,49 @@ function WatchContent({ show, library, toggleLibrary, notify }: BrowseProps & { 
   const episodes = show.episodes.filter((episode) => episode.season === season);
   const requestedEpisode = Number(params.get('episode') ?? 0);
   const selected = episodes.find((episode) => episode.episode === requestedEpisode) ?? episodes[0];
-  const currentIndex = episodes.findIndex((episode) => episode.id === selected?.id);
-  const next = episodes
+  const ordered = [...show.episodes].sort((a, b) => a.season - b.season || a.episode - b.episode);
+  const currentIndex = ordered.findIndex((episode) => episode.id === selected?.id);
+  const next = ordered
     .slice(currentIndex + 1)
     .find((episode) => episode.availability !== 'unavailable');
-  const previous = episodes
+  const previous = ordered
     .slice(0, currentIndex)
     .reverse()
     .find((episode) => episode.availability !== 'unavailable');
   const [panel, setPanel] = useState('episodes');
   const [theater, setTheater] = useState(false);
+  const desktopTheater = '(min-width: 760px) and (hover: hover) and (pointer: fine)';
+  const [theaterAvailable, setTheaterAvailable] = useState(
+    () => window.matchMedia(desktopTheater).matches,
+  );
+  const watchRef = useRef<HTMLDivElement>(null);
+  const exitRef = useRef<HTMLButtonElement>(null);
+  const wasTheater = useRef(false);
+  const normalScroll = useRef(0);
+  useEffect(() => {
+    const query = window.matchMedia(desktopTheater);
+    const update = () => {
+      setTheaterAvailable(query.matches);
+      if (!query.matches) setTheater(false);
+    };
+    query.addEventListener('change', update);
+    return () => query.removeEventListener('change', update);
+  }, []);
+  useEffect(() => {
+    if (theater) {
+      window.scrollTo({ top: 0, behavior: 'instant' });
+      exitRef.current?.focus({ preventScroll: true });
+    } else if (wasTheater.current) {
+      window.scrollTo({ top: normalScroll.current, behavior: 'instant' });
+      const button = watchRef.current?.querySelector<HTMLElement>('.fp-theater-toggle');
+      if (button && !button.closest('[inert]')) button.focus({ preventScroll: true });
+      else
+        watchRef.current
+          ?.querySelector<HTMLElement>('.watch-heading a')
+          ?.focus({ preventScroll: true });
+    }
+    wasTheater.current = theater;
+  }, [theater]);
   const [autoNext, setAutoNext] = useState(() => loadPreferences().autoplay);
   const saved = library.includes(show.id);
   const selectEpisode = useCallback(
@@ -551,7 +692,10 @@ function WatchContent({ show, library, toggleLibrary, notify }: BrowseProps & { 
   const nextEpisode = useCallback(() => {
     if (next) selectEpisode(next, true);
   }, [next, selectEpisode]);
-  const toggleTheater = useCallback(() => setTheater((value) => !value), []);
+  const toggleTheater = useCallback(() => {
+    if (!theater && theaterAvailable) normalScroll.current = window.scrollY;
+    setTheater(!theater && theaterAvailable);
+  }, [theater, theaterAvailable]);
   const updateAutoNext = (enabled: boolean) => {
     setAutoNext(enabled);
     void savePreferences({ ...loadPreferences(), autoplay: enabled }).catch(() =>
@@ -561,7 +705,7 @@ function WatchContent({ show, library, toggleLibrary, notify }: BrowseProps & { 
   useEffect(() => {
     document.title = `${selected?.title ?? show.title} — FRAME`;
   }, [show.title, selected?.title]);
-  if (!selected)
+  if (!selected || selected.availability === 'unavailable')
     return (
       <div className="title-route-state">
         <EmptyState
@@ -580,26 +724,37 @@ function WatchContent({ show, library, toggleLibrary, notify }: BrowseProps & { 
 
   return (
     <div
-      className={`watch-page theme-${show.id}${theater ? ' watch-theater' : ''}`}
+      ref={watchRef}
+      className={`watch-page ${show.type === 'movie' ? 'watch-movie' : ''} theme-${show.id}${theater ? ' watch-theater' : ''}`}
       style={worldStyle(show)}
     >
       <div className="watch-backdrop">
         <Artwork src={show.backdrop} alt="" sizes="100vw" />
       </div>
       <WorldAtmosphere id={show.id} />
+      {theater && (
+        <div className="watch-cinema-bar">
+          <span>{selected.title}</span>
+          <button type="button" ref={exitRef} className="watch-cinema-exit" onClick={toggleTheater}>
+            Выйти из кинозала
+          </button>
+        </div>
+      )}
       <div className="watch-content">
         <header className="watch-heading">
           <Link to={`/title/${show.id}`} className="title-back">
             <ArrowLeft size={18} />
-            <span>{show.title}</span>
+            <span>{show.type === 'movie' ? 'К описанию' : show.title}</span>
           </Link>
-          <Link
-            to={`/title/${show.id}`}
-            aria-label={`О тайтле ${show.title}`}
-            className="watch-logo"
-          >
-            <ShowLogo show={show} />
-          </Link>
+          {show.type === 'series' && (
+            <Link
+              to={`/title/${show.id}`}
+              aria-label={`О тайтле ${show.title}`}
+              className="watch-logo"
+            >
+              <ShowLogo show={show} />
+            </Link>
+          )}
         </header>
         <div className="watch-layout">
           <div className="watch-video-column">
@@ -610,11 +765,12 @@ function WatchContent({ show, library, toggleLibrary, notify }: BrowseProps & { 
               episode={selected.episode}
               title={selected.title}
               poster={selected.thumbnail || show.backdrop}
-              autoplay={params.get('autoplay') === '1'}
+              autoplay={params.get('autoplay') !== '0'}
               autoNext={autoNext}
               nextTitle={next?.title}
               onNext={nextEpisode}
               theater={theater}
+              theaterAvailable={theaterAvailable}
               onTheaterChange={toggleTheater}
             />
             <div className="watch-episode-info">
@@ -626,7 +782,7 @@ function WatchContent({ show, library, toggleLibrary, notify }: BrowseProps & { 
                       Сезон {season}, серия {selected.episode + 1}
                     </span>
                   )}
-                  <span className="title-age">{show.age}</span>
+                  {show.age && <span className="title-age">{show.age}</span>}
                   {selected.durationSeconds && (
                     <span>{Math.round(selected.durationSeconds / 60)} мин</span>
                   )}
@@ -644,7 +800,7 @@ function WatchContent({ show, library, toggleLibrary, notify }: BrowseProps & { 
                 </button>
                 <button
                   className="icon-btn"
-                  aria-label="Поделиться серией"
+                  aria-label="Поделиться"
                   onClick={() => void shareCurrentPage(notify)}
                 >
                   <Share2 size={19} />
@@ -683,132 +839,165 @@ function WatchContent({ show, library, toggleLibrary, notify }: BrowseProps & { 
             </div>
           </div>
 
-          <aside className="watch-sidebar" aria-label="Навигация по тайтлу">
-            <Tabs
-              tabs={panelTabs}
-              active={panel}
-              onChange={setPanel}
-              prefix="watch"
-              label="Панель просмотра"
-            />
-            {panelTabs
-              .filter((item) => item.id !== panel)
-              .map((item) => (
-                <div
-                  key={item.id}
-                  hidden
-                  id={`watch-panel-${item.id}`}
-                  role="tabpanel"
-                  aria-labelledby={`watch-tab-${item.id}`}
-                />
-              ))}
-            <div
-              className="watch-sidebar-panel"
-              role="tabpanel"
-              id={`watch-panel-${panel}`}
-              aria-labelledby={`watch-tab-${panel}`}
-              tabIndex={0}
-            >
-              {panel === 'episodes' && (
-                <>
-                  {show.type === 'series' && (
-                    <div className="watch-season-heading">
-                      <SeasonSelect
-                        show={show}
-                        value={season}
-                        onChange={(value) => {
-                          const first = show.episodes.find((episode) => episode.season === value);
-                          if (first) selectEpisode(first);
-                        }}
-                      />
-                      <span>{countLabel(episodes.length, ['серия', 'серии', 'серий'])}</span>
+          {show.type === 'series' && (
+            <aside className="watch-sidebar" aria-label="Навигация по тайтлу">
+              <Tabs
+                tabs={panelTabs}
+                active={panel}
+                onChange={setPanel}
+                prefix="watch"
+                label="Панель просмотра"
+              />
+              {panelTabs
+                .filter((item) => item.id !== panel)
+                .map((item) => (
+                  <div
+                    key={item.id}
+                    hidden
+                    id={`watch-panel-${item.id}`}
+                    role="tabpanel"
+                    aria-labelledby={`watch-tab-${item.id}`}
+                  />
+                ))}
+              <div
+                className="watch-sidebar-panel"
+                role="tabpanel"
+                id={`watch-panel-${panel}`}
+                aria-labelledby={`watch-tab-${panel}`}
+                tabIndex={0}
+              >
+                {panel === 'episodes' && (
+                  <>
+                    {show.type === 'series' && (
+                      <div className="watch-season-heading">
+                        <SeasonSelect
+                          show={show}
+                          value={season}
+                          onChange={(value) => {
+                            const first = show.episodes.find(
+                              (episode) =>
+                                episode.season === value && episode.availability === 'available',
+                            );
+                            if (first) selectEpisode(first);
+                            else notify('В этом сезоне пока нет доступных серий');
+                          }}
+                        />
+                        <span>{countLabel(episodes.length, ['серия', 'серии', 'серий'])}</span>
+                      </div>
+                    )}
+                    <div className="watch-episode-list">
+                      {episodes.map((episode) => (
+                        <button
+                          key={episode.id}
+                          className={`watch-episode-row${episode.id === selected.id ? ' is-current' : ''}`}
+                          aria-current={episode.id === selected.id ? 'true' : undefined}
+                          disabled={episode.availability === 'unavailable'}
+                          onClick={() => selectEpisode(episode)}
+                        >
+                          <div className="watch-episode-thumbnail">
+                            <Artwork
+                              src={episode.thumbnail || show.backdrop}
+                              alt=""
+                              sizes="120px"
+                            />
+                            {episode.id === selected.id && <Play size={19} fill="currentColor" />}
+                          </div>
+                          <div>
+                            <strong>
+                              {episode.episode + 1}. {episode.title}
+                            </strong>
+                            <span>
+                              {episode.availability === 'unavailable'
+                                ? 'Недоступно'
+                                : episode.id === selected.id
+                                  ? 'Сейчас'
+                                  : episode.durationSeconds
+                                    ? `${Math.round(episode.durationSeconds / 60)} мин`
+                                    : `${episode.season} сезон`}
+                            </span>
+                          </div>
+                        </button>
+                      ))}
                     </div>
-                  )}
-                  <div className="watch-episode-list">
-                    {episodes.map((episode) => (
-                      <button
-                        key={episode.id}
-                        className={`watch-episode-row${episode.id === selected.id ? ' is-current' : ''}`}
-                        aria-current={episode.id === selected.id ? 'true' : undefined}
-                        disabled={episode.availability === 'unavailable'}
-                        onClick={() => selectEpisode(episode)}
-                      >
-                        <div className="watch-episode-thumbnail">
-                          <Artwork src={episode.thumbnail || show.backdrop} alt="" sizes="120px" />
-                          {episode.id === selected.id && <Play size={19} fill="currentColor" />}
-                        </div>
-                        <div>
-                          <strong>
-                            {episode.episode + 1}. {episode.title}
-                          </strong>
-                          <span>
-                            {episode.availability === 'unavailable'
-                              ? 'Недоступно'
-                              : episode.id === selected.id
-                                ? 'Сейчас'
-                                : episode.durationSeconds
-                                  ? `${Math.round(episode.durationSeconds / 60)} мин`
-                                  : `${episode.season} сезон`}
-                          </span>
-                        </div>
-                      </button>
-                    ))}
+                    {show.type === 'series' && (
+                      <label className="watch-auto-next">
+                        <span>
+                          <SkipForward size={17} />
+                          Следующая серия автоматически
+                        </span>
+                        <input
+                          type="checkbox"
+                          checked={autoNext}
+                          onChange={(event) => updateAutoNext(event.target.checked)}
+                        />
+                        <span className="watch-switch" aria-hidden="true" />
+                      </label>
+                    )}
+                  </>
+                )}
+                {panel === 'about' && (
+                  <div className="watch-about">
+                    <h2>{show.title}</h2>
+                    <div className="title-metadata">
+                      {show.rating > 0 && (
+                        <span className="title-rating">
+                          <Star size={14} fill="currentColor" />
+                          {show.rating.toFixed(1)}
+                        </span>
+                      )}
+                      <span>{show.year}</span>
+                      <span>{show.age}</span>
+                    </div>
+                    <p>{show.description}</p>
+                    {show.tvmazeId && (
+                      <p>
+                        Данные и изображения{' '}
+                        <a
+                          href={'https://www.tvmaze.com/shows/' + show.tvmazeId}
+                          rel="noreferrer"
+                          target="_blank"
+                        >
+                          <u>TVmaze</u>
+                        </a>{' '}
+                        ·{' '}
+                        <a
+                          href="https://creativecommons.org/licenses/by-sa/4.0/"
+                          target="_blank"
+                          rel="noreferrer"
+                        >
+                          CC BY-SA
+                        </a>
+                        , с изменениями
+                      </p>
+                    )}
+                    <Link to={`/title/${show.id}`}>
+                      Подробнее
+                      <ArrowRight size={16} />
+                    </Link>
                   </div>
-                  {show.type === 'series' && (
-                    <label className="watch-auto-next">
-                      <span>
-                        <SkipForward size={17} />
-                        Следующая серия автоматически
-                      </span>
-                      <input
-                        type="checkbox"
-                        checked={autoNext}
-                        onChange={(event) => updateAutoNext(event.target.checked)}
-                      />
-                      <span className="watch-switch" aria-hidden="true" />
-                    </label>
-                  )}
-                </>
-              )}
-              {panel === 'about' && (
-                <div className="watch-about">
-                  <h2>{show.title}</h2>
-                  <div className="title-metadata">
-                    <span className="title-rating">
-                      <Star size={14} fill="currentColor" />
-                      {show.rating.toFixed(1)}
-                    </span>
-                    <span>{show.year}</span>
-                    <span>{show.age}</span>
+                )}
+                {panel === 'similar' && (
+                  <div className="watch-related">
+                    {catalog
+                      .filter((item) => item.id !== show.id)
+                      .slice(0, 5)
+                      .map((item) => (
+                        <Link to={`/title/${item.id}`} key={item.id}>
+                          <Artwork src={item.poster} alt="" sizes="55px" />
+                          <div>
+                            <strong>{item.title}</strong>
+                            <span>
+                              {item.year} · {item.genres[0]}
+                            </span>
+                          </div>
+                          <ChevronRight size={18} />
+                        </Link>
+                      ))}
                   </div>
-                  <p>{show.description}</p>
-                  <Link to={`/title/${show.id}`}>
-                    Подробнее
-                    <ArrowRight size={16} />
-                  </Link>
-                </div>
-              )}
-              {panel === 'similar' && (
-                <div className="watch-related">
-                  {catalog
-                    .filter((item) => item.id !== show.id)
-                    .slice(0, 5)
-                    .map((item) => (
-                      <Link to={`/title/${item.id}`} key={item.id}>
-                        <Artwork src={item.poster} alt="" sizes="55px" />
-                        <div>
-                          <strong>{item.title}</strong>
-                          <span>
-                            {item.year} · {item.genres[0]}
-                          </span>
-                        </div>
-                        <ChevronRight size={18} />
-                      </Link>
-                    ))}
-                </div>
-              )}
-            </div>
-          </aside>
+                )}
+              </div>
+            </aside>
+          )}
         </div>
       </div>
     </div>

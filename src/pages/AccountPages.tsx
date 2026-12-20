@@ -1,6 +1,9 @@
+import { serverMode, session } from '../services/session';
+import { Management, downloadCatalog } from './Management';
 import { useEffect, useId, useMemo, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { Link, NavLink, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import {
+  Aperture,
   ArrowDownToLine,
   ArrowUpRight,
   Bookmark,
@@ -9,12 +12,12 @@ import {
   ChevronLeft,
   ChevronRight,
   CircleAlert,
+  Clapperboard,
   Film,
-  FlaskConical,
+  Glasses,
   History,
   LoaderCircle,
   Moon,
-  Orbit,
   Pencil,
   Search,
   Settings2,
@@ -41,45 +44,30 @@ type AvatarOption = {
   id: Profile['avatar'];
   name: string;
   icon: LucideIcon;
-  color: string;
-  background: string;
-  symbol: string;
 };
 export const avatarOptions: AvatarOption[] = [
   {
     id: 'orbit',
-    name: 'Профиль',
-    icon: UserRound,
-    color: '#d9dce5',
-    background: '#30333a',
-    symbol: '',
+    name: 'Хлопушка',
+    icon: Clapperboard,
   },
   {
     id: 'portal',
-    name: 'Портал',
-    icon: Orbit,
-    color: '#c5df9c',
-    background: '#293326',
-    symbol: '',
+    name: 'Объектив',
+    icon: Aperture,
   },
   {
     id: 'ladybug',
     name: 'Леди Баг',
     icon: Bug,
-    color: '#f0a4ad',
-    background: '#39272d',
-    symbol: '',
   },
-  { id: 'star', name: 'Звезда', icon: Star, color: '#e6cb90', background: '#383126', symbol: '' },
+  { id: 'star', name: 'Звезда', icon: Star },
   {
     id: 'chemistry',
-    name: 'Химия',
-    icon: FlaskConical,
-    color: '#a1d1bf',
-    background: '#25332f',
-    symbol: '',
+    name: 'Очки',
+    icon: Glasses,
   },
-  { id: 'moon', name: 'Луна', icon: Moon, color: '#aebde8', background: '#2a3040', symbol: '' },
+  { id: 'moon', name: 'Луна', icon: Moon },
 ];
 
 export function ProfileAvatar({
@@ -92,8 +80,7 @@ export function ProfileAvatar({
   const option = avatarOptions.find((avatar) => avatar.id === id) ?? avatarOptions[0];
   return (
     <span
-      className={`account-avatar account-avatar--${size}`}
-      style={{ color: option.color, backgroundColor: option.background }}
+      className={`account-avatar account-avatar--${size} account-avatar--${option.id}`}
       aria-hidden="true"
     >
       <option.icon />
@@ -121,13 +108,21 @@ function AccountNavigation() {
           <History aria-hidden="true" />
           История
         </NavLink>
-        <NavLink
-          to="/admin"
-          className={({ isActive }) => `account-nav-admin${isActive ? ' active' : ''}`}
-        >
-          <Shield aria-hidden="true" />
-          Управление
-        </NavLink>
+        {serverMode && (
+          <NavLink to="/access">
+            <UserRound aria-hidden="true" />
+            {session.user ? 'Аккаунт' : 'Войти'}
+          </NavLink>
+        )}
+        {(!serverMode || session.user?.admin) && (
+          <NavLink
+            to="/admin"
+            className={({ isActive }) => `account-nav-admin${isActive ? ' active' : ''}`}
+          >
+            <Shield aria-hidden="true" />
+            Управление
+          </NavLink>
+        )}
       </nav>
     </aside>
   );
@@ -135,29 +130,31 @@ function AccountNavigation() {
 
 function AccountLayout({
   title,
-  description,
   children,
   actions,
   wide = false,
 }: {
   title: string;
-  description?: string;
   children: ReactNode;
   actions?: ReactNode;
   wide?: boolean;
 }) {
   return (
     <div className={`page-container account-page${wide ? ' account-page--wide' : ''}`}>
-      <header className="account-heading">
-        <div>
+      <div className="account-window">
+        <header className="account-heading">
           <h1>{title}</h1>
-          {description && <p>{description}</p>}
+          <div className="account-window-actions">
+            {actions}
+            <Link to="/" className="icon-btn account-window-close" aria-label="Закрыть кабинет">
+              <X aria-hidden="true" />
+            </Link>
+          </div>
+        </header>
+        <div className="account-layout">
+          <AccountNavigation />
+          <div className="account-main">{children}</div>
         </div>
-        {actions}
-      </header>
-      <div className="account-layout">
-        <AccountNavigation />
-        <div className="account-main">{children}</div>
       </div>
     </div>
   );
@@ -368,7 +365,7 @@ function SaveBar({
           ? 'Сохранение изменений…'
           : dirty
             ? 'Есть несохранённые изменения'
-            : status || 'Нет несохранённых изменений'}
+            : status || 'Без изменений'}
       </span>
       <div>
         <button
@@ -442,16 +439,19 @@ export function ProfilePage({ notify }: PageProps) {
     setError('');
   }
   return (
-    <AccountLayout title="Профиль" description="Имя и аватар для твоей коллекции">
+    <AccountLayout title="Профиль">
       <form className="account-form" onSubmit={submit} noValidate aria-busy={busy}>
-        <section className="account-section">
-          <div className="account-section-head">
-            <h2>Основное</h2>
+        <section className="account-section account-profile-content">
+          <div className="account-viewer">
+            <ProfileAvatar id={draft.avatar} size="large" />
+            <div className="account-viewer-name">
+              <strong>{saved.name}</strong>
+              {serverMode && <span>{session.user?.username ?? 'Гостевой профиль'}</span>}
+            </div>
           </div>
           <fieldset className="account-avatar-field" disabled={busy}>
             <legend>Аватар</legend>
             <div className="account-avatar-picker">
-              <ProfileAvatar id={draft.avatar} size="large" />
               <div className="account-avatar-options">
                 {avatarOptions.map((option) => (
                   <label
@@ -637,8 +637,8 @@ export function SettingsPage({ notify }: PageProps) {
     }
   }
   return (
-    <AccountLayout title="Настройки" description="Воспроизведение и интерфейс">
-      <nav className="account-tabs" aria-label="Разделы настроек">
+    <AccountLayout title="Настройки">
+      <nav className="account-tabs account-segmented" aria-label="Разделы настроек">
         {[
           { id: 'playback', label: 'Воспроизведение' },
           { id: 'appearance', label: 'Интерфейс' },
@@ -664,7 +664,7 @@ export function SettingsPage({ notify }: PageProps) {
           <section className="account-section" aria-label="Воспроизведение">
             <PreferenceSwitch
               name="autoplay"
-              title="Автоматически следующая серия"
+              title="Следующая серия автоматически"
               description="Продолжать просмотр после окончания серии"
               checked={draft.autoplay}
               onChange={(value) => update('autoplay', value)}
@@ -1066,6 +1066,12 @@ export function AdminPage({ notify }: PageProps & { shows?: Show[] }) {
     }
   }
   function exportCatalog() {
+    if (serverMode) {
+      void downloadCatalog()
+        .then(() => notify('Экспорт подготовлен'))
+        .catch(() => setActionError('Не удалось экспортировать каталог.'));
+      return;
+    }
     const blob = new Blob(
       [JSON.stringify({ exportedAt: new Date().toISOString(), catalog: entries }, null, 2)],
       { type: 'application/json' },
@@ -1099,6 +1105,7 @@ export function AdminPage({ notify }: PageProps & { shows?: Show[] }) {
         </button>
       }
     >
+      {serverMode && <Management notify={notify} />}
       <div className="account-catalog-header">
         <div>
           <h2>Фильмы и сериалы</h2>
@@ -1241,13 +1248,19 @@ export function AdminPage({ notify }: PageProps & { shows?: Show[] }) {
                               <span>
                                 {entry.originalTitle} · {entry.year}
                               </span>
+                              <span className="account-catalog-mobile-meta">
+                                {entry.type === 'series' ? 'Сериал' : 'Фильм'}
+                                {entry.rating ? ` · ${entry.rating.toFixed(1)}` : ''}
+                              </span>
                             </div>
                           </div>
                         </td>
                         <td className="account-cell-type">
                           {entry.type === 'series' ? 'Сериал' : 'Фильм'}
                         </td>
-                        <td className="account-cell-number">{entry.rating.toFixed(1)}</td>
+                        <td className="account-cell-number">
+                          {entry.rating ? entry.rating.toFixed(1) : '—'}
+                        </td>
                         <td>
                           <button
                             type="button"

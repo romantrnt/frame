@@ -63,7 +63,7 @@ const manifest: PlaybackManifest = {
   title: 'Sintel',
   isDemo: true,
   durationSeconds: 999,
-  sources: [{ src: '/assets/demo.mp4', type: 'video/mp4' }],
+  sources: [{ src: '/films/sintel-trailer.mp4', type: 'video/mp4' }],
   tracks: [],
 };
 const props = {
@@ -113,11 +113,11 @@ afterEach(() => vi.useRealTimers());
 
 async function ready() {
   const video = document.querySelector('video')!;
-  await waitFor(() => expect(video).toHaveAttribute('src', '/assets/demo.mp4'));
+  await waitFor(() => expect(video).toHaveAttribute('src', '/films/sintel-trailer.mp4'));
   Object.defineProperties(video, {
     duration: { configurable: true, value: 52.208 },
     readyState: { configurable: true, value: 4 },
-    currentSrc: { configurable: true, value: 'http://localhost/assets/demo.mp4' },
+    currentSrc: { configurable: true, value: 'http://localhost/films/sintel-trailer.mp4' },
   });
   fireEvent.loadedMetadata(video);
   fireEvent.canPlay(video);
@@ -178,7 +178,7 @@ describe('native playback lifecycle', () => {
     await act(async () =>
       resolveFirst({ ...manifest, sources: [{ src: '/stale.mp4', type: 'video/mp4' }] }),
     );
-    expect(document.querySelector('video')).toHaveAttribute('src', '/assets/demo.mp4');
+    expect(document.querySelector('video')).toHaveAttribute('src', '/films/sintel-trailer.mp4');
   });
 
   it('retries failed manifest requests without fabricating a source', async () => {
@@ -194,6 +194,39 @@ describe('native playback lifecycle', () => {
 });
 
 describe('real and accessible controls', () => {
+  it('keeps the old TV effect off by default and restores the local switch on reopen', async () => {
+    const startVideo = async () => {
+      const video = await ready();
+      Object.defineProperties(video, {
+        videoWidth: { configurable: true, value: 640 },
+        videoHeight: { configurable: true, value: 360 },
+      });
+      fireEvent.click(screen.getByRole('button', { name: 'Воспроизвести видео' }));
+      fireEvent.click(screen.getByRole('button', { name: 'Настройки плеера' }));
+      return screen.getByRole('switch', { name: 'Эффект старого ТВ' });
+    };
+
+    const initial = render(<VideoPlayer {...props} />);
+    const off = await startVideo();
+    expect(off).not.toBeChecked();
+    expect(initial.container.querySelector('.fp-tv-overlay')).toBeNull();
+    fireEvent.click(off);
+    expect(off).toBeChecked();
+    expect(initial.container.querySelector('.fp-tv-overlay')).toHaveAttribute(
+      'aria-hidden',
+      'true',
+    );
+    initial.unmount();
+
+    const reopened = render(<VideoPlayer {...props} />);
+    const on = await startVideo();
+    expect(on).toBeChecked();
+    expect(reopened.container.querySelector('.fp-tv-overlay')).toBeInTheDocument();
+    fireEvent.click(on);
+    expect(on).not.toBeChecked();
+    expect(reopened.container.querySelector('.fp-tv-overlay')).toBeNull();
+  });
+
   it('only exposes supported media settings and changes native playback rate', async () => {
     render(<VideoPlayer {...props} />);
     const video = await ready();
@@ -247,6 +280,57 @@ describe('real and accessible controls', () => {
     expect(video.play).toHaveBeenCalledOnce();
     fireEvent.keyDown(document, { key: 'ArrowRight' });
     expect(video.currentTime).toBe(10);
+  });
+
+  it('handles physical player shortcuts when the active keyboard layout is Russian', async () => {
+    const onTheaterChange = vi.fn();
+    const savedFullscreen = Object.getOwnPropertyDescriptor(document, 'fullscreenEnabled');
+    Object.defineProperty(document, 'fullscreenEnabled', { configurable: true, value: true });
+    try {
+      const view = render(<VideoPlayer {...props} onTheaterChange={onTheaterChange} />);
+      const video = await ready();
+      const region = screen.getByRole('region', { name: /Видеоплеер/ });
+      const fullscreen = vi.fn().mockResolvedValue(undefined);
+      region.requestFullscreen = fullscreen;
+      fireEvent.keyDown(region, { key: 'а', code: 'KeyF' });
+      fireEvent.keyDown(region, { key: 'л', code: 'KeyK' });
+      fireEvent.keyDown(region, { key: 'ь', code: 'KeyM' });
+      fireEvent.keyDown(region, { key: 'е', code: 'KeyT' });
+      expect(fullscreen).toHaveBeenCalledOnce();
+      expect(video.play).toHaveBeenCalledOnce();
+      expect(video.muted).toBe(true);
+      expect(onTheaterChange).toHaveBeenCalledOnce();
+      view.rerender(
+        <VideoPlayer {...props} theaterAvailable={false} onTheaterChange={onTheaterChange} />,
+      );
+      fireEvent.keyDown(region, { key: 'е', code: 'KeyT' });
+      expect(onTheaterChange).toHaveBeenCalledOnce();
+    } finally {
+      if (savedFullscreen) Object.defineProperty(document, 'fullscreenEnabled', savedFullscreen);
+      else Reflect.deleteProperty(document, 'fullscreenEnabled');
+    }
+  });
+
+  it('lets Escape close its dialog before leaving the theater', async () => {
+    const onTheaterChange = vi.fn();
+    render(<VideoPlayer {...props} theater onTheaterChange={onTheaterChange} />);
+    await ready();
+    const dialog = document.createElement('dialog');
+    const close = document.createElement('button');
+    dialog.append(close);
+    dialog.open = true;
+    document.body.append(dialog);
+    try {
+      close.addEventListener('keydown', () => {
+        dialog.open = false;
+      });
+      fireEvent.keyDown(close, { key: 'Escape' });
+      expect(onTheaterChange).not.toHaveBeenCalled();
+      fireEvent.keyDown(document, { key: 'Escape' });
+      expect(onTheaterChange).toHaveBeenCalledOnce();
+    } finally {
+      dialog.remove();
+    }
   });
 
   it('cancels automatic next episode and only advances when countdown completes', async () => {

@@ -150,10 +150,8 @@ describe('catalog failure and empty states', () => {
       await api.updateCatalogEntry('dune', { visible: true });
     });
     expect(await screen.findByRole('heading', { level: 1, name: 'Дюна' })).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Смотреть', exact: true })).toHaveAttribute(
-      'href',
-      '/watch/dune',
-    );
+    expect(screen.queryByRole('link', { name: 'Смотреть', exact: true })).not.toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'О фильме' })).toHaveAttribute('href', '/title/dune');
     expect(
       screen.queryByRole('heading', { name: 'В каталоге пока пусто' }),
     ).not.toBeInTheDocument();

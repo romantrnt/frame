@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { getLocalAllCatalog, getLocalShow, readStorage, type CatalogOverride } from '../data';
 import { writePersisted } from '../stores/persistence';
-import { catalogPatchSchema, playbackSchema, showSchema, idSchema } from './contracts';
+import { catalogPatchSchema, showSchema, idSchema } from './contracts';
 import type { CatalogAdapter } from './types';
 import { ApiError, throwIfAborted } from './errors';
 const overridesSchema = z.record(
@@ -50,29 +50,7 @@ export function createLocalAdapter(): CatalogAdapter {
         (item) => item.season === season && item.episode === episode,
       );
       if (!selected) throw new ApiError('NOT_FOUND', 'Эта серия отсутствует в каталоге.', 404);
-      if (selected.availability === 'unavailable')
-        throw new ApiError('UNAVAILABLE', 'Видео пока недоступно.', 409);
-      return playbackSchema.parse({
-        showId,
-        season,
-        episode,
-        title: 'Sintel',
-        durationSeconds: 52.208333,
-        isDemo: true,
-        demoNotice: 'Демонстрационный трейлер Sintel. Полные серии этого тайтла не подключены.',
-        attribution: 'Sintel © Blender Foundation · CC BY 3.0',
-        poster: show.backdrop,
-        sources: [{ src: '/assets/demo.mp4', type: 'video/mp4' }],
-        tracks: [
-          {
-            src: '/captions.vtt',
-            kind: 'captions',
-            srcLang: 'ru',
-            label: 'Музыкальное сопровождение',
-            default: false,
-          },
-        ],
-      });
+      throw new ApiError('UNAVAILABLE', 'Видео пока недоступно.', 409);
     },
     async updateCatalogEntry(id, patch, signal) {
       await checkpoint(signal);

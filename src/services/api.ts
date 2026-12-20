@@ -18,8 +18,7 @@ export { createHttpAdapter } from './httpAdapter';
 export { createLocalAdapter } from './localAdapter';
 let adapter: CatalogAdapter | undefined;
 function configuredBase(): string {
-  const meta = import.meta as ImportMeta & { env?: { VITE_API_BASE_URL?: string } };
-  return meta.env?.VITE_API_BASE_URL?.trim() ?? '';
+  return import.meta.env?.VITE_API_BASE_URL?.trim() ?? '';
 }
 function service(): CatalogAdapter {
   return (adapter ??= configuredBase()

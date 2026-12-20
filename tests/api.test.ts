@@ -1,6 +1,6 @@
 import { describe, it, expect, vi } from 'vitest';
 import { createHttpAdapter } from '../src/services/httpAdapter';
-import { createLocalAdapter } from '../src/services/localAdapter';
+
 import { shows } from '../src/data';
 const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), {
@@ -40,7 +40,16 @@ describe('HTTP service boundary', () => {
     });
   });
   it('rejects invalid JSON, unsafe media URLs, and wrong playback identity', async () => {
-    const manifest = await createLocalAdapter().getPlayback('rick', 1, 0);
+    const manifest = {
+      showId: 'rick',
+      title: 'Пилот',
+      season: 1,
+      episode: 0,
+      durationSeconds: null,
+      isDemo: false,
+      sources: [{ type: 'video/mp4', src: '/media/test.mp4' }],
+      tracks: [],
+    };
     const fetcher = vi
       .fn<typeof fetch>()
       .mockResolvedValueOnce(new Response('<html>fallback</html>'))
@@ -55,7 +64,16 @@ describe('HTTP service boundary', () => {
       });
   });
   it('supports explicit HLS manifests and does not invent quality levels', async () => {
-    const manifest = await createLocalAdapter().getPlayback('rick', 1, 0);
+    const manifest = {
+      showId: 'rick',
+      title: 'Пилот',
+      season: 1,
+      episode: 0,
+      durationSeconds: null,
+      isDemo: false,
+      sources: [{ type: 'video/mp4', src: '/media/test.mp4' }],
+      tracks: [],
+    };
     const api = createHttpAdapter({
       baseUrl: '/api',
       fetchImpl: vi.fn<typeof fetch>().mockResolvedValue(

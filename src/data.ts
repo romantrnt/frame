@@ -1,5 +1,5 @@
 import type { Show } from './services/contracts';
-import { readRaw, unwrapStored, emitStoreEvent } from './stores/persistence';
+import { readRaw, unwrapStored, emitStoreEvent } from './stores/persistence.ts';
 export type { Show, Episode } from './services/contracts';
 export type { HistoryEntry } from './stores/history';
 const asset = (id: string, kind: string) => `/assets/${id}-${kind}.jpg`;
@@ -210,6 +210,7 @@ const seedShows: Omit<Show, 'episodes' | 'availableSeasons' | 'visible'>[] = [
   },
   {
     id: 'dune',
+    directors: ['Дени Вильнёв'],
     title: 'Дюна',
     originalTitle: 'Dune',
     year: 2021,
@@ -230,6 +231,7 @@ const seedShows: Omit<Show, 'episodes' | 'availableSeasons' | 'visible'>[] = [
   },
   {
     id: 'interstellar',
+    directors: ['Кристофер Нолан'],
     title: 'Интерстеллар',
     originalTitle: 'Interstellar',
     year: 2014,
@@ -250,6 +252,7 @@ const seedShows: Omit<Show, 'episodes' | 'availableSeasons' | 'visible'>[] = [
   },
   {
     id: 'spiderverse',
+    directors: ['Жуакин Душ Сантуш', 'Кемп Пауэрс', 'Джастин Томпсон'],
     title: 'Человек-паук: Паутина вселенных',
     originalTitle: 'Spider-Man: Across the Spider-Verse',
     year: 2023,
@@ -284,7 +287,7 @@ export const shows: Show[] = seedShows.map((show) => ({
     thumbnail: ['rick', 'ladybug', 'star', 'breaking'].includes(show.id)
       ? `/assets/${show.id}-episode-${(episode % 6) + 1}.jpg`
       : show.backdrop,
-    availability: 'demo' as const,
+    availability: 'unavailable' as const,
   })),
 }));
 export const worlds = shows.slice(0, 4);

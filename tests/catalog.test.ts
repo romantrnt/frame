@@ -37,19 +37,12 @@ describe('catalog compatibility and local API', () => {
     expect(getShow('rick')?.title).toBe('Рик и Морти');
     expect(getShow('missing')).toBeUndefined();
   });
-  it('only exposes prepared episodes, with explicit demo media and attribution', async () => {
+  it('only exposes prepared episodes, without substituting unrelated media', async () => {
     const api = createLocalAdapter();
     const title = await api.getTitle('rick');
     expect(title.availableSeasons).toEqual([1]);
     expect(title.episodes.every((episode) => episode.season === 1)).toBe(true);
-    const playback = await api.getPlayback('rick', 1, 0);
-    expect(playback).toMatchObject({
-      isDemo: true,
-      title: 'Sintel',
-      durationSeconds: 52.208333,
-      sources: [{ src: '/assets/demo.mp4', type: 'video/mp4' }],
-    });
-    expect(playback.attribution).toContain('Blender Foundation');
+    await expect(api.getPlayback('rick', 1, 0)).rejects.toMatchObject({ code: 'UNAVAILABLE' });
     await expect(api.getPlayback('rick', 2, 0)).rejects.toMatchObject({ code: 'NOT_FOUND' });
     await expect(api.getPlayback('rick', 1, 999)).rejects.toMatchObject({ code: 'NOT_FOUND' });
   });

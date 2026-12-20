@@ -1,0 +1,89 @@
+{
+  "mode": "local",
+  "startMs": 3889,
+  "seekMs": 4271,
+  "beforeSeek": {
+    "buffered": [
+      [
+        0,
+        1.696
+      ]
+    ],
+    "frames": 12
+  },
+  "segments": [
+    {
+      "path": "http://127.0.0.1:7859",
+      "range": "bytes=0-"
+    },
+    {
+      "path": "http://127.0.0.1:7859",
+      "range": "bytes=65536-"
+    },
+    {
+      "path": "http://127.0.0.1:7859",
+      "range": "bytes=4784128-"
+    },
+    {
+      "path": "http://127.0.0.1:7859",
+      "range": "bytes=4849664-"
+    }
+  ],
+  "seed": {
+    "port": 40415,
+    "seeding": true,
+    "peers": 0,
+    "uploaded": 1986465,
+    "events": [
+      "Series peer [ 127.0.0.1:42719 client: libtorrent 2.0.16 ] disconnecting (uTP) [sock_read] [asio.misc]: End of file (reason: 2)"
+    ],
+    "connectionAttempts": [
+      1
+    ]
+  },
+  "released": true,
+  "cacheCleared": true
+}
+{
+  "mode": "server",
+  "startMs": 1642,
+  "seekMs": 4546,
+  "beforeSeek": {
+    "buffered": [
+      [
+        0,
+        1.696
+      ]
+    ],
+    "frames": 11
+  },
+  "segments": [
+    {
+      "path": "http://127.0.0.1:37133",
+      "range": "bytes=0-"
+    },
+    {
+      "path": "http://127.0.0.1:37133",
+      "range": "bytes=65536-"
+    },
+    {
+      "path": "http://127.0.0.1:37133",
+      "range": "bytes=4784128-"
+    }
+  ],
+  "seed": {
+    "port": 40415,
+    "seeding": true,
+    "peers": 0,
+    "uploaded": 4255044,
+    "events": [
+      "Series peer [ 127.0.0.1:42719 client: libtorrent 2.0.16 ] disconnecting (uTP) [sock_read] [asio.misc]: End of file (reason: 2)"
+    ],
+    "connectionAttempts": [
+      1,
+      1
+    ]
+  },
+  "released": true,
+  "cacheCleared": true
+}

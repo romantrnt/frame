@@ -1,0 +1,23 @@
+{
+  "viewport": "360×800",
+  "qualities": [
+    144,
+    288
+  ],
+  "seekSeconds": 16,
+  "segments": [
+    "/media/v0/segment-000.ts",
+    "/media/v1/segment-001.ts",
+    "/media/v1/segment-002.ts",
+    "/media/v1/segment-003.ts",
+    "/media/v1/segment-004.ts",
+    "/media/v1/segment-005.ts",
+    "/media/v1/segment-006.ts",
+    "/media/v1/segment-007.ts",
+    "/media/v1/segment-008.ts",
+    "/media/v1/segment-009.ts",
+    "/media/v1/segment-010.ts",
+    "/media/v1/segment-011.ts",
+    "/media/v1/segment-000.ts"
+  ]
+}

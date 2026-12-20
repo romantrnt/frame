@@ -1,3 +1,6 @@
+import { Credits } from './components/Projection';
+import { session, serverMode } from './services/session';
+import { Access } from './pages/Access';
 import {
   lazy,
   Suspense,
@@ -12,7 +15,9 @@ import { Routes, Route, NavLink, Link, useLocation, useNavigate } from 'react-ro
 import {
   Search,
   X,
-  Play,
+  Sun,
+  Moon,
+  Keyboard,
   Check,
   ArrowUpRight,
   Menu,
@@ -36,23 +41,11 @@ import { Dialog } from './components/ui/Dialog';
 import { ErrorBoundary } from './components/ui/ErrorBoundary';
 
 const CinemaIntro = lazy(() => import('./components/intro/CinemaIntro'));
-const shouldShowIntro = () => {
-  if (window.location.hash && window.location.hash !== '#/') return false;
-  if (
-    loadPreferences().reduceMotion ||
-    window.matchMedia('(prefers-reduced-motion: reduce)').matches
-  )
-    return false;
-  try {
-    return sessionStorage.getItem('frame:intro-seen:v2') !== '1';
-  } catch {
-    return false;
-  }
-};
 const browse = () => import('./pages/BrowsePages');
 const titlePages = () => import('./pages/TitlePages');
 const account = () => import('./pages/AccountPages');
 const HomePage = lazy(() => browse().then((module) => ({ default: module.HomePage })));
+const PersonPage = lazy(() => browse().then((module) => ({ default: module.PersonPage })));
 const CatalogPage = lazy(() => browse().then((module) => ({ default: module.CatalogPage })));
 const LibraryPage = lazy(() => browse().then((module) => ({ default: module.LibraryPage })));
 const HistoryPage = lazy(() => browse().then((module) => ({ default: module.HistoryPage })));
@@ -98,22 +91,28 @@ const normalize = (query: string) =>
     .replace(/[^\p{L}\p{N}\s]/gu, ' ')
     .trim();
 
+import { Projectionist } from './components/Projectionist';
 export default function App() {
+  const [night, setNight] = useState(() => readStorage('frame:night', false));
+  useEffect(() => {
+    document.documentElement.classList.toggle('night', night);
+    document
+      .querySelector('meta[name="theme-color"]')
+      ?.setAttribute('content', night ? '#141415' : '#ffffff');
+  }, [night]);
   const { catalog, allCatalog, loading, error } = useCatalog();
   const location = useLocation();
   const navigate = useNavigate();
   const [viewer, setViewer] = useState(getViewer);
-  const [intro, setIntro] = useState(shouldShowIntro);
+  const [intro, setIntro] = useState(false);
   const finishIntro = useCallback(() => setIntro(false), []);
+  const [syncFailed, setSyncFailed] = useState(false);
   useEffect(() => {
-    if (intro) {
-      try {
-        sessionStorage.setItem('frame:intro-seen:v2', '1');
-      } catch {
-        /* The opening remains dismissible without storage. */
-      }
-    }
-  }, [intro]);
+    const handle = (event: Event) => setSyncFailed((event as CustomEvent<boolean>).detail);
+    window.addEventListener('frame:sync', handle);
+    return () => window.removeEventListener('frame:sync', handle);
+  }, []);
+  const [shortcuts, setShortcuts] = useState(false);
   const [search, setSearch] = useState(false);
   const [query, setQuery] = useState('');
   const [recentIds, setRecentIds] = useState(getRecent);
@@ -129,7 +128,8 @@ export default function App() {
   const mainRef = useRef<HTMLElement>(null);
   const initialRoute = useRef(true);
   const isWatch = location.pathname.startsWith('/watch/');
-  const isImmersive = isWatch || location.pathname.startsWith('/title/');
+  const isImmersive =
+    location.pathname === '/' || isWatch || location.pathname.startsWith('/title/');
   const notify = useCallback((message: string) => {
     setToast(message);
     if (timer.current) clearTimeout(timer.current);
@@ -200,7 +200,38 @@ export default function App() {
   }, [location.pathname]);
   useEffect(() => {
     const keyboard = (event: KeyboardEvent) => {
-      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') {
+      const typing =
+        event.target instanceof Element &&
+        event.target.closest('input,textarea,select,[contenteditable=true]');
+      if (event.key === 'Escape') setShortcuts(false);
+      if (
+        !typing &&
+        !event.metaKey &&
+        !event.ctrlKey &&
+        !event.altKey &&
+        !document.querySelector('dialog[open]')
+      ) {
+        if (event.key === '?' || (event.code === 'Slash' && event.shiftKey)) {
+          event.preventDefault();
+          setShortcuts(true);
+          return;
+        }
+        if (event.code === 'Slash') {
+          event.preventDefault();
+          setSearch(true);
+          return;
+        }
+        if (!location.pathname.startsWith('/watch/') && /^Digit[1-4]$/.test(event.code)) {
+          event.preventDefault();
+          navigate(['/', '/catalog', '/collections', '/library'][Number(event.code.slice(-1)) - 1]);
+          return;
+        }
+      }
+      if (
+        (event.metaKey || event.ctrlKey) &&
+        (event.code === 'KeyK' || event.key.toLowerCase() === 'k')
+      ) {
+        setShortcuts(false);
         event.preventDefault();
         setSearch((value) => !value);
       }
@@ -220,13 +251,13 @@ export default function App() {
       document.removeEventListener('keydown', keyboard);
       document.removeEventListener('pointerdown', outside);
     };
-  }, []);
+  }, [navigate, location.pathname]);
   const results = useMemo(() => {
     const terms = normalize(deferredQuery).split(/\s+/).filter(Boolean);
     return catalog
       .filter((show) => {
         const haystack = normalize(
-          `${show.title} ${show.originalTitle} ${show.genres.join(' ')} ${show.cast.join(' ')}`,
+          `${show.title} ${show.originalTitle} ${show.genres.join(' ')} ${show.cast.join(' ')} ${show.directors?.join(' ') || ''}`,
         );
         return terms.every((term) => haystack.includes(term));
       })
@@ -268,10 +299,7 @@ export default function App() {
       </a>
       <header className={`header ${isImmersive ? 'header-immersive' : ''}`}>
         <Link to="/" className="brand" aria-label="FRAME — главная">
-          <span className="brand-mark" aria-hidden="true">
-            <Play size={14} fill="currentColor" strokeWidth={0} />
-          </span>
-          frame<span className="brand-dot">.</span>
+          <Projectionist small />
         </Link>
         <nav className="desktop-nav" aria-label="Главная навигация">
           <NavLink to="/" end>
@@ -279,7 +307,6 @@ export default function App() {
           </NavLink>
           <NavLink to="/catalog">Каталог</NavLink>
           <NavLink to="/collections">Подборки</NavLink>
-          <NavLink to="/library">Моя коллекция</NavLink>
         </nav>
         <div className="header-tools">
           <button
@@ -289,8 +316,36 @@ export default function App() {
             aria-label="Поиск"
           >
             <Search size={19} />
-            <span>Поиск</span>
+            <span>Поиск по каталогу</span>
             <kbd>{/Mac|iPhone|iPad/.test(navigator.platform) ? '⌘ K' : 'Ctrl K'}</kbd>
+          </button>
+          <NavLink className="shelf-link" to="/library" aria-label="Моя коллекция">
+            <Bookmark size={17} />
+            <span>Моя коллекция</span>
+          </NavLink>
+          <button
+            className="open-keys"
+            title="Горячие клавиши · ?"
+            aria-label="Горячие клавиши"
+            onClick={() => setShortcuts(true)}
+          >
+            <Keyboard size={19} />
+          </button>
+          <button
+            className="light-switch"
+            aria-pressed={night}
+            aria-label="Ночной режим"
+            title={night ? 'Включить свет' : 'Выключить свет'}
+            onClick={() => {
+              setNight(!night);
+              try {
+                writeStorage('frame:night', !night);
+              } catch {
+                notify('Настройка действует до перезагрузки.');
+              }
+            }}
+          >
+            {night ? <Moon size={20} /> : <Sun size={21} />}
           </button>
           <div className="profile-host" ref={profileRef}>
             <button
@@ -310,7 +365,13 @@ export default function App() {
             </button>
             {profile && (
               <nav id="profile-menu" className="popover profile-menu" aria-label="Профиль">
-                <div className="profile-menu-name">{viewer.name}</div>
+                <div className="profile-menu-name">{session.user?.username || viewer.name}</div>
+                {serverMode && (
+                  <Link to="/access">
+                    <User size={18} />
+                    {session.user ? 'Аккаунт и выход' : 'Войти'}
+                  </Link>
+                )}
                 <Link to="/profile">
                   <User size={18} />
                   Мой профиль
@@ -327,10 +388,12 @@ export default function App() {
                   <Settings size={18} />
                   Настройки
                 </Link>
-                <Link to="/admin" onPointerEnter={() => void account()}>
-                  <Shield size={18} />
-                  Управление
-                </Link>
+                {(!serverMode || session.user?.admin) && (
+                  <Link to="/admin" onPointerEnter={() => void account()}>
+                    <Shield size={18} />
+                    Управление
+                  </Link>
+                )}
               </nav>
             )}
           </div>
@@ -372,7 +435,31 @@ export default function App() {
             <Settings size={20} />
             Настройки
           </NavLink>
+          <button
+            onClick={() => {
+              setNight(!night);
+              writeStorage('frame:night', !night);
+              setMobile(false);
+            }}
+          >
+            {night ? <Sun size={20} /> : <Moon size={20} />}
+            {night ? 'Светлая тема' : 'Тёмная тема'}
+          </button>
+          <button
+            onClick={() => {
+              setShortcuts(true);
+              setMobile(false);
+            }}
+          >
+            <Keyboard size={20} />
+            Клавиши
+          </button>
         </nav>
+      )}
+      {syncFailed && online && (
+        <div className="offline-notice" role="alert">
+          Не удалось синхронизировать изменения. Проверьте подключение и вход в аккаунт.
+        </div>
       )}
       {!online && (
         <div className="offline-notice" role="status">
@@ -389,43 +476,99 @@ export default function App() {
               <Route path="/library" element={<LibraryPage {...api} />} />
               <Route path="/history" element={<HistoryPage {...api} />} />
               <Route path="/collections" element={<CollectionsPage {...api} />} />
+              <Route path="/person/:name" element={<PersonPage {...api} />} />
               <Route path="/title/:id" element={<TitlePage {...api} />} />
               <Route path="/watch/:id" element={<WatchPage {...api} />} />
               <Route path="/profile" element={<ProfilePage notify={notify} />} />
               <Route path="/settings" element={<SettingsPage notify={notify} />} />
-              <Route path="/admin" element={<AdminPage shows={allCatalog} notify={notify} />} />
+              <Route path="/access" element={<Access />} />
+              <Route
+                path="/admin"
+                element={
+                  serverMode && !session.user?.admin ? (
+                    <Access admin />
+                  ) : (
+                    <AdminPage shows={allCatalog} notify={notify} />
+                  )
+                }
+              />
               <Route path="*" element={<NotFoundPage />} />
             </Routes>
           </Suspense>
         </ErrorBoundary>
       </main>
       {!isWatch && (
-        <footer className="footer">
-          <Link to="/" className="brand" aria-label="FRAME — главная">
-            frame<span className="brand-dot">.</span>
-          </Link>
-          <nav aria-label="Дополнительно">
-            <Link to="/catalog">Каталог</Link>
-            <Link to="/history">История</Link>
-            <Link to="/settings">Настройки</Link>
-            <Link to="/admin">Управление</Link>
-            <button
-              type="button"
-              onClick={() => {
-                if (
-                  loadPreferences().reduceMotion ||
-                  window.matchMedia('(prefers-reduced-motion: reduce)').matches
-                )
-                  notify('Анимация отключена в настройках движения');
-                else setIntro(true);
-              }}
-            >
-              <Film size={15} />
-              Заставка
-            </button>
-          </nav>
+        <footer>
+          <Credits catalog={catalog} />
+          <div className="footer">
+            <Link to="/" className="brand" aria-label="FRAME — главная">
+              frame<span className="brand-dot">.</span>
+            </Link>
+            <nav aria-label="Дополнительно">
+              <Link to="/catalog">Каталог</Link>
+              <Link to="/history">История</Link>
+              <Link to="/settings">Настройки</Link>
+              {!serverMode || session.user?.admin ? (
+                <Link to="/admin">Управление</Link>
+              ) : (
+                <Link to="/access">{session.user ? 'Аккаунт' : 'Войти'}</Link>
+              )}
+              <button
+                type="button"
+                onClick={() => {
+                  if (
+                    loadPreferences().reduceMotion ||
+                    window.matchMedia('(prefers-reduced-motion: reduce)').matches
+                  )
+                    notify('Анимация отключена в настройках движения');
+                  else setIntro(true);
+                }}
+              >
+                <Film size={15} />
+                Заставка
+              </button>
+            </nav>
+          </div>
         </footer>
       )}
+      <Dialog
+        open={shortcuts}
+        onClose={() => setShortcuts(false)}
+        label="Горячие клавиши"
+        className="key-window"
+      >
+        <div className="window-title">
+          <button aria-label="Закрыть окно" onClick={() => setShortcuts(false)}>
+            <X size={12} />
+          </button>
+          Горячие клавиши
+        </div>
+        <dl>
+          {[
+            ['Поиск', '⌘ / Ctrl K', '/'],
+            ['Главная, каталог, подборки, коллекция', '1 – 4'],
+            ['Другой фильм на главной', '←', '→'],
+            ['Случайный фильм на главной', 'R'],
+            ['В коллекцию с главной', 'S'],
+            ['Воспроизведение или пауза', 'Пробел'],
+            ['Перемотка на 10 секунд', '←', '→'],
+            ['Громкость', '↑', '↓'],
+            ['Кинозал', 'T'],
+            ['Полный экран', 'F'],
+            ['Без звука', 'M'],
+            ['Это окно', '?'],
+          ].map(([label, ...keys]) => (
+            <div key={label}>
+              <dt>{label}</dt>
+              <dd>
+                {keys.map((k) => (
+                  <kbd key={k}>{k}</kbd>
+                ))}
+              </dd>
+            </div>
+          ))}
+        </dl>
+      </Dialog>
       <Dialog
         open={search}
         onClose={() => setSearch(false)}
@@ -548,7 +691,9 @@ export default function App() {
                         <span>{show.age}</span>
                       </small>
                     </span>
-                    <span className="search-rating">{show.rating.toFixed(1)}</span>
+                    <span className="search-rating">
+                      {show.rating ? show.rating.toFixed(1) : ''}
+                    </span>
                     <ArrowUpRight size={18} />
                   </div>
                 </li>

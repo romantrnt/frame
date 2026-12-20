@@ -3,3 +3,14 @@ dist/
 rust-engine/target/
 *.tsbuildinfo
 .DS_Store
+
+.env
+.env.local
+.env.*.local
+var/
+*.sqlite*
+*.log
+**/__pycache__/
+.venv/
+media/
+backups/

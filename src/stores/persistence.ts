@@ -1,3 +1,4 @@
+import { session, stage, accountField } from '../services/session.ts';
 import type { z } from 'zod';
 
 export const STORAGE_VERSION = 2;
@@ -23,6 +24,8 @@ export function unwrapStored(value: unknown): unknown {
 }
 export function readRaw(key: string): unknown {
   try {
+    const field = accountField(key);
+    if (field) return session.state[field];
     const raw = globalThis.localStorage?.getItem(key);
     return raw ? unwrapStored(JSON.parse(raw)) : undefined;
   } catch {
@@ -44,12 +47,15 @@ export function writePersisted<T>(
   event?: string,
 ): T {
   const data = schema.parse(value);
-  try {
-    if (!globalThis.localStorage) throw new PersistenceError();
-    globalThis.localStorage.setItem(key, JSON.stringify({ version: STORAGE_VERSION, data }));
-  } catch {
-    throw new PersistenceError();
-  }
+  const field = accountField(key);
+  if (field) stage(field, data);
+  else
+    try {
+      if (!globalThis.localStorage) throw new PersistenceError();
+      globalThis.localStorage.setItem(key, JSON.stringify({ version: STORAGE_VERSION, data }));
+    } catch {
+      throw new PersistenceError();
+    }
   emitStoreEvent('frame:storage-updated', { key });
   if (event) emitStoreEvent(event, data);
   return data;

@@ -179,37 +179,6 @@
   padding: 38px max(5vw, 24px) 72px;
   overflow: hidden;
 }
-.title-backdrop {
-  position: absolute;
-  width: 88%;
-  height: 100%;
-  inset: 0 0 0 auto;
-  z-index: -1;
-}
-.title-backdrop img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  object-position: 65% 50%;
-}
-img.title-backdrop {
-  object-fit: cover;
-  object-position: 65% 50%;
-}
-.title-hero-shade {
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  background:
-    linear-gradient(
-      90deg,
-      var(--world-bg) 0%,
-      color-mix(in srgb, var(--world-bg) 95%, transparent) 20%,
-      color-mix(in srgb, var(--world-bg) 60%, transparent) 43%,
-      transparent 74%
-    ),
-    linear-gradient(0deg, var(--world-bg) 0%, transparent 30%);
-}
 .title-hero-content {
   width: min(570px, 50%);
   max-width: 100%;
@@ -1679,16 +1648,6 @@ img.title-backdrop {
     padding-left: 32px;
     padding-right: 32px;
   }
-  .title-hero-shade {
-    background:
-      linear-gradient(
-        90deg,
-        var(--world-bg),
-        color-mix(in srgb, var(--world-bg) 82%, transparent) 36%,
-        transparent 100%
-      ),
-      linear-gradient(0deg, var(--world-bg), transparent 55%);
-  }
   .title-hero .show-logo {
     width: 350px;
     height: 118px;
@@ -1712,24 +1671,6 @@ img.title-backdrop {
   .title-hero {
     min-height: 0;
     padding: 20px 20px 40px;
-  }
-  .title-backdrop {
-    width: 100%;
-    height: 380px;
-  }
-  .title-backdrop img,
-  img.title-backdrop {
-    object-position: 64% center;
-  }
-  .title-hero-shade {
-    background:
-      linear-gradient(
-        0deg,
-        var(--world-bg) 30%,
-        color-mix(in srgb, var(--world-bg) 90%, transparent) 45%,
-        transparent 85%
-      ),
-      linear-gradient(90deg, color-mix(in srgb, var(--world-bg) 40%, transparent), transparent);
   }
   .title-hero-content {
     width: 100%;
@@ -2199,4 +2140,578 @@ img.title-backdrop {
 .spoiler-safe .watch-episode-row:hover .watch-episode-thumbnail > img,
 .spoiler-safe .watch-episode-row:focus-visible .watch-episode-thumbnail > img {
   filter: none;
+}
+
+.watch-movie .watch-heading {
+  min-height: 64px;
+}
+.watch-movie .watch-layout {
+  grid-template-columns: minmax(0, 1fr);
+}
+.watch-movie:not(.watch-theater) .watch-content {
+  max-width: min(1280px, calc((100svh - 180px) * 1.78));
+}
+.watch-movie .watch-episode-info p {
+  max-width: 54em;
+  display: block;
+}
+.watch-movie .fp-player:not(:fullscreen) {
+  border-radius: 6px;
+}
+.watch-movie .fp-player:fullscreen {
+  max-height: none;
+}
+.watch-episode-info h1,
+.title-episode-label h3,
+.title-about dd {
+  overflow-wrap: anywhere;
+}
+@media (max-height: 550px) {
+  .watch-movie:not(.watch-theater) .watch-content {
+    max-width: 100%;
+  }
+}
+.theme-spring {
+  --world-bg: #141f1a;
+  --world-surface: #202e26;
+}
+.theme-sintel {
+  --world-bg: #211210;
+  --world-surface: #2a1916;
+}
+.theme-charge {
+  --world-bg: #0a1720;
+  --world-surface: #172634;
+}
+.theme-big-buck-bunny {
+  --world-bg: #232918;
+  --world-surface: #2a311f;
+}
+.theme-tears-of-steel {
+  --world-bg: #111923;
+  --world-surface: #212935;
+}
+.theme-cosmos-laundromat {
+  --world-bg: #251729;
+  --world-surface: #36283a;
+}
+.theme-elephants-dream {
+  --world-bg: #241b14;
+}
+.theme-caminandes {
+  --world-bg: #281d18;
+  --world-surface: #3c2822;
+}
+.title-page {
+  background: var(--bg);
+  color: var(--text);
+  --gold: var(--text);
+}
+.title-page .title-hero {
+  display: grid;
+  grid-template-columns: minmax(0, 0.78fr) minmax(0, 1.22fr);
+  align-items: center;
+  gap: clamp(32px, 4vw, 72px);
+  padding: clamp(24px, 3vw, 52px) var(--gutter);
+  min-height: 0;
+  overflow: visible;
+}
+.title-page .title-hero-content {
+  order: -1;
+  width: auto;
+  min-width: 0;
+  max-width: none;
+  padding: 0;
+  overflow-wrap: anywhere;
+}
+.title-page h1 {
+  font-size: clamp(42px, 5vw, 84px);
+  font-weight: 600;
+  line-height: 1.04;
+  letter-spacing: -0.06em;
+  text-wrap: balance;
+}
+.title-page .title-metadata {
+  color: var(--muted);
+  margin: 20px 0 0;
+  gap: 5px 14px;
+  font-size: 14px;
+}
+.title-page .title-metadata a:hover {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.title-page .title-description {
+  font-size: clamp(16px, 1.2vw, 19px);
+  color: var(--text);
+  display: block;
+  line-height: 1.55;
+  max-width: 52ch;
+}
+.title-page .title-actions {
+  margin-top: 30px;
+  gap: 8px;
+  align-items: center;
+  display: flex;
+  flex-wrap: nowrap;
+}
+.title-page .title-actions .btn-world {
+  background: var(--text);
+  color: var(--bg);
+  border: 0;
+  border-radius: 12px;
+  min-width: 0;
+  padding: 13px 20px;
+  font-size: 16px;
+  font-weight: 600;
+  max-width: 100%;
+}
+.title-page .title-actions .btn-world:hover {
+  opacity: 0.85;
+}
+.title-page .title-actions .list-action,
+.list-dialog div button,
+.lightbox-view button {
+  display: grid;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  color: inherit;
+  flex-shrink: 0;
+}
+.title-page .title-actions .list-action:hover,
+.list-dialog button:hover {
+  background: var(--surface-high);
+  border-radius: 9px;
+}
+.title-page .film-trailer {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 12px;
+  min-height: 44px;
+  font-weight: 600;
+}
+.title-page .title-content {
+  max-width: none;
+  padding-inline: var(--gutter);
+}
+.title-page .title-tabs {
+  gap: 26px;
+  border-bottom: 1px solid var(--line);
+}
+.title-page .title-tabs button {
+  font-size: clamp(18px, 1.6vw, 24px);
+  font-weight: 550;
+  letter-spacing: -0.04em;
+  color: var(--muted);
+}
+.title-page .title-tabs button[aria-selected='true'],
+.title-page .title-tabs button:hover {
+  color: var(--text);
+  font-weight: 700;
+}
+.title-page .title-tabs button[aria-selected='true']::after {
+  display: none;
+}
+.title-page
+  .title-tab-panel
+  :is(
+    h2,
+    h3,
+    dd,
+    p,
+    li,
+    dt,
+    .title-season-heading span,
+    .title-episode-label span,
+    .title-cast,
+    .title-empty
+  ),
+.title-page :is(.title-episode-card, .title-age, .title-rating) {
+  color: var(--text);
+}
+.title-page .title-unavailable {
+  color: #fff;
+}
+.title-page .title-age {
+  border-color: var(--outline);
+}
+.title-page :focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+.title-page .title-about h3:first-child {
+  margin-top: 0;
+}
+.title-page .title-about h2 {
+  font-size: clamp(26px, 2.5vw, 42px);
+  line-height: 1.14;
+  color: var(--text);
+  font-weight: 550;
+  letter-spacing: -0.04em;
+}
+.title-page .title-about dt {
+  color: var(--muted);
+}
+.list-dialog.dialog {
+  background: var(--bg);
+  color: var(--text);
+  width: min(390px, 92vw);
+  padding: 12px;
+  border-radius: 18px;
+}
+.list-dialog > div,
+.list-dialog > button {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 50px;
+  text-align: left;
+  padding-left: 12px;
+  overflow-wrap: anywhere;
+  width: 100%;
+}
+.list-dialog > div {
+  border-bottom: 1px solid var(--line);
+  padding-bottom: 8px;
+  margin-bottom: 6px;
+}
+.list-dialog > button {
+  padding-right: 12px;
+}
+.list-dialog button[aria-pressed='true'] {
+  font-weight: 650;
+}
+.list-dialog div button,
+.list-dialog button svg:nth-child(2) {
+  margin-left: auto;
+}
+.stills {
+  min-width: 0;
+}
+.still-main,
+.strip button {
+  display: block;
+  position: relative;
+  width: 100%;
+  background: var(--surface);
+  overflow: hidden;
+  cursor: zoom-in;
+}
+.still-main .title-backdrop {
+  display: block;
+  width: 100%;
+  height: auto;
+  position: static;
+  aspect-ratio: 1.84;
+  object-fit: cover;
+  transform: none;
+}
+.theme-charge .still-main .title-backdrop,
+.theme-spring .still-main .title-backdrop {
+  aspect-ratio: 2.15;
+}
+.still-main > svg {
+  position: absolute;
+  bottom: 16px;
+  right: 16px;
+  color: white;
+  filter: drop-shadow(0 1px 5px #000);
+}
+.strip {
+  display: flex;
+  gap: 6px;
+  margin-top: 8px;
+}
+.strip button {
+  cursor: pointer;
+  flex: 1;
+  min-height: 42px;
+  aspect-ratio: 1.9;
+  opacity: 0.62;
+  transition: opacity 0.15s;
+}
+.strip img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+.strip button:is(:hover, [aria-pressed='true']) {
+  opacity: 1;
+}
+.strip button[aria-pressed='true'] {
+  box-shadow:
+    0 3px var(--bg),
+    0 5px var(--text);
+}
+.dialog.lightbox {
+  width: 100vw;
+  max-width: none;
+  height: 100dvh;
+  max-height: none;
+  border: 0;
+  background: #080808;
+  color: white;
+  padding: 0;
+  border-radius: 0;
+}
+.lightbox-view {
+  height: 100%;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  padding: 0 var(--gutter);
+}
+.lightbox-view > img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  min-height: 0;
+}
+.lightbox-view > div {
+  display: flex;
+  gap: 20px;
+  justify-content: center;
+  align-items: center;
+  padding: 6px 0;
+}
+.lightbox-view > div:first-child {
+  justify-content: space-between;
+  overflow-wrap: anywhere;
+}
+.lightbox-view button:hover {
+  background: #fff2;
+  border-radius: 12px;
+}
+@media (max-width: 850px) {
+  .title-page .title-hero {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 28px;
+    padding: 6px var(--gutter) 20px;
+  }
+  .title-page .title-hero-content {
+    order: 0;
+  }
+  .title-page h1 {
+    font-size: clamp(34px, 8vw, 52px);
+    letter-spacing: -0.048em;
+  }
+  .title-page .title-metadata {
+    margin-top: 10px;
+    font-size: 13px;
+    gap: 3px 10px;
+  }
+  .title-page .title-actions {
+    margin-top: 19px;
+    gap: 5px;
+  }
+  .title-page .title-actions .btn-world {
+    flex: 1;
+    min-height: 48px;
+    font-size: 15px;
+    padding: 11px;
+  }
+  .title-page .title-description {
+    margin-top: 18px;
+    font-size: 15px;
+  }
+  .still-main {
+    margin-inline: calc(-1 * var(--gutter));
+    width: calc(100% + 2 * var(--gutter));
+  }
+  .title-page .still-main .title-backdrop {
+    aspect-ratio: 1.77;
+  }
+  .strip {
+    gap: 4px;
+  }
+  .title-page .title-tabs {
+    gap: 20px;
+  }
+  .title-page .title-tabs button {
+    min-height: 46px;
+    padding-block: 9px;
+  }
+}
+/* Project the active still around the picture. Body copy below keeps the viewer's light setting. */
+.title-page .title-hero {
+  isolation: isolate;
+  overflow: hidden;
+  --bg: #101113;
+  --text: #fff;
+  --muted: #f0f0ef;
+  --line: #fff3;
+  --outline: #fff8;
+  --surface-high: #ffffff21;
+  --surface: #0002;
+  --accent: #fff;
+  color: var(--text);
+  background: var(--world-bg);
+  margin-bottom: 22px;
+  padding: clamp(32px, 4.5vw, 76px) clamp(24px, 3.5vw, 62px);
+}
+.title-hero .bloom {
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+  overflow: hidden;
+  opacity: 0.41;
+  pointer-events: none;
+}
+.bloom img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  filter: blur(48px) brightness(0.65) saturate(1.25);
+  transform: scale(1.25);
+}
+.title-page .title-hero .show-logo {
+  margin: 0 0 18px;
+  height: auto;
+  max-width: 90%;
+  width: min(350px, 100%);
+}
+.title-page .title-hero .show-logo img {
+  width: auto;
+  max-width: 100%;
+  max-height: 145px;
+  object-fit: contain;
+}
+.title-page .title-hero .logo-star img {
+  max-height: 165px;
+}
+.title-page .title-hero .logo-ladybug img {
+  max-height: 110px;
+}
+.title-page .title-hero .logo-breaking img {
+  max-height: 117px;
+}
+.title-page .title-actions .no-stream {
+  flex: 1;
+  max-width: 205px;
+  color: #fff;
+  font-weight: 550;
+  font-size: 15px;
+}
+.title-page .title-hero .title-description {
+  color: #f4f4f3;
+}
+.title-page .title-hero .title-actions .btn-world {
+  background: white;
+  color: #141516;
+}
+.title-page .title-actions .list-action:hover {
+  background: #fff2;
+}
+.title-page .title-hero .title-actions .list-action {
+  padding: 0;
+}
+.still-main,
+.strip button {
+  padding: 0;
+}
+.strip button {
+  opacity: 0.82;
+}
+.strip button[aria-pressed='true'] {
+  box-shadow: none;
+  outline: 2px solid #fff;
+  outline-offset: -2px;
+}
+.stills .strip button:focus-visible {
+  outline-offset: 2px;
+}
+.title-page .title-unavailable {
+  color: var(--muted);
+}
+.title-page .title-episode-card.is-unavailable {
+  opacity: 1;
+}
+.title-page .title-episode-art {
+  border-radius: 3px;
+}
+.title-page .title-season-select select,
+.title-page .title-season-select select option {
+  background: var(--surface);
+  color: var(--text);
+  border-color: var(--outline);
+}
+.title-page .title-content .title-tabs button {
+  font-family: inherit;
+}
+.title-page .title-tab-panel .poster-meta,
+.title-page .title-tab-panel dt {
+  color: var(--muted);
+}
+.title-page .title-tab-panel .title-episode-label p {
+  color: var(--muted);
+}
+.title-page .title-tab-panel .title-cast a:hover {
+  color: var(--accent);
+}
+.title-page .title-tab-panel .title-episode-duration {
+  color: #fff;
+}
+.title-page .title-hero .list-dialog {
+  background: #191a1c;
+  --line: #fff2;
+  color: white;
+}
+.title-page .title-hero .list-dialog button:focus-visible {
+  outline-color: white;
+}
+.theme-rick .world-portal,
+.theme-star .world-stars {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+@media (prefers-reduced-motion: no-preference) {
+  html:not(.reduce-motion) .theme-rick .title-hero:hover .world-portal {
+    animation: portal-orbit 16s linear infinite;
+  }
+  html:not(.reduce-motion) .theme-star .title-hero:hover .world-stars {
+    animation: starlight 2.5s ease-in-out alternate infinite;
+  }
+  html:not(.reduce-motion) .theme-breaking .title-hero:hover .world-molecule {
+    animation: starlight 3s linear alternate infinite;
+  }
+  @keyframes portal-orbit {
+    to {
+      rotate: 360deg;
+    }
+  }
+  @keyframes starlight {
+    to {
+      opacity: 0.32;
+    }
+  }
+}
+@media (max-width: 850px) {
+  .title-page .title-hero {
+    padding: 0 var(--gutter) 25px;
+    gap: 21px;
+    margin-bottom: 10px;
+  }
+  .title-page .title-hero .show-logo {
+    margin-bottom: 0;
+    width: 220px;
+  }
+  .title-page .title-hero .show-logo img {
+    max-height: 86px;
+  }
+  .title-page .title-hero .title-metadata {
+    color: #e5e5e5;
+  }
+  .title-page .title-hero .title-actions .btn-world {
+    min-height: 48px;
+  }
+  .title-page .title-hero .title-description {
+    margin-top: 14px;
+  }
+  .title-page .title-tab-panel {
+    padding-top: 20px;
+  }
 }

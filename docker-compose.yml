@@ -1,0 +1,49 @@
+name: frame
+x-runtime: &runtime
+  restart: unless-stopped
+  security_opt: [no-new-privileges:true]
+  logging:
+    driver: json-file
+    options: {max-size: "10m", max-file: "3"}
+services:
+  app:
+    <<: *runtime
+    build: .
+    image: frame-local:${FRAME_TAG:-current}
+    volumes:
+      - data:/data
+      - ./media:/media:ro
+    environment:
+      ADMIN_USERNAME: ${ADMIN_USERNAME:-admin}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:?Generate .env with ./install.sh}
+      FRAME_ORIGIN: ${FRAME_ORIGIN:?Set FRAME_ORIGIN}
+      MEDIA_DIR: /media
+      TRUST_PROXY: "1"
+    mem_limit: 512m
+    cpus: 1
+    pids_limit: 128
+    read_only: true
+    cap_drop: [ALL]
+    tmpfs: [/tmp:size=16m]
+    stop_grace_period: 20s
+  gateway:
+    <<: *runtime
+    image: caddy:2-alpine
+    depends_on:
+      app:
+        condition: service_healthy
+    environment:
+      FRAME_SITE: ${FRAME_SITE:-:80}
+    ports:
+      - "${FRAME_HTTP:-127.0.0.1:8080}:80"
+      - "${FRAME_HTTPS:-127.0.0.1:8443}:443"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - tls:/data
+      - config:/config
+    mem_limit: 192m
+    cpus: 0.5
+volumes:
+  data: {}
+  tls: {}
+  config: {}
