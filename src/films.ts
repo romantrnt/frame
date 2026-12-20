@@ -1,3 +1,4 @@
+import { publicPath } from './publicPath.ts';
 import type { MediaSource, MediaTrack, PlaybackManifest, Show } from './services/contracts';
 
 type Film = {
@@ -40,7 +41,12 @@ const openFilms: Film[] = [
     directors: ['Энди Горачек'],
     attribution: 'Spring © Blender Foundation · CC BY 4.0',
     sources: [
-      { src: '/films/spring.mp4', type: 'video/mp4', height: 360, label: 'Локальная копия' },
+      {
+        src: publicPath('films/spring.mp4'),
+        type: 'video/mp4',
+        height: 360,
+        label: 'Локальная копия',
+      },
       blenderVideo('3d95fb3d-c866-42c8-9db1-fe82f48ccb95-480', 480),
     ],
   },
@@ -57,10 +63,20 @@ const openFilms: Film[] = [
     directors: ['Колин Леви'],
     cast: ['Халина Рейн', 'Рутгер Хауэр'],
     attribution: 'Sintel © Blender Foundation · CC BY 3.0',
-    trailer: '/films/sintel-trailer.mp4',
+    trailer: publicPath('films/sintel-trailer.mp4'),
     tracks: [
-      { src: '/films/sintel-ru.vtt', kind: 'subtitles', srcLang: 'ru', label: 'Русские' },
-      { src: '/films/sintel-en.vtt', kind: 'subtitles', srcLang: 'en', label: 'Английские' },
+      {
+        src: publicPath('films/sintel-ru.vtt'),
+        kind: 'subtitles',
+        srcLang: 'ru',
+        label: 'Русские',
+      },
+      {
+        src: publicPath('films/sintel-en.vtt'),
+        kind: 'subtitles',
+        srcLang: 'en',
+        label: 'Английские',
+      },
     ],
     sources: [blenderVideo('0eb052d0-fd51-43e6-aa33-ecdbf77a5d40-480', 480)],
   },
@@ -141,7 +157,7 @@ const openFilms: Film[] = [
 ];
 
 export const films: Show[] = openFilms.map((film) => {
-  const backdrop = `/films/${film.id}-backdrop.webp`;
+  const backdrop = publicPath(`films/${film.id}-backdrop.webp`);
   return {
     id: film.id,
     title: film.title,
@@ -154,7 +170,7 @@ export const films: Show[] = openFilms.map((film) => {
     description: film.description,
     directors: film.directors,
     cast: film.cast ?? [],
-    poster: `/films/${film.id}-poster.webp`,
+    poster: publicPath(`films/${film.id}-poster.webp`),
     backdrop,
     trailer: film.trailer,
     color: film.color,
@@ -187,7 +203,7 @@ export const filmPlayback: PlaybackManifest[] = openFilms.map((film) => ({
   durationSeconds: film.seconds,
   isDemo: false,
   attribution: film.attribution,
-  poster: `/films/${film.id}-backdrop.webp`,
+  poster: publicPath(`films/${film.id}-backdrop.webp`),
   sources: film.sources,
   tracks: film.tracks ?? [],
 }));
@@ -198,7 +214,7 @@ const caminandesEpisodes = [
     description: 'Лама Коро пытается перебраться на другую сторону дороги в Патагонии.',
     seconds: 90,
     source: {
-      src: '/films/caminandes-1.mp4',
+      src: publicPath('films/caminandes-1.mp4'),
       type: 'video/mp4' as const,
       height: 360,
       label: 'Локальная копия',
@@ -231,8 +247,8 @@ const caminandes: Show = {
     'Короткие истории о ламе Коро, которая ищет еду в Патагонии. По пути ей попадаются машины, электрическая ограда и пингвин с таким же хорошим аппетитом.',
   directors: ['Пабло Васкес'],
   cast: [],
-  poster: '/films/caminandes-poster.webp',
-  backdrop: '/films/caminandes-backdrop.webp',
+  poster: publicPath('films/caminandes-poster.webp'),
+  backdrop: publicPath('films/caminandes-backdrop.webp'),
   color: '#dfad74',
   type: 'series',
   tagline: '',
@@ -248,7 +264,7 @@ const caminandes: Show = {
     title,
     description,
     durationSeconds: seconds,
-    thumbnail: `/films/caminandes-${episode + 1}.webp`,
+    thumbnail: publicPath(`films/caminandes-${episode + 1}.webp`),
     availability: 'available',
   })),
 };

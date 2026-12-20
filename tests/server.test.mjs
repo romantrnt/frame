@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { execFile } from 'node:child_process';
 import { once } from 'node:events';
+import { setTimeout as delay } from 'node:timers/promises';
 import { mkdir, mkdtemp, rm, symlink, writeFile } from 'node:fs/promises';
 import { createServer } from 'node:http';
 import { tmpdir } from 'node:os';
@@ -9,6 +10,7 @@ import { test } from 'node:test';
 import { promisify } from 'node:util';
 import { DatabaseSync } from 'node:sqlite';
 import { createFrameServer } from '../server/index.mjs';
+import { databasePath, openDatabase } from '../server/db.mjs';
 
 const administrator = { username: 'admin', password: 'A-local-test-password' };
 const viewer = { username: 'viewer', password: 'Another-local-test-password' };
@@ -84,6 +86,7 @@ async function environment(t, options = {}) {
       seed,
       configuredOrigin: undefined,
       secureCookie: false,
+      registrationEnabled: false,
       log: (value) => log.push(value),
       ...options,
       ...overrides,
@@ -137,7 +140,12 @@ test('catalog, roles, origin, validation and per-episode availability', async (t
   assert.equal(health.status, 200);
   assert.equal((await health.json()).status, 'ok');
   const unauthenticated = await client.call('/session');
-  assert.deepEqual(await unauthenticated.json(), { user: null, state: {}, engine: false });
+  assert.deepEqual(await unauthenticated.json(), {
+    user: null,
+    state: {},
+    engine: false,
+    registrationEnabled: false,
+  });
   assert.equal((await client.call('/admin/export')).status, 401);
   assert.equal(
     (await client.call('/login', { body: administrator, origin: 'https://other.invalid' })).status,
@@ -149,7 +157,12 @@ test('catalog, roles, origin, validation and per-episode availability', async (t
     401,
   );
   const admin = await login(client);
-  assert.deepEqual(admin.payload.user, { username: 'admin', admin: true });
+  assert.match(admin.payload.user.id, /^[a-f0-9]{32}$/);
+  assert.deepEqual(admin.payload.user, {
+    id: admin.payload.user.id,
+    username: 'admin',
+    admin: true,
+  });
   assert.equal(
     (await client.call('/admin/users', { body: viewer, cookie: admin.cookie })).status,
     201,
@@ -212,7 +225,7 @@ test('catalog, roles, origin, validation and per-episode availability', async (t
 test('SQLite persists account, profile, history and catalog across restart and online backup', async (t) => {
   const env = await environment(t);
   const first = await env.start();
-  const { cookie } = await login(first);
+  const { cookie, payload } = await login(first);
   const history = [
     {
       showId: item.id,
@@ -266,7 +279,12 @@ test('SQLite persists account, profile, history and catalog across restart and o
   await first.close();
   const second = await env.start({ password: undefined });
   const resumed = await (await second.call('/session', { cookie })).json();
-  assert.deepEqual(resumed, { user: { username: 'admin', admin: true }, state, engine: false });
+  assert.deepEqual(resumed, {
+    user: payload.user,
+    state,
+    engine: false,
+    registrationEnabled: false,
+  });
   const title = await (await second.call('/titles/test-film')).json();
   assert.equal(title.item.title, 'Изменено');
   assert.equal((await second.call('/logout', { method: 'POST', cookie })).status, 204);
@@ -404,6 +422,24 @@ test('server engine proxy verifies catalog and ownership and streams ranged byte
   assert.equal((await client.call(path, { method: 'DELETE', cookie: user.cookie })).status, 204);
   assert.equal(deletes, 1);
   assert.equal((await client.call(path, { cookie: user.cookie })).status, 404);
+  const recoveryResult = await client.call('/recovery-code', {
+    cookie: user.cookie,
+    body: { password: viewer.password },
+  });
+  assert.equal(recoveryResult.status, 200);
+  const { recoveryCode } = await recoveryResult.json();
+  const reopened = await client.call('/engine/sessions', { cookie: user.cookie, body });
+  assert.equal(reopened.status, 202);
+  const reopenedPath = '/engine/sessions/' + (await reopened.json()).id;
+  const recovered = await client.call('/recover', {
+    body: { recoveryCode, password: newPassword },
+  });
+  assert.equal(recovered.status, 200);
+  const freshCookie = recovered.headers.get('set-cookie').split(';')[0];
+  assert.equal((await client.call(reopenedPath, { cookie: user.cookie })).status, 401);
+  assert.equal((await client.call(reopenedPath, { cookie: freshCookie })).status, 404);
+  for (let attempt = 0; attempt < 30 && deletes < 2; attempt++) await delay(20);
+  assert.equal(deletes, 2);
 });
 
 test('independent device deltas, removals, and stale progress are merged per title', async (t) => {
@@ -443,4 +479,315 @@ test('independent device deltas, removals, and stale progress are merged per tit
     ['film-b'],
   );
   assert.equal('changes' in final, false);
+});
+
+async function createdRegistration(client, body = viewer) {
+  const response = await client.call('/register', { body, origin: client.base });
+  assert.equal(response.status, 201);
+  assert.equal(response.headers.get('cache-control'), 'no-store');
+  const cookie = response.headers.get('set-cookie').split(';')[0];
+  const payload = await response.json();
+  assert.match(payload.user.id, /^[a-f0-9]{32}$/);
+  assert.match(payload.recoveryCode, /^frame-[A-Za-z0-9_-]{43}$/);
+  return { cookie, payload };
+}
+
+const newPassword = 'a-different-password-2027';
+const accountIdHeader = (id) => ({ 'X-Frame-Account': id });
+
+test('registration defaults to off and authentication failures do not disclose whether a login exists', async (t) => {
+  const { start } = await environment(t, { registrationEnabled: false });
+  const client = await start();
+  const disabled = await client.call('/register', { body: viewer });
+  assert.equal(disabled.status, 403);
+  assert.equal(disabled.headers.get('set-cookie'), null);
+  const existing = await client.call('/login', {
+    body: { username: 'admin', password: 'wrong-password' },
+  });
+  const absent = await client.call('/login', {
+    body: { username: 'unregistered', password: 'wrong-password' },
+  });
+  assert.equal(existing.status, 401);
+  assert.equal(absent.status, 401);
+  assert.equal((await existing.json()).error, (await absent.json()).error);
+});
+
+test('registration and one-time recovery survive restart, revoke prior sessions and rotate atomically', async (t) => {
+  const env = await environment(t, { registrationEnabled: true });
+  const first = await env.start();
+  const csrf = await first.call('/register', {
+    body: viewer,
+    origin: 'https://unrelated.invalid',
+  });
+  assert.equal(csrf.status, 403);
+  const registered = await createdRegistration(first);
+  assert.equal(registered.payload.registrationEnabled, true);
+  assert.equal(registered.payload.user.admin, false);
+  const identity = registered.payload.user.id;
+  const recoveryCode = registered.payload.recoveryCode;
+  const session = await (await first.call('/session', { cookie: registered.cookie })).json();
+  assert.equal(session.user.id, identity);
+  assert.equal(session.recoveryCode, undefined);
+  const duplicate = await first.call('/register', { body: viewer });
+  assert.equal(duplicate.status, 409);
+  assert.equal(duplicate.headers.get('set-cookie'), null);
+  assert.equal((await duplicate.json()).recoveryCode, undefined);
+
+  const prefs = {
+    autoplay: true,
+    subtitles: true,
+    reduceMotion: false,
+    spoilerSafe: true,
+    volume: 60,
+    trackPreferences: { audio: { language: 'en-US', label: 'Original' }, captions: 'off' },
+  };
+  const stored = await first.call('/state', {
+    method: 'PUT',
+    cookie: registered.cookie,
+    headers: accountIdHeader(identity),
+    body: { library: [item.id], preferences: prefs },
+  });
+  assert.equal(stored.status, 200);
+  for (const audio of [{}, { language: 'en_US' }, { label: ' '.repeat(10) }]) {
+    const invalid = await first.call('/state', {
+      method: 'PUT',
+      cookie: registered.cookie,
+      body: { preferences: { ...prefs, trackPreferences: { audio } } },
+    });
+    assert.equal(invalid.status, 400);
+  }
+
+  const db = new DatabaseSync(join(env.dataDir, 'frame.sqlite'), { readOnly: true });
+  try {
+    const { recovery_hash: hash } = db
+      .prepare('SELECT recovery_hash FROM users WHERE account_id=?')
+      .get(identity);
+    assert.match(hash, /^[a-f0-9]{64}$/);
+    assert.notEqual(hash, recoveryCode);
+  } finally {
+    db.close();
+  }
+  const oldLogin = await login(first, viewer);
+  assert.equal(oldLogin.payload.user.id, identity);
+  assert.equal(oldLogin.payload.recoveryCode, undefined);
+
+  await first.close();
+  const second = await env.start({ password: undefined });
+  assert.equal(
+    (await (await second.call('/session', { cookie: registered.cookie })).json()).user.id,
+    identity,
+  );
+  const simultaneous = await Promise.all([
+    second.call('/recover', { body: { recoveryCode, password: newPassword } }),
+    second.call('/recover', { body: { recoveryCode, password: newPassword } }),
+  ]);
+  assert.deepEqual(simultaneous.map((response) => response.status).sort(), [200, 401]);
+  const response = simultaneous.find((row) => row.ok);
+  const replacementCookie = response.headers.get('set-cookie').split(';')[0];
+  const replacement = await response.json();
+  assert.equal(replacement.user.id, identity);
+  assert.match(replacement.recoveryCode, /^frame-[A-Za-z0-9_-]{43}$/);
+  assert.notEqual(replacement.recoveryCode, recoveryCode);
+  assert.deepEqual(replacement.state, { library: [item.id], preferences: prefs });
+  for (const cookie of [registered.cookie, oldLogin.cookie]) {
+    assert.equal((await (await second.call('/session', { cookie })).json()).user, null);
+  }
+  assert.equal(
+    (await second.call('/recover', { body: { recoveryCode, password: newPassword } })).status,
+    401,
+  );
+  assert.equal((await second.call('/login', { body: viewer })).status, 401);
+  assert.equal(
+    (await login(second, { ...viewer, password: newPassword })).payload.user.id,
+    identity,
+  );
+  const logout = await second.call('/logout', {
+    method: 'POST',
+    cookie: replacementCookie,
+    headers: accountIdHeader(identity),
+  });
+  assert.equal(logout.status, 204);
+  assert.equal(
+    (await (await second.call('/session', { cookie: replacementCookie })).json()).user,
+    null,
+  );
+  assert.ok(!JSON.stringify(env.log).includes(recoveryCode));
+  assert.ok(!JSON.stringify(env.log).includes(newPassword));
+});
+
+test('existing users can generate a recovery code after password verification; secret attempts are throttled', async (t) => {
+  const env = await environment(t, { registrationEnabled: false });
+  const client = await env.start();
+  const loginResult = await login(client);
+  const currentId = loginResult.payload.user.id;
+  const issue = (password, cookie = loginResult.cookie) =>
+    client.call('/recovery-code', {
+      cookie,
+      headers: accountIdHeader(currentId),
+      body: { password },
+    });
+  assert.equal(
+    (await client.call('/recovery-code', { body: { password: administrator.password } })).status,
+    401,
+  );
+  assert.equal((await issue('incorrect-password')).status, 401);
+  const first = await (await issue(administrator.password)).json();
+  const second = await (await issue(administrator.password)).json();
+  assert.match(first.recoveryCode, /^frame-[A-Za-z0-9_-]{43}$/);
+  assert.match(second.recoveryCode, /^frame-[A-Za-z0-9_-]{43}$/);
+  assert.notEqual(first.recoveryCode, second.recoveryCode);
+
+  const unknown = `frame-${'z'.repeat(43)}`;
+  const badCodes = [first.recoveryCode, unknown, unknown, unknown, unknown];
+  for (const recoveryCode of badCodes) {
+    const denied = await client.call('/recover', { body: { recoveryCode, password: newPassword } });
+    assert.equal(denied.status, 401);
+    assert.equal((await denied.json()).error, 'Не удалось восстановить доступ.');
+  }
+  const limited = await client.call('/recover', {
+    body: { recoveryCode: second.recoveryCode, password: newPassword },
+  });
+  assert.equal(limited.status, 429);
+  await client.close();
+  const restarted = await env.start({ password: undefined });
+  const recovered = await restarted.call('/recover', {
+    body: { recoveryCode: `  ${second.recoveryCode}\n`, password: newPassword },
+  });
+  assert.equal(recovered.status, 200);
+  assert.equal((await recovered.json()).user.id, currentId);
+});
+
+test('restoring a backup preserves account IDs but cannot revive recovery codes, cookies or a recreated user', async (t) => {
+  const env = await environment(t, { registrationEnabled: true });
+  const client = await env.start();
+  const admin = await login(client);
+  const registered = await createdRegistration(client);
+  const originalId = registered.payload.user.id;
+  const state = { watchlist: [item.id] };
+  const reply = await client.call('/state', {
+    method: 'PUT',
+    cookie: registered.cookie,
+    headers: accountIdHeader(originalId),
+    body: state,
+  });
+  assert.equal(reply.status, 200);
+  const backupPath = join(env.root, 'accounts.sqlite');
+  const run = (...args) =>
+    promisify(execFile)(process.execPath, args, {
+      env: { ...process.env, DATA_DIR: env.dataDir },
+    });
+  await run('server/backup.mjs', backupPath);
+
+  assert.equal(
+    (await client.call('/admin/users/viewer', { method: 'DELETE', cookie: admin.cookie })).status,
+    204,
+  );
+  const other = await createdRegistration(client, { ...viewer, password: newPassword });
+  const otherId = other.payload.user.id;
+  assert.notEqual(originalId, otherId);
+  assert.deepEqual(other.payload.state, {});
+  for (const [path, options] of [
+    ['/logout', { method: 'POST' }],
+    ['/state', { method: 'PUT', body: state }],
+    ['/admin/users', { method: 'GET' }],
+  ]) {
+    const stale = await client.call(path, {
+      ...options,
+      cookie: other.cookie,
+      headers: accountIdHeader(originalId),
+    });
+    assert.equal(stale.status, 409);
+  }
+  const staleAdmin = await client.call('/admin/users', {
+    body: { username: 'not-created', password: newPassword },
+    cookie: admin.cookie,
+    headers: accountIdHeader(otherId),
+  });
+  assert.equal(staleAdmin.status, 409);
+  const staleCode = await client.call('/recover', {
+    body: { recoveryCode: registered.payload.recoveryCode, password: newPassword },
+  });
+  assert.equal(staleCode.status, 401);
+
+  await client.close();
+  await run('server/restore.mjs', backupPath, '--offline');
+  const restored = await env.start({ password: undefined });
+  for (const cookie of [registered.cookie, other.cookie, admin.cookie]) {
+    const guest = await (await restored.call('/session', { cookie })).json();
+    assert.equal(guest.user, null);
+  }
+  for (const recoveryCode of [registered.payload.recoveryCode, other.payload.recoveryCode]) {
+    const attempt = await restored.call('/recover', {
+      body: { recoveryCode, password: newPassword },
+    });
+    assert.equal(attempt.status, 401);
+  }
+  const viewerRestored = await login(restored, viewer);
+  assert.equal(viewerRestored.payload.user.id, originalId);
+  assert.deepEqual(viewerRestored.payload.state, state);
+  const staleWrite = await restored.call('/state', {
+    method: 'PUT',
+    cookie: viewerRestored.cookie,
+    headers: accountIdHeader(otherId),
+    body: { watchlist: [] },
+  });
+  assert.equal(staleWrite.status, 409);
+  assert.deepEqual(
+    (await (await restored.call('/session', { cookie: viewerRestored.cookie })).json()).state,
+    state,
+  );
+});
+
+test('version one data and sessions migrate to durable, immutable account identities', async (t) => {
+  const folder = await mkdtemp(join(tmpdir(), 'frame-account-migration-'));
+  t.after(() => rm(folder, { recursive: true, force: true }));
+  const before = new DatabaseSync(databasePath(folder));
+  try {
+    before.exec(`
+      CREATE TABLE users (
+        username TEXT PRIMARY KEY, password_hash TEXT NOT NULL,
+        admin INTEGER NOT NULL DEFAULT 0 CHECK(admin IN (0, 1)), state TEXT NOT NULL DEFAULT '{}'
+      ) STRICT;
+      CREATE TABLE sessions (
+        token_hash TEXT PRIMARY KEY, username TEXT NOT NULL REFERENCES users(username) ON DELETE CASCADE,
+        expires_at INTEGER NOT NULL
+      ) STRICT;
+      INSERT INTO users VALUES ('admin','hash',1,'{}'),('viewer','viewer-hash',0,'{"library":["spring"]}');
+      INSERT INTO sessions VALUES ('active-session','viewer',9999999999999);
+      PRAGMA user_version = 1;
+    `);
+  } finally {
+    before.close();
+  }
+  const migrated = openDatabase(folder);
+  let users;
+  try {
+    assert.equal(migrated.prepare('PRAGMA user_version').get().user_version, 2);
+    users = migrated.prepare('SELECT * FROM users ORDER BY username').all();
+    assert.equal(users.length, 2);
+    assert.equal(new Set(users.map(({ account_id }) => account_id)).size, 2);
+    assert.ok(users.every(({ account_id }) => /^[a-f0-9]{32}$/.test(account_id)));
+    assert.ok(users.every(({ recovery_hash }) => recovery_hash === null));
+    assert.equal(users[1].password_hash, 'viewer-hash');
+    assert.deepEqual(JSON.parse(users[1].state), { library: ['spring'] });
+    assert.equal(migrated.prepare('SELECT username FROM sessions').get().username, 'viewer');
+    assert.throws(
+      () => migrated.exec('UPDATE users SET account_id=lower(hex(randomblob(16)))'),
+      /Immutable account identity/,
+    );
+    assert.throws(
+      () => migrated.exec("INSERT INTO users(username,password_hash) VALUES ('invalid','hash')"),
+      /Invalid account identity/,
+    );
+  } finally {
+    migrated.close();
+  }
+  const restarted = openDatabase(folder);
+  try {
+    assert.deepEqual(restarted.prepare('SELECT * FROM users ORDER BY username').all(), users);
+    restarted.exec("DELETE FROM users WHERE username='viewer'");
+    assert.equal(restarted.prepare('SELECT count(*) count FROM sessions').get().count, 0);
+  } finally {
+    restarted.close();
+  }
 });

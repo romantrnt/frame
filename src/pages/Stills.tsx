@@ -1,3 +1,4 @@
+import { publicPath } from '../publicPath.ts';
 import { sceneTimes } from '../components/scenes';
 import { t } from '../i18n';
 import { Link } from 'react-router-dom';
@@ -17,7 +18,7 @@ export function Stills({ show, onScene }: { show: Show; onScene: (photo: string)
     new Set([
       show.backdrop,
       ...(extra
-        ? extra.map((s) => '/films/scenes/' + show.id + '-' + s + '.webp')
+        ? extra.map((s) => publicPath('films/scenes/') + show.id + '-' + s + '.webp')
         : show.id === 'caminandes'
           ? show.episodes.map((e) => e.thumbnail).filter((src): src is string => !!src)
           : []),
@@ -26,7 +27,9 @@ export function Stills({ show, onScene }: { show: Show; onScene: (photo: string)
   if (show.id === 'spring' && extra) photos.push(photos.shift()!);
   const current = selected % photos.length;
   const photo = photos[current];
-  const at = extra?.find((time) => photo === '/films/scenes/' + show.id + '-' + time + '.webp');
+  const at = extra?.find(
+    (time) => photo === publicPath('films/scenes/') + show.id + '-' + time + '.webp',
+  );
   const episode = show.episodes.find((e) => e.availability === 'available');
   const scene =
     at !== undefined && episode && (!episode.durationSeconds || at < episode.durationSeconds) ? (

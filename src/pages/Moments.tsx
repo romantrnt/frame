@@ -1,6 +1,6 @@
-import { useEffect, useState, type RefObject } from 'react';
-import { ScanLine, Share2, X } from 'lucide-react';
-import { session } from '../services/session';
+import { useEffect, useRef, useState, type RefObject } from 'react';
+import { ScanLine, Link2, Check, X } from 'lucide-react';
+import { deviceKey } from '../services/session';
 import { formatPlaybackTime } from '../components/player/useMediaPlayback';
 import { t } from '../i18n';
 
@@ -54,9 +54,17 @@ export function Moments({
   host: RefObject<HTMLDivElement | null>;
   notify: (s: string) => void;
 }) {
-  const key = 'frame:moments:' + JSON.stringify([session.user?.username ?? null, identity]);
+  const key = deviceKey('frame:moments:' + JSON.stringify([null, identity]));
   const [points, setPoints] = useState(() => read(key));
   const [ready, setReady] = useState(false);
+  const [feedback, setFeedback] = useState<'save' | 'copy'>();
+  const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  useEffect(() => () => clearTimeout(timer.current), []);
+  function confirmAction(action: 'save' | 'copy') {
+    clearTimeout(timer.current);
+    setFeedback(action);
+    timer.current = setTimeout(() => setFeedback(undefined), 1800);
+  }
   const media = () => host.current?.querySelector<HTMLVideoElement>('.fp-player > video');
   function save(next: Moment[]) {
     try {
@@ -80,8 +88,10 @@ export function Moments({
       notify(t('Удали один из 24 моментов, чтобы сохранить новый'));
       return;
     }
-    if (save([...points, { time, image: capture(v) }].sort((a, b) => a.time - b.time)))
+    if (save([...points, { time, image: capture(v) }].sort((a, b) => a.time - b.time))) {
+      confirmAction('save');
       notify(t('Момент сохранён на устройстве · {time}', { time: formatPlaybackTime(time) }));
+    }
   }
   async function share() {
     const video = media();
@@ -95,6 +105,7 @@ export function Moments({
     url.hash = route + '?' + params;
     try {
       await navigator.clipboard.writeText(url.href);
+      confirmAction('copy');
       notify(t('Ссылка скопирована · {time}', { time: formatPlaybackTime(time) }));
     } catch {
       window.prompt(t('Ссылка на момент'), url.href);
@@ -136,15 +147,20 @@ export function Moments({
         <div className="moment-actions">
           <button
             onClick={add}
+            data-confirmed={feedback === 'save'}
             aria-keyshortcuts="B"
             data-key="B"
             aria-label={t('Сохранить момент')}
           >
-            <ScanLine size={19} />
+            {feedback === 'save' ? <Check size={19} /> : <ScanLine size={19} />}
             <span>{t('Сохранить момент')}</span>
           </button>
-          <button onClick={share} aria-label={t('Ссылка на момент')}>
-            <Share2 size={17} />
+          <button
+            onClick={share}
+            data-confirmed={feedback === 'copy'}
+            aria-label={t('Ссылка на момент')}
+          >
+            {feedback === 'copy' ? <Check size={18} /> : <Link2 size={18} />}
             <span>{t('Ссылка на момент')}</span>
           </button>
         </div>

@@ -1,9 +1,10 @@
+import { publicPath } from '../publicPath.ts';
 import { t, getLanguage } from '../i18n';
 import { PlayLabel } from '../components/Resume';
 import { Lettering, Projection } from '../components/Projection';
 import { Projectionist, Moviegoer, Patron } from '../components/Projectionist';
 import { useDeferredValue, useRef, useEffect, useMemo, useState, type CSSProperties } from 'react';
-import { Link, useSearchParams, useParams } from 'react-router-dom';
+import { Link, useSearchParams, useParams, useLocation } from 'react-router-dom';
 import {
   Play,
   ArrowRight,
@@ -156,9 +157,16 @@ function ContinueCard({
   );
 }
 
+// Selection belongs to the entry in the browser's back stack.
+const homeSelections = new Map<string, string>();
 export function HomePage({ library, toggleLibrary, notify }: BrowseProps) {
   const { catalog, loading, error, refresh } = useCatalog();
-  const [activeId, setActiveId] = useState('spring');
+  const { key } = useLocation();
+  const [activeId, setActiveId] = useState(() => homeSelections.get(key) ?? 'spring');
+  useEffect(() => {
+    homeSelections.set(key, activeId);
+    if (homeSelections.size > 32) homeSelections.delete(homeSelections.keys().next().value!);
+  }, [key, activeId]);
   const swipeOrigin = useRef<[number, number] | null>(null);
   const [engineReady, setEngineReady] = useState(0);
   const history = useHistory();
@@ -332,7 +340,7 @@ export function HomePage({ library, toggleLibrary, notify }: BrowseProps) {
                   aria-label={t('Выбрать «') + show.title + t('» по кадру') + ' ' + (i + 1)}
                   title={show.title}
                 >
-                  <Artwork src={'/films/still-' + still + '.webp'} sizes="185px" />
+                  <Artwork src={publicPath('films/still-') + still + '.webp'} sizes="185px" />
                 </button>
               );
             })}
@@ -516,7 +524,7 @@ function CatalogFilters({
   genres: string[];
   expanded: boolean;
 }) {
-  const { index } = useCatalog();
+  const { index, catalog } = useCatalog();
   const raw = params.get('genre') || '';
   const selected = index.genres.get(raw) ?? raw;
   return (
@@ -538,18 +546,20 @@ function CatalogFilters({
       </div>
       {expanded && (
         <div className="expanded-filters" id="catalog-filters">
-          <label>
-            {t('Рейтинг')}
-            <select
-              value={params.get('rating') || '0'}
-              onChange={(event) => set('rating', event.target.value)}
-            >
-              <option value="0">{t('Любой')}</option>
-              <option value="8">{t('От 8.0')}</option>
-              <option value="8.5">{t('От 8.5')}</option>
-              <option value="9">{t('От 9.0')}</option>
-            </select>
-          </label>
+          {(catalog.some((f) => f.rating > 0) || params.has('rating')) && (
+            <label>
+              {t('Рейтинг')}
+              <select
+                value={params.get('rating') || '0'}
+                onChange={(event) => set('rating', event.target.value)}
+              >
+                <option value="0">{t('Любой')}</option>
+                <option value="8">{t('От 8.0')}</option>
+                <option value="8.5">{t('От 8.5')}</option>
+                <option value="9">{t('От 9.0')}</option>
+              </select>
+            </label>
+          )}
           <label>
             {t('Год выхода')}
             <select
@@ -696,7 +706,9 @@ export function CatalogPage({
   const query = params.get('q') || '';
   const deferred = useDeferredValue(query);
   const type = params.get('type') || 'all';
-  const play = params.get('play') === '1';
+  const mixedAvailability = catalog.some(playable) && catalog.some((f) => !playable(f));
+  const hasScores = catalog.some((f) => f.rating > 0);
+  const play = params.get('play') === '1' && catalog.some((f) => !playable(f));
   const requestedGenre = params.get('genre') || '';
   const genre = index.genres.get(requestedGenre) ?? requestedGenre;
   const match = useMemo(() => index.find(deferred), [index, deferred]);
@@ -790,14 +802,16 @@ export function CatalogPage({
             </button>
           )}
         </span>
-        <label className="playable-toggle">
-          <input
-            type="checkbox"
-            checked={play}
-            onChange={(e) => update('play', e.target.checked ? '1' : '')}
-          />{' '}
-          {t('С видео')}
-        </label>
+        {(mixedAvailability || play) && (
+          <label className="playable-toggle">
+            <input
+              type="checkbox"
+              checked={play}
+              onChange={(e) => update('play', e.target.checked ? '1' : '')}
+            />{' '}
+            {t('С видео')}
+          </label>
+        )}
         <label>
           {t('Сортировка')}
           <select
@@ -805,8 +819,10 @@ export function CatalogPage({
             value={sort}
             onChange={(event) => update('sort', event.target.value)}
           >
-            <option value="available">{t('Сначала с видео')}</option>
-            <option value="rating">{t('По рейтингу')}</option>
+            <option value="available">
+              {mixedAvailability ? t('Сначала с видео') : t('По умолчанию')}
+            </option>
+            {(hasScores || sort === 'rating') && <option value="rating">{t('По рейтингу')}</option>}
             <option value="new">{t('Сначала новые')}</option>
             <option value="name">{t('По названию')}</option>
           </select>
@@ -995,7 +1011,7 @@ export function LibraryPage({ library, toggleLibrary, notify }: BrowseProps) {
   const saved = catalog.filter((show) => (later ? list : library).includes(show.id));
   const filtered = saved.filter((show) => type === 'all' || show.type === type);
   return (
-    <div className="page-container programme">
+    <div className="page-container programme library-page">
       <div className="programme-menu">
         <h1>{t('Моя коллекция')}</h1>
         <div>
@@ -1006,7 +1022,11 @@ export function LibraryPage({ library, toggleLibrary, notify }: BrowseProps) {
               setType('all');
             }}
           >
-            {t('Избранное')} <span>{library.length}</span>
+            <span className="library-menu-label">
+              <Bookmark size={18} aria-hidden="true" />
+              {t('Избранное')}
+            </span>
+            <span className="library-count">{library.length}</span>
           </button>
           <button
             aria-pressed={later}
@@ -1015,12 +1035,17 @@ export function LibraryPage({ library, toggleLibrary, notify }: BrowseProps) {
               setType('all');
             }}
           >
-            {t('Смотреть позже')} <span>{list.length}</span>
+            <span className="library-menu-label">
+              <Clock size={18} aria-hidden="true" />
+              {t('Смотреть позже')}
+            </span>
+            <span className="library-count">{list.length}</span>
           </button>
         </div>
         <Link to="/history">
           <Clock size={18} />
           {t('История просмотра')}
+          <ArrowRight size={16} className="library-history-arrow" aria-hidden="true" />
         </Link>
       </div>
       <div className="programme-results">

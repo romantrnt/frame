@@ -44,6 +44,12 @@ try {
   const version = fresh.prepare('PRAGMA user_version').get().user_version;
   try {
     fresh.exec('PRAGMA journal_mode=DELETE; DELETE FROM sessions;');
+    // Consuming a recovery code after a snapshot must not make it usable again on restore.
+    if (
+      fresh.prepare("SELECT 1 FROM pragma_table_info('users') WHERE name = 'recovery_hash'").get()
+    ) {
+      fresh.exec('UPDATE users SET recovery_hash = NULL;');
+    }
     verify(fresh);
   } finally {
     fresh.close();

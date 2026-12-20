@@ -14,6 +14,7 @@ services:
       - data:/data
       - ./media:/media:ro
     environment:
+      FRAME_ALLOW_REGISTRATION: ${FRAME_ALLOW_REGISTRATION:-0}
       ADMIN_USERNAME: ${ADMIN_USERNAME:-admin}
       ADMIN_PASSWORD: ${ADMIN_PASSWORD:?Generate .env with ./install.sh}
       FRAME_ORIGIN: ${FRAME_ORIGIN:?Set FRAME_ORIGIN}

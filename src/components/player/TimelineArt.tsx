@@ -1,7 +1,18 @@
 import type { ReactNode } from 'react';
 
-const themes: Record<string, { art: ReactNode }> = {
+type TimelineTheme = {
+  ink: string;
+  rail: string;
+  pin?: string;
+  art?: ReactNode;
+};
+
+const straight = 'M0 4H100';
+const themes: Record<string, TimelineTheme> = {
   spring: {
+    ink: '#dcdbac',
+    rail: 'M0 4Q13 2.8 26 4T52 4T78 4T100 4',
+    pin: 'M5 8Q4 3 8 2Q11 5 5 8Z',
     art: (
       <>
         <path d="M27 34C30 25 28 19 34 12" fill="none" stroke="#c5cd9f" strokeWidth="2" />
@@ -25,6 +36,9 @@ const themes: Record<string, { art: ReactNode }> = {
     ),
   },
   sintel: {
+    ink: '#efba93',
+    rail: 'M0 4Q10 4 18 3.3T36 4Q52 5.4 67 4Q84 2.2 100 4',
+    pin: 'M3 7L6 3L9 4L9 8L6 9Z',
     art: (
       <>
         <path
@@ -48,6 +62,9 @@ const themes: Record<string, { art: ReactNode }> = {
     ),
   },
   charge: {
+    ink: '#a9ddf4',
+    rail: 'M0 4H42L43 2.5L44 5.4L45 4H100',
+    pin: 'M5 2H8L7 5H10L4 10L5 6H3Z',
     art: (
       <>
         <path d="M31 3L16 21H26L23 34L42 15H31L36 3Z" fill="#bde8f1" />
@@ -68,6 +85,9 @@ const themes: Record<string, { art: ReactNode }> = {
     ),
   },
   'big-buck-bunny': {
+    ink: '#e7ba86',
+    rail: 'M0 4Q17 4 22 3.2T43 4Q56 5.2 63 4T84 4T100 4',
+    pin: 'M4 3L8 3L9 5L6 10L4 6Z',
     art: (
       <>
         <path
@@ -93,6 +113,9 @@ const themes: Record<string, { art: ReactNode }> = {
     ),
   },
   caminandes: {
+    ink: '#f0c39b',
+    rail: 'M0 4L15 3.6L31 4L50 3.4L68 4.6L84 3.7L100 4',
+    pin: 'M4 8V4L6 2L8 4V8L6 10Z',
     art: (
       <>
         <path
@@ -113,6 +136,9 @@ const themes: Record<string, { art: ReactNode }> = {
     ),
   },
   'tears-of-steel': {
+    ink: '#c3d7e4',
+    rail: 'M0 4H36L37 3H64L65 4H100',
+    pin: 'M3 3H9V9H3Z',
     art: (
       <>
         <path d="M13 10L39 7L46 13V25L41 30L15 31L10 26V15Z" fill="#b1bec9" />
@@ -129,6 +155,9 @@ const themes: Record<string, { art: ReactNode }> = {
     ),
   },
   'cosmos-laundromat': {
+    ink: '#eda790',
+    rail: 'M0 4Q18 5.8 36 4T72 4T100 4',
+    pin: 'M3 5L5 3H8L10 6L8 9H5Z',
     art: (
       <>
         <path d="M16 9L37 7L43 11L45 28L41 31L18 33L14 30L12 13Z" fill="#cb9281" />
@@ -146,6 +175,9 @@ const themes: Record<string, { art: ReactNode }> = {
     ),
   },
   'elephants-dream': {
+    ink: '#dac2a2',
+    rail: 'M0 4H21L31 3.2H40L51 4H100',
+    pin: 'M3 4L5 3H9V7L7 9H3Z',
     art: (
       <>
         <path
@@ -159,6 +191,9 @@ const themes: Record<string, { art: ReactNode }> = {
     ),
   },
   rick: {
+    ink: '#c7e89c',
+    rail: 'M0 4Q14 5 24 4T48 4T72 4T100 4',
+    pin: 'M6 2A4 4 0 1 1 6 10A4 4 0 1 1 6 2ZM6 4A2 2 0 1 0 6 8A2 2 0 1 0 6 4Z',
     art: (
       <>
         <path
@@ -181,6 +216,8 @@ const themes: Record<string, { art: ReactNode }> = {
     ),
   },
   ladybug: {
+    ink: '#f497a5',
+    rail: 'M0 4H33Q34 3 35 4H65Q66 3 67 4H100',
     art: (
       <>
         <path
@@ -198,6 +235,9 @@ const themes: Record<string, { art: ReactNode }> = {
     ),
   },
   star: {
+    ink: '#f4c1da',
+    rail: 'M0 4H43L45 2.9L47 4H100',
+    pin: 'M6 1L8 5L11 6L8 8L7 11L5 9L1 9L3 6L2 3L5 4Z',
     art: (
       <>
         <path d="M25 17L29 5L34 15L45 14L38 24L42 32L31 28L22 33L23 23L14 16Z" fill="#f3cb9a" />
@@ -212,6 +252,9 @@ const themes: Record<string, { art: ReactNode }> = {
     ),
   },
   breaking: {
+    ink: '#dbd5a2',
+    rail: 'M0 4H19L21 3.2H78L80 4H100',
+    pin: 'M3 3H9V9H3Z',
     art: (
       <>
         <path d="M21 5H35V9L33 10V18L45 31L41 34L15 34L11 30L23 17V10L21 9Z" fill="#bac6a6" />
@@ -222,11 +265,82 @@ const themes: Record<string, { art: ReactNode }> = {
   },
 };
 
-export function FilmSeekMark({ world }: { world: string }) {
-  if (!Object.hasOwn(themes, world)) return null;
-  return (
-    <svg className="fp-preview-mark" viewBox="0 0 56 36" aria-hidden="true">
-      {themes[world].art}
+const neutral: TimelineTheme = {
+  ink: 'var(--world-color, #f1e8d4)',
+  rail: straight,
+  art: (
+    <>
+      <path d="M19 10L39 12L37 27L17 25Z" fill="var(--timeline-ink)" />
+      <path
+        d="M24 13L34 14L33 24L23 23ZM21 14L21 14.1M20 21L20 21.1M36 16L36 16.1M35 23L35 23.1"
+        fill="none"
+        stroke="#43372f"
+        strokeWidth="1.6"
+        strokeLinecap="round"
+      />
+    </>
+  ),
+};
+
+function themeFor(world: string) {
+  return Object.hasOwn(themes, world) ? themes[world] : neutral;
+}
+
+export function timelineInk(world: string) {
+  return themeFor(world).ink;
+}
+
+export function TimelineArt({
+  world,
+  progress,
+  buffers,
+  enabled,
+}: {
+  world: string;
+  progress: number;
+  buffers: { left: number; right: number }[];
+  enabled: boolean;
+}) {
+  const theme = themeFor(world);
+  const rail = (layer: string, clipPath?: string, key = layer) => (
+    <svg
+      key={key}
+      className={`fp-theme-line fp-theme-${layer}${layer === 'buffer' ? ' fp-seek-buffer' : ''}`}
+      viewBox="0 0 100 8"
+      preserveAspectRatio="none"
+      style={clipPath ? { clipPath } : undefined}
+    >
+      <path d={theme.rail} vectorEffect="non-scaling-stroke" />
     </svg>
+  );
+  return (
+    <div aria-hidden="true" className="fp-theme-art">
+      <div className="fp-theme-rail">
+        {rail('bed')}
+        {rail('empty')}
+        {buffers.map(({ left, right }, index) =>
+          rail('buffer', `inset(0 ${100 - right}% 0 ${left}%)`, `buffer:${index}`),
+        )}
+        {rail('elapsed', `inset(0 ${100 - progress}% 0 0)`)}
+      </div>
+      {enabled && (
+        <>
+          <svg className="fp-theme-pin" viewBox="0 0 12 12">
+            {theme.pin ? (
+              <path d={theme.pin} fillRule="evenodd" />
+            ) : (
+              <circle cx="6" cy="6" r="3.4" />
+            )}
+          </svg>
+          {theme.art && (
+            <span className="fp-theme-thumb">
+              <svg className="fp-timeline-mark" viewBox="0 0 56 36">
+                {theme.art}
+              </svg>
+            </span>
+          )}
+        </>
+      )}
+    </div>
   );
 }

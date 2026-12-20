@@ -1,8 +1,34 @@
 import type { HistoryEntry } from '../stores/history';
-type Viewer = { username: string; admin: boolean };
-type Session = { user: Viewer | null; state: Record<string, unknown>; engine: boolean };
-export const session: Session = { user: null, state: {}, engine: false };
-export const serverMode = !!import.meta.env?.VITE_API_BASE_URL;
+type Viewer = { id: string; username: string; admin: boolean };
+export type Session = {
+  registrationEnabled: boolean;
+  user: Viewer | null;
+  state: Record<string, unknown>;
+  engine: boolean;
+};
+export const session: Session = {
+  registrationEnabled: false,
+  user: null,
+  state: {},
+  engine: false,
+};
+export const demoMode = import.meta.env?.MODE === 'pages';
+export const serverMode = !demoMode && !!import.meta.env?.VITE_API_BASE_URL;
+const changedKey = 'frame:session-change';
+
+export function deviceKey(key: string) {
+  return session.user ? key + ':account:' + session.user.id : demoMode ? key + ':pages' : key;
+}
+let switchingAccount = false;
+export function announceSessionChange() {
+  // Keep the one-time recovery receipt visible while the user switches to a password manager.
+  switchingAccount = true;
+  try {
+    localStorage.setItem(changedKey, crypto.randomUUID());
+  } catch {
+    // A visibility check also catches cookie changes when storage is disabled.
+  }
+}
 const fields: Record<string, string> = {
   'frame:profile': 'profile',
   'frame:settings': 'preferences',
@@ -20,21 +46,27 @@ export async function request<T>(
     method,
     signal: AbortSignal.timeout(15000),
     cache: 'no-store',
-    ...(body === undefined
-      ? {}
-      : {
-          headers: {
-            'Content-Type': 'application/json',
-            ...(session.user ? { 'X-Frame-User': session.user.username } : {}),
-          },
-          body: JSON.stringify(body),
-        }),
     ...extra,
+    headers: {
+      ...(body === undefined ? {} : { 'Content-Type': 'application/json' }),
+      ...(session.user && route !== '/session' ? { 'X-Frame-Account': session.user.id } : {}),
+      ...extra.headers,
+    },
+    ...(body === undefined ? {} : { body: JSON.stringify(body) }),
   });
   if (!result.ok) {
+    if (session.user && (result.status === 401 || result.status === 409) && route === '/state') {
+      // A stale tab must stop replaying writes with another account's cookie.
+      location.reload();
+    }
     const message = (
       {
-        401: 'Проверьте логин и пароль или войдите заново.',
+        401:
+          route === '/recover'
+            ? 'Не удалось восстановить доступ.'
+            : route === '/recovery-code'
+              ? 'Проверьте пароль или войдите заново.'
+              : 'Проверьте логин и пароль или войдите заново.',
         403: 'Недостаточно прав.',
         409: 'Запись уже существует или аккаунт изменился.',
         429: 'Слишком много запросов. Попробуйте чуть позже.',
@@ -141,7 +173,12 @@ export async function bootstrap() {
   if (!serverMode) return;
   Object.assign(session, await request<Session>('/session'));
   baseline = { ...session.state };
-  if (!session.user) return;
+  window.addEventListener('storage', (event) => {
+    if (event.key === changedKey) location.reload();
+  });
+  window.addEventListener('pageshow', (event) => {
+    if (event.persisted) location.reload();
+  });
   window.addEventListener('online', () => void flush());
   window.addEventListener('pagehide', () => void flush(true));
   document.addEventListener('visibilitychange', () => {
@@ -149,12 +186,14 @@ export async function bootstrap() {
       void flush(true);
       return;
     }
-    if (writing || dirty.size) return;
+    if (switchingAccount) return;
     const observed = ++revision;
     void request<Session>('/session')
       .then((next) => {
-        if (next.user?.username !== session.user?.username) return location.reload();
+        if (switchingAccount) return;
+        if (next.user?.id !== session.user?.id) return location.reload();
         if (writing || dirty.size || revision !== observed) return;
+        status(false);
         baseline = { ...next.state };
         session.state = next.state;
         window.dispatchEvent(new Event('storage'));

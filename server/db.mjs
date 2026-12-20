@@ -35,6 +35,17 @@ const migrations = [
       key TEXT PRIMARY KEY,
       value TEXT NOT NULL
     ) STRICT;`,
+  `ALTER TABLE users ADD COLUMN account_id TEXT NOT NULL DEFAULT '';
+    ALTER TABLE users ADD COLUMN recovery_hash TEXT;
+    UPDATE users SET account_id = lower(hex(randomblob(16)));
+    CREATE UNIQUE INDEX users_by_account_id ON users(account_id);
+    CREATE UNIQUE INDEX users_by_recovery_hash ON users(recovery_hash);
+    CREATE TRIGGER users_valid_account_id BEFORE INSERT ON users
+      WHEN length(NEW.account_id) != 32 OR NEW.account_id GLOB '*[^0-9a-f]*'
+      BEGIN SELECT RAISE(ABORT, 'Invalid account identity'); END;
+    CREATE TRIGGER users_immutable_account_id BEFORE UPDATE OF account_id ON users
+      WHEN OLD.account_id != NEW.account_id
+      BEGIN SELECT RAISE(ABORT, 'Immutable account identity'); END;`,
 ];
 
 export function transaction(db, fn) {

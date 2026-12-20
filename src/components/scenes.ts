@@ -1,3 +1,4 @@
+import { publicPath } from '../publicPath.ts';
 import type { Show } from '../data';
 const frames: Record<string, number[]> = {
   spring: [229, 28, 73, 138, 184],
@@ -10,5 +11,7 @@ const frames: Record<string, number[]> = {
 };
 
 export function sceneTimes(show: Show) {
-  return show.backdrop === '/films/' + show.id + '-backdrop.webp' ? frames[show.id] : undefined;
+  return show.backdrop === publicPath('films/') + show.id + '-backdrop.webp'
+    ? frames[show.id]
+    : undefined;
 }

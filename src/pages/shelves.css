@@ -153,7 +153,7 @@
   color: var(--muted);
   border-radius: 0;
 }
-.catalog-page .genre-chips .chip:is(:hover, .selected) {
+.catalog-page .genre-chips .chip.selected {
   color: var(--text);
   border-color: currentColor;
 }
@@ -577,5 +577,130 @@
   }
   .register-title small {
     font-size: 12px;
+  }
+}
+@media (max-width: 760px) {
+  .catalog-page .results-heading:not(:has(.playable-toggle)) > span:not(:has(button)) {
+    grid-column: auto;
+    width: auto;
+    flex: 1;
+  }
+  .catalog-page .results-heading:not(:has(.playable-toggle)) {
+    margin-top: 10px;
+  }
+  .catalog-page .register-line img {
+    border-radius: 6px;
+  }
+}
+
+/* Action affordances stay local to browsing and the personal library. */
+.catalog-page .catalog-switch {
+  gap: 2px;
+  padding: 3px;
+  border-radius: 12px;
+  background: var(--surface);
+}
+.catalog-page .catalog-switch button,
+.catalog-page .register-line > button,
+.catalog-page .contact-caption button,
+.catalog-page .poster-art .save-small,
+.library-page .poster-art .save-small {
+  width: 44px;
+  height: 44px;
+  min-width: 44px;
+  border-radius: 10px;
+}
+.catalog-page .register-line > button,
+.catalog-page .contact-caption button {
+  background: var(--surface);
+  color: var(--text);
+}
+.catalog-page .catalog-switch button[aria-pressed='true'] {
+  background: var(--bg);
+  color: var(--accent);
+  box-shadow: 0 1px 4px #00000014;
+}
+.catalog-page .register-line > button[aria-pressed='true'] {
+  color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 12%, var(--bg));
+}
+.catalog-page .genre-chips .chip {
+  flex: 0 0 auto;
+  min-width: 44px;
+  padding-inline: 7px;
+}
+.catalog-page .segmented button {
+  min-height: 44px;
+}
+.catalog-page .results-heading .text-button {
+  min-height: 44px;
+  padding: 8px 12px;
+  border-radius: 10px;
+  background: var(--surface);
+}
+.library-page .programme-menu > div > button {
+  padding-inline: 12px;
+}
+.library-page .programme-menu > div > button[aria-pressed='true'] {
+  color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 7%, var(--bg));
+  box-shadow: inset 3px 0 var(--accent);
+}
+.library-menu-label {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.library-count {
+  min-width: 30px;
+  padding: 3px 7px;
+  border-radius: 6px;
+  background: var(--surface-high);
+  font-size: 14px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0;
+}
+.library-history-arrow {
+  margin-left: auto;
+}
+.catalog-page :is(.catalog-switch button, .register-line > button, .contact-caption button),
+.library-page .pick-tools button {
+  transition:
+    background-color 140ms,
+    color 140ms,
+    transform 120ms;
+}
+.catalog-page :is(.catalog-switch button, .register-line > button, .contact-caption button):active,
+.library-page .pick-tools button:active {
+  transform: scale(0.96);
+}
+.catalog-page :is(button, .register-line > a):focus-visible,
+.library-page :is(button, a):focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+.catalog-page .register-line > a:focus-visible {
+  outline-offset: -2px;
+  border-radius: 6px;
+}
+@media (hover: hover) {
+  .catalog-page .genre-chips .chip:hover {
+    color: var(--text);
+    border-color: currentColor;
+  }
+  .catalog-page .register-line > a:hover {
+    background: var(--surface);
+    border-radius: 6px;
+  }
+  .catalog-page :is(.register-line > button, .contact-caption button):hover,
+  .library-page .programme-menu > div > button:hover {
+    background: var(--surface-high);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .catalog-page :is(.catalog-switch button, .register-line > button, .contact-caption button),
+  .library-page .pick-tools button {
+    transition: none;
   }
 }

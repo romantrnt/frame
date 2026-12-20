@@ -1,7 +1,7 @@
 import { t } from './i18n';
 import { LanguageSelect, useLanguage } from './i18n';
 import { Credits } from './components/Projection';
-import { session, serverMode } from './services/session';
+import { demoMode, session, serverMode } from './services/session';
 import { Access } from './pages/Access';
 import {
   lazy,
@@ -19,6 +19,7 @@ import {
   NavLink,
   Link,
   useLocation,
+  useNavigationType,
   useNavigate,
   useSearchParams,
 } from 'react-router-dom';
@@ -49,6 +50,9 @@ import { Artwork, PageSkeleton } from './components/Shared';
 import { Dialog } from './components/ui/Dialog';
 import { ErrorBoundary } from './components/ui/ErrorBoundary';
 
+const FilmCredits = lazy(() =>
+  import('./pages/FilmCredits').then((m) => ({ default: m.FilmCredits })),
+);
 const CinemaIntro = lazy(() => import('./components/intro/CinemaIntro'));
 const browse = () => import('./pages/BrowsePages');
 const titlePages = () => import('./pages/TitlePages');
@@ -69,6 +73,7 @@ const SettingsPage = lazy(() => account().then((module) => ({ default: module.Se
 const AdminPage = lazy(() => account().then((module) => ({ default: module.AdminPage })));
 
 const pageTitles: Record<string, string> = {
+  '/credits': 'Авторы и лицензии',
   '/catalog': 'Каталог',
   '/new': 'Новинки',
   '/library': 'Моя коллекция',
@@ -134,6 +139,28 @@ export default function App() {
   const profileRef = useRef<HTMLDivElement>(null);
   const mainRef = useRef<HTMLElement>(null);
   const initialRoute = useRef(true);
+  const navigation = useNavigationType();
+  const positions = useRef(new Map<string, number>());
+  useEffect(() => {
+    const previous = history.scrollRestoration;
+    history.scrollRestoration = 'manual';
+    return () => {
+      history.scrollRestoration = previous;
+    };
+  }, []);
+  useEffect(() => {
+    const { key, pathname } = location;
+    const map = positions.current;
+    if (pathname.startsWith('/watch/')) return;
+    const remember = () => {
+      map.set(key, window.scrollY);
+      if (map.size > 48) map.delete(map.keys().next().value!);
+    };
+    const y = map.get(key);
+    if (navigation === 'POP' && y !== undefined) window.scrollTo({ top: y, behavior: 'instant' });
+    window.addEventListener('scroll', remember, { passive: true });
+    return () => window.removeEventListener('scroll', remember);
+  }, [location.key, navigation, location.pathname]);
   const isCatalog = ['/catalog', '/new'].includes(location.pathname);
   const isWatch = location.pathname.startsWith('/watch/');
   const isImmersive =
@@ -197,7 +224,8 @@ export default function App() {
     setSearch(false);
     setProfile(false);
     setMobile(false);
-    window.scrollTo({ top: 0, behavior: 'instant' });
+    if (navigation !== 'POP' || !positions.current.has(location.key))
+      window.scrollTo({ top: 0, behavior: 'instant' });
     if (!initialRoute.current) mainRef.current?.focus({ preventScroll: true });
     initialRoute.current = false;
   }, [location.pathname]);
@@ -424,7 +452,7 @@ export default function App() {
                     <Settings size={18} />
                     {t('Настройки')}
                   </Link>
-                  {(!serverMode || session.user?.admin) && (
+                  {!demoMode && (!serverMode || session.user?.admin) && (
                     <Link to="/admin" onPointerEnter={() => void account()}>
                       <Shield size={18} />
                       {t('Управление')}
@@ -487,6 +515,9 @@ export default function App() {
           </button>
         </nav>
       )}
+      {demoMode && !isWatch && (
+        <aside className="demo-note">{t('Демо · Данные только в этом браузере')}</aside>
+      )}
       {syncFailed && online && (
         <div className="offline-notice" role="alert">
           {t('Не удалось синхронизировать изменения. Проверьте подключение и вход в аккаунт.')}
@@ -502,6 +533,7 @@ export default function App() {
           <Suspense fallback={<PageSkeleton />}>
             <Routes>
               <Route path="/" element={<HomePage {...api} />} />
+              <Route path="/credits" element={<FilmCredits />} />
               <Route path="/catalog" element={<CatalogPage {...api} />} />
               <Route path="/new" element={<CatalogPage {...api} latest />} />
               <Route path="/library" element={<LibraryPage {...api} />} />
@@ -513,16 +545,20 @@ export default function App() {
               <Route path="/profile" element={<ProfilePage notify={notify} />} />
               <Route path="/settings" element={<SettingsPage notify={notify} />} />
               <Route path="/access" element={<Access />} />
-              <Route
-                path="/admin"
-                element={
-                  serverMode && !session.user?.admin ? (
-                    <Access admin />
-                  ) : (
-                    <AdminPage shows={allCatalog} notify={notify} />
-                  )
-                }
-              />
+              {demoMode ? (
+                <Route path="/admin" element={<Access />} />
+              ) : (
+                <Route
+                  path="/admin"
+                  element={
+                    serverMode && !session.user?.admin ? (
+                      <Access admin />
+                    ) : (
+                      <AdminPage shows={allCatalog} notify={notify} />
+                    )
+                  }
+                />
+              )}
               <Route path="*" element={<NotFoundPage />} />
             </Routes>
           </Suspense>
@@ -539,7 +575,8 @@ export default function App() {
               <Link to="/catalog">{t('Каталог')}</Link>
               <Link to="/history">{t('История')}</Link>
               <Link to="/settings">{t('Настройки')}</Link>
-              {!serverMode || session.user?.admin ? (
+              <Link to="/credits">{t('Авторы и лицензии')}</Link>
+              {demoMode ? null : !serverMode || session.user?.admin ? (
                 <Link to="/admin">{t('Управление')}</Link>
               ) : (
                 <Link to="/access">{session.user ? t('Аккаунт') : t('Войти')}</Link>

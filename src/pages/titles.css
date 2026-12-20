@@ -2888,36 +2888,62 @@ body:has(.watch-page),
   align-items: center;
   margin-top: 13px;
 }
-.moment-actions {
-  gap: 20px;
-  border-bottom: 1px solid #ffffff18;
-  margin-top: 4px;
-  padding-bottom: 4px;
+.watch-page .watch-video-column .moment-actions {
+  border: none;
+  margin-top: 13px;
+  padding: 0;
+  gap: 8px;
+  justify-content: flex-start;
 }
-.watch-page .moment-actions button {
-  display: flex;
+.watch-page .watch-video-column .moment-actions button {
+  display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 8px;
   min-height: 44px;
-  padding: 0;
-  color: #d3d4d8;
+  gap: 7px;
   font-size: 14px;
-  font-weight: 500;
+  color: #f6f6f4;
+  background: #ffffff10;
+  border-radius: 13px;
+  padding-inline: 14px;
+  font-weight: 570;
+  box-shadow:
+    inset 0 1px #ffffff12,
+    inset 0 0 0 1px #ffffff0e,
+    0 1px 2px #0002;
 }
-.moment-actions button:hover {
-  color: white;
+.watch-page .watch-video-column .moment-actions button[data-key] {
+  margin-right: 0;
 }
-.moment-actions [data-key]::after {
-  background: #232529;
-  color: white;
-  left: calc(100% + 4px);
-  top: 9px;
-  translate: 0 0;
+.watch-page .watch-video-column .moment-actions button[data-key]::after {
+  left: auto;
+  right: 5px;
+  top: -17px;
 }
-.moment-actions [data-key] {
-  margin-right: 11px;
+.watch-page .watch-video-column .moment-actions button:hover {
+  background: #ffffff1a;
 }
+.watch-page .watch-video-column .moment-actions button:active {
+  box-shadow: inset 0 2px 5px #0004;
+  transform: translateY(1px);
+}
+.watch-page .watch-video-column .moment-actions button[data-confirmed='true'] {
+  color: var(--world-color);
+  background: color-mix(in srgb, var(--world-color) 10%, transparent);
+}
+@media (max-width: 620px) {
+  .watch-page .watch-video-column .moment-actions button {
+    padding: 4px;
+    flex: 1;
+    font-size: clamp(11px, 3.4vw, 14px);
+    gap: 5px;
+  }
+  .watch-page .watch-video-column .moment-actions button svg {
+    flex: none;
+    width: 16px;
+  }
+}
+
 .moment-strip {
   overflow: auto;
   scroll-snap-type: x proximity;
@@ -3029,4 +3055,111 @@ body:has(.watch-page),
 }
 .title-tabs > button:focus-visible {
   outline-offset: -3px;
+}
+
+.watch-movie:not(.watch-theater) .watch-content {
+  max-width: min(1720px, max(1000px, calc((100svh - 126px) * 1.78)));
+}
+.watch-page:not(.watch-theater) .watch-heading {
+  min-height: 58px;
+}
+.watch-page:not(.watch-theater) .watch-layout {
+  gap: 22px;
+}
+.watch-page:not(.watch-theater) .fp-player:not(:fullscreen) {
+  border-radius: 16px;
+}
+@media (max-width: 700px) {
+  .watch-page:not(.watch-theater) .watch-heading {
+    min-height: 52px;
+  }
+  .watch-page:not(.watch-theater) .fp-player:not(:fullscreen) {
+    border-radius: 0;
+  }
+}
+@media (orientation: landscape) and (max-height: 550px) {
+  .watch-page:not(.watch-theater) .watch-heading {
+    min-height: 46px;
+    height: 46px;
+    padding-block: 0;
+  }
+  .watch-page:not(.watch-theater) .fp-player:not(:fullscreen) {
+    height: calc(100dvh - 50px);
+    min-height: 0;
+    aspect-ratio: auto;
+  }
+}
+
+/* Film actions: clear secondary controls without changing the hero composition. */
+.title-page .title-hero .title-actions .list-action[data-saved='true'] {
+  color: #fff;
+  border-color: #ffffff80;
+  background: #ffffff2b;
+}
+.title-page .film-trailer {
+  min-height: 44px;
+  padding: 8px 14px;
+  border: 1px solid #ffffff55;
+  border-radius: 10px;
+  background: #00000025;
+  transition:
+    background-color 140ms,
+    transform 120ms;
+}
+.title-page .film-trailer:active {
+  transform: scale(0.97);
+}
+.title-page .title-hero :is(.title-actions a, .title-actions button, .film-trailer):focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 4px;
+}
+.list-dialog > button {
+  display: grid;
+  grid-template-columns: 20px 1fr 24px;
+  min-height: 56px;
+  border-radius: 10px;
+}
+.list-dialog > button[aria-pressed='true'] {
+  color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 9%, var(--bg));
+}
+.list-choice-state {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border: 1px solid var(--outline);
+  border-radius: 6px;
+}
+.list-dialog > button[aria-pressed='true'] .list-choice-state {
+  color: var(--bg);
+  border-color: var(--accent);
+  background: var(--accent);
+}
+.list-dialog > div > button {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  flex-shrink: 0;
+  border-radius: 10px;
+}
+.list-dialog button:focus-visible,
+.title-page .strip button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+@media (hover: hover) {
+  .title-page .film-trailer:hover {
+    background: #ffffff25;
+  }
+  .list-dialog > button:hover,
+  .list-dialog > div > button:hover {
+    background: var(--surface-high);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .title-page .film-trailer {
+    transition: none;
+  }
 }

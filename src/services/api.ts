@@ -1,3 +1,5 @@
+import { demoMode } from './session';
+import { pagesAdapter } from './pagesAdapter';
 import { createLocalAdapter } from './localAdapter';
 import { createHttpAdapter } from './httpAdapter';
 import type { CatalogAdapter } from './types';
@@ -21,6 +23,7 @@ function configuredBase(): string {
   return import.meta.env?.VITE_API_BASE_URL?.trim() ?? '';
 }
 function service(): CatalogAdapter {
+  if (demoMode) return pagesAdapter;
   return (adapter ??= configuredBase()
     ? createHttpAdapter({ baseUrl: configuredBase() })
     : createLocalAdapter());
@@ -28,12 +31,12 @@ function service(): CatalogAdapter {
 export const apiMode = (): 'local' | 'http' => (configuredBase() ? 'http' : 'local');
 export async function listCatalog(signal?: AbortSignal) {
   const items = await service().listCatalog(signal);
-  if (service().mode === 'http') setCatalogSnapshot(items);
+  if (service().mode === 'http' || demoMode) setCatalogSnapshot(items);
   return items;
 }
 export async function getTitle(id: string, signal?: AbortSignal) {
   const show = await service().getTitle(id, signal);
-  if (service().mode === 'http') setTitleSnapshot(show);
+  if (service().mode === 'http' || demoMode) setTitleSnapshot(show);
   return show;
 }
 export const getPlayback = (
@@ -45,7 +48,7 @@ export const getPlayback = (
 export const getAdminCatalog = (signal?: AbortSignal) => service().getAdminCatalog(signal);
 export async function updateCatalogEntry(id: string, patch: CatalogPatch, signal?: AbortSignal) {
   const show = await service().updateCatalogEntry(id, patch, signal);
-  if (service().mode === 'http') {
+  if (service().mode === 'http' || demoMode) {
     setTitleSnapshot(show);
     emitStoreEvent('frame:catalog-updated', { id });
   }

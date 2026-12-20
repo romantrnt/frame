@@ -107,8 +107,7 @@ try {
   assert.equal(await page.locator('.moment-strip').count(), 0);
   console.log('Scene deep link, bookmark, duplicate, revisit, clipboard, reload, remove OK');
   await page.locator('.fp-settings-host>button').click();
-  await page.locator('.fp-diagnostics summary').click();
-  await page.locator('.fp-diagnostics dd').first().waitFor();
+  await page.locator('.fp-rate button[aria-pressed="true"]').waitFor();
   await shot('controls');
   await page.keyboard.press('Escape');
   await goto('catalog');

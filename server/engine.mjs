@@ -68,7 +68,7 @@ export function createEngineProxy({ url, token }) {
     if (starting.has(owner.tokenHash) || count >= 2 || sessions.size + starting.size >= 64) {
       throw new HttpError(429, 'Слишком много открытых сеансов воспроизведения.');
     }
-    const pending = { username: owner.user.username, cancelled: false };
+    const pending = { accountId: owner.user.id, cancelled: false };
     starting.set(owner.tokenHash, pending);
     try {
       // Retain the short upstream request through a disconnect so a created session can be released.
@@ -93,7 +93,7 @@ export function createEngineProxy({ url, token }) {
         id: raw.id,
         key: raw.key,
         owner: owner.tokenHash,
-        username: owner.user.username,
+        accountId: owner.user.id,
         lastUsed: Date.now(),
         videoRequests: 0,
       };
@@ -187,10 +187,10 @@ export function createEngineProxy({ url, token }) {
       if (pending) pending.cancelled = true;
       for (const [id, row] of sessions) if (row.owner === owner) void release(id, row);
     },
-    revokeUser(username) {
+    revokeAccount(accountId) {
       for (const pending of starting.values())
-        if (pending.username === username) pending.cancelled = true;
-      for (const [id, row] of sessions) if (row.username === username) void release(id, row);
+        if (pending.accountId === accountId) pending.cancelled = true;
+      for (const [id, row] of sessions) if (row.accountId === accountId) void release(id, row);
     },
     async close() {
       clearInterval(sweep);

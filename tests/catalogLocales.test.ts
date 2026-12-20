@@ -78,7 +78,7 @@ describe('starter catalog localization', () => {
     verifyLocales(shows);
   });
 
-  test('localizes all eighteen cards and seventy episodes from the SQLite HTTP catalog', async () => {
+  test('localizes all eight cards and ten episodes from the SQLite HTTP catalog', async () => {
     const dataDir = await mkdtemp(join(tmpdir(), 'frame-catalog-locale-'));
     try {
       const app = await createFrameServer({
@@ -94,8 +94,8 @@ describe('starter catalog localization', () => {
         const response = await fetch(`http://127.0.0.1:${port}/api/v1/catalog`);
         expect(response.status).toBe(200);
         const { items } = catalogResponseSchema.parse(await response.json());
-        expect(items).toHaveLength(18);
-        expect(items.flatMap((show) => show.episodes)).toHaveLength(70);
+        expect(items).toHaveLength(8);
+        expect(items.flatMap((show) => show.episodes)).toHaveLength(10);
         verifyLocales(items);
         const series = items.find((show) => show.id === 'caminandes')!;
         expect(localizeShow(series, 'en').episodes.map((episode) => episode.title)).toEqual([

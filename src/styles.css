@@ -2114,3 +2114,35 @@ kbd {
     grid-auto-columns: 80%;
   }
 }
+
+.demo-note {
+  text-align: center;
+  font-size: 13px;
+  line-height: 1.4;
+  padding: 7px 14px;
+  background: color-mix(in srgb, currentColor 5%, transparent);
+}
+
+.session-wait {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 14px;
+  min-height: 90svh;
+  padding: 24px;
+  text-align: center;
+}
+.session-wait > svg {
+  width: 82px;
+  height: 82px;
+}
+.session-wait h1 {
+  font-size: clamp(28px, 4vw, 44px);
+  font-weight: 600;
+  letter-spacing: -0.04em;
+}
+.session-wait p {
+  color: var(--muted);
+  max-width: 38ch;
+  line-height: 1.55;
+}

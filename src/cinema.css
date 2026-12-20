@@ -1794,9 +1794,6 @@ textarea::placeholder {
     height: 44px;
     width: 44px;
   }
-  .screening-focus .random-pick::after {
-    content: attr(data-key);
-  }
 }
 @media (max-width: 390px) {
   .header-tools .search-trigger {
@@ -1827,4 +1824,79 @@ textarea::placeholder {
 }
 :lang(zh-CN) {
   letter-spacing: normal;
+}
+
+/* The selected still comes into focus when the viewer is about to press Play. */
+.screening-exposure {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.24s ease;
+  background: #17191e;
+}
+.screening-exposure img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.screening-exposure:after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(ellipse 46% 88%, #05070beb, #0607114d);
+}
+.screening-room .screening-links {
+  gap: 6px;
+  margin-top: 12px;
+  font-size: 14px;
+  font-weight: 570;
+}
+.screening-room .screening-links > * {
+  min-height: 42px;
+  padding: 0 13px;
+  border-radius: 14px;
+  color: var(--text);
+}
+.screening-room .screening-links button {
+  background: color-mix(in srgb, var(--text) 6%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--text) 7%, transparent);
+}
+.screening-room .screening-links > :is(:hover, :focus-visible, [aria-pressed='true']) {
+  background: color-mix(in srgb, var(--accent) 10%, var(--surface));
+  color: var(--accent);
+}
+.screening-links > *:active {
+  transform: translateY(1px);
+}
+@media (hover: hover) and (pointer: fine) and (min-width: 740px) and (prefers-reduced-motion: no-preference) {
+  html:not(.reduce-motion) .screening-room:has(.btn-watch:is(:hover, :focus-visible)) {
+    --text: #fff;
+    --bg: #151619;
+    color: #fff;
+    --muted: #eee;
+    --surface: #202126;
+  }
+  html:not(.reduce-motion)
+    .screening-room:has(.btn-watch:is(:hover, :focus-visible))
+    .screening-exposure {
+    opacity: 1;
+  }
+  html:not(.reduce-motion) .screening-room:has(.btn-watch:is(:hover, :focus-visible)) .film-orbit {
+    opacity: 0.13;
+  }
+  .film-orbit {
+    transition: opacity 0.22s;
+  }
+}
+@media (max-width: 640px) {
+  .screening-room .screening-links {
+    font-size: 13px;
+    gap: 3px;
+    margin-top: 7px;
+  }
+  .screening-room .screening-links > * {
+    padding: 0 8px;
+  }
 }

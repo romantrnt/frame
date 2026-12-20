@@ -1,3 +1,4 @@
+import { publicPath } from '../publicPath.ts';
 import { sceneTimes } from './scenes';
 import { t } from '../i18n';
 import { Patron } from './Projectionist';
@@ -47,7 +48,7 @@ export function Artwork({
       onError={(e) => {
         if (asset && !failed) setBroken(src);
         else if (!e.currentTarget.src.endsWith('/assets/fallback.svg'))
-          e.currentTarget.src = '/assets/fallback.svg';
+          e.currentTarget.src = publicPath('assets/fallback.svg');
       }}
     />
   );
@@ -148,7 +149,7 @@ export const PosterCard = memo(function PosterCard({
             <span className="poster-scan" aria-hidden="true">
               <img
                 alt=""
-                src={'/films/scenes/' + show.id + '-' + shots[preview] + '.webp'}
+                src={publicPath('films/scenes/') + show.id + '-' + shots[preview] + '.webp'}
                 onError={() => setPreview(null)}
               />
               <span>

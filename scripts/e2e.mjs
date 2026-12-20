@@ -176,7 +176,22 @@ try {
   await q.goto(base + '#/title/' + movie.id);
   await link(q, 'Смотреть').click();
   await q.waitForFunction(() => document.querySelector('video')?.currentTime > 0.15);
-  const invalid = await q.request.get(base + 'api/v1/titles/rick/playback?season=1&episode=0');
+  const absent = {
+    ...movie,
+    id: 'missing',
+    title: 'Без копии',
+    episodes: movie.episodes.map((e) => ({
+      ...e,
+      id: 'missing-episode',
+      showId: 'missing',
+      availability: 'unavailable',
+    })),
+  };
+  const added = await q.request.post(base + 'api/v1/admin/import', {
+    data: { items: [absent], playback: [] },
+  });
+  assert.equal(added.ok(), true);
+  const invalid = await q.request.get(base + 'api/v1/titles/missing/playback?season=1&episode=0');
   assert.equal(invalid.status(), 409);
   console.log('admin user creation and manual media import OK');
   const mobile = pageCheck(
@@ -216,7 +231,7 @@ try {
   await shot(mobile, 'touch');
   assert.equal(await mobile.evaluate(() => document.documentElement.scrollWidth), 360);
   console.log('mobile menu, filter, search, play and pause OK');
-  await mobile.goto(base + '#/title/rick');
+  await mobile.goto(base + '#/title/missing');
   await mobile.getByText('Видео недоступно', { exact: true }).waitFor();
   assert.equal(await mobile.locator('.title-hero a[href*="/watch/"]').count(), 0);
   await mobile.route('**/media/fixture.mp4', (r) => r.fulfill({ status: 404 }));

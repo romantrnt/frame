@@ -1,4 +1,12 @@
 export const ui: Record<string, [string, string]> = {
+  'Демо · Данные только в этом браузере': [
+    'Demo · Data stays in this browser',
+    '演示版 · 数据仅保存在此浏览器中',
+  ],
+  'Авторы и лицензии': ['Credits and licenses', '创作者及许可'],
+  'Перейти к моменту': ['Jump to time', '跳转到时间'],
+  Перейти: ['Go', '跳转'],
+  'По умолчанию': ['Default', '默认排序'],
   Русские: ['Russian', '俄语'],
   Английские: ['English', '英语'],
   'Локальная копия': ['Local copy', '本地副本'],

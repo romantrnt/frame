@@ -1,3 +1,4 @@
+import { deviceKey } from '../services/session';
 import { useSyncExternalStore } from 'react';
 import { ui } from './ui';
 import { account } from './account';
@@ -8,7 +9,7 @@ const key = 'frame:lang';
 const messages = { ...player, ...account, ...ui };
 const read = (): Language => {
   try {
-    const value = localStorage.getItem(key);
+    const value = localStorage.getItem(deviceKey(key)) ?? localStorage.getItem(key);
     if (value === 'en' || value === 'zh') return value;
   } catch {
     /* Language is still changeable for this page. */
@@ -25,12 +26,15 @@ const apply = (next: Language) => {
 if (typeof window !== 'undefined') {
   apply(language);
   window.addEventListener('storage', (e) => {
-    if (e.key === key || !e.key) apply(read());
+    if (e.key === deviceKey(key) || !e.key) apply(read());
   });
+}
+export function loadAccountLanguage() {
+  apply(read());
 }
 export function setLanguage(next: Language) {
   try {
-    localStorage.setItem(key, next);
+    localStorage.setItem(deviceKey(key), next);
   } catch {
     /* Session only */
   }

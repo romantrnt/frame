@@ -13,8 +13,7 @@ export function initEngine(): Promise<boolean> {
   if (initialization) return initialization;
   initialization = (async () => {
     try {
-      const meta = import.meta as ImportMeta & { env?: { BASE_URL?: string } };
-      const base = meta.env?.BASE_URL ?? '/';
+      const base = import.meta.env?.BASE_URL ?? '/';
       const response = await fetch(`${base}engine.wasm`);
       if (!response.ok) return false;
       const bytes = await response.arrayBuffer();

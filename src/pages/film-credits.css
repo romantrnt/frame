@@ -1,0 +1,174 @@
+.film-credits {
+  padding-top: clamp(32px, 5vw, 76px);
+  padding-bottom: 72px;
+}
+.film-credits-header h1 {
+  margin: 0 0 20px;
+  font-size: clamp(34px, 5vw, 70px);
+  font-weight: 600;
+  letter-spacing: -0.055em;
+  line-height: 1.08;
+}
+.film-credits-header p {
+  max-width: 760px;
+  margin: 0;
+  color: var(--muted);
+  font-size: clamp(16px, 1.5vw, 19px);
+  line-height: 1.65;
+}
+.film-credits-index {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 24px;
+  padding: 24px 0 32px;
+}
+.film-credits-index a,
+.film-credit-sources a,
+.film-credit-detail,
+.film-credit-link,
+.film-credit-license {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  max-width: 100%;
+  line-height: 1.5;
+  text-decoration: underline;
+  text-decoration-color: var(--line);
+  text-underline-offset: 4px;
+  overflow-wrap: anywhere;
+}
+.film-credits-index a[aria-current],
+.film-credits a:hover,
+.film-credit-link:hover {
+  color: var(--accent);
+  text-decoration-color: currentColor;
+}
+.film-credits a:focus-visible,
+.film-credit-link:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 4px;
+  border-radius: 2px;
+}
+.film-credit-link {
+  font-size: 13px;
+}
+.film-credit-link svg,
+.film-credits a svg {
+  flex-shrink: 0;
+}
+.film-credits-preparation {
+  display: grid;
+  grid-template-columns: minmax(180px, 1fr) minmax(0, 2fr);
+  gap: 32px;
+  border-top: 1px solid var(--line);
+  padding: 32px 0 40px;
+}
+.film-credits-preparation h2 {
+  margin: 0;
+  font-size: 22px;
+  font-weight: 600;
+  letter-spacing: -0.035em;
+}
+.film-credits-preparation p,
+.film-credit-body > p {
+  margin: 0 0 16px;
+  line-height: 1.75;
+}
+.film-credits-preparation p:last-child {
+  margin-bottom: 0;
+}
+.film-credit {
+  display: grid;
+  grid-template-columns: minmax(180px, 1fr) minmax(0, 2fr);
+  gap: 32px;
+  padding: 36px 0;
+  border-top: 1px solid var(--line);
+  scroll-margin-top: 100px;
+}
+.film-credit[data-selected='true'] {
+  border-top-color: var(--accent);
+}
+.film-credit:focus {
+  outline: none;
+}
+.film-credit[data-selected='true'] h2,
+.film-credit:focus h2 {
+  color: var(--accent);
+}
+.film-credit-number {
+  display: block;
+  margin-bottom: 12px;
+  color: var(--muted);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+.film-credit h2 {
+  margin: 0 0 8px;
+  font-size: clamp(25px, 2.6vw, 36px);
+  font-weight: 600;
+  letter-spacing: -0.045em;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+.film-credit-original,
+.film-credit-owner {
+  margin: 6px 0;
+  color: var(--muted);
+  font-size: 14px;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+.film-credit-license {
+  font-size: 14px;
+  font-weight: 600;
+}
+.film-credit-scenes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  color: var(--muted);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+.film-credit-sources {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 20px;
+  margin: 16px 0 8px;
+  padding: 0;
+  list-style: none;
+  font-size: 14px;
+}
+.film-credit-sources li {
+  min-width: 0;
+  max-width: 100%;
+}
+.film-credit-detail {
+  font-size: 14px;
+  font-weight: 600;
+}
+.film-credits-note {
+  max-width: 760px;
+  margin: 20px 0 0;
+  color: var(--muted);
+  font-size: 14px;
+  line-height: 1.7;
+}
+@media (max-width: 700px) {
+  .film-credits-index {
+    gap: 2px 20px;
+  }
+  .film-credits-preparation,
+  .film-credit {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 20px;
+    padding: 28px 0;
+  }
+  .film-credit {
+    scroll-margin-top: 82px;
+  }
+  .film-credit-number {
+    margin-bottom: 8px;
+  }
+}

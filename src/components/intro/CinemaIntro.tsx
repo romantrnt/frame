@@ -1,3 +1,4 @@
+import { publicPath } from '../../publicPath.ts';
 import { useLayoutEffect, useRef } from 'react';
 import { t } from '../../i18n';
 import './intro.css';
@@ -92,7 +93,7 @@ export default function CinemaIntro({ onComplete }: { onComplete: () => void }) 
     >
       <div className="leader" aria-hidden="true">
         {stills.map((name) => (
-          <img key={name} alt="" src={'/films/scenes/' + name + '.webp'} />
+          <img key={name} alt="" src={publicPath('films/scenes/') + name + '.webp'} />
         ))}
         <div className="leader-dial">
           <span ref={counter}>03:00</span>

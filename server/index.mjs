@@ -13,6 +13,8 @@ import {
   engineStartSchema,
   importSchema,
   playbackIdentity,
+  recoverSchema,
+  recoveryIssueSchema,
   stateSchema,
   usernameSchema,
 } from './validation.mjs';
@@ -73,6 +75,13 @@ function requireAuth(session, admin = false) {
   return session;
 }
 
+function checkAccountBinding(req, session) {
+  const expected = req.headers['x-frame-account'];
+  if (expected !== undefined && expected !== session?.user.id) {
+    throw new HttpError(409, 'Аккаунт изменился. Войдите заново.');
+  }
+}
+
 function decodeSegment(input) {
   try {
     return decodeURIComponent(input);
@@ -114,6 +123,7 @@ export async function createFrameServer({
   engineUrl = process.env.ENGINE_URL,
   engineToken = process.env.ENGINE_TOKEN,
   trustProxy = process.env.TRUST_PROXY === '1',
+  registrationEnabled = process.env.FRAME_ALLOW_REGISTRATION === '1',
   seed,
   log = (entry) => process.stdout.write(JSON.stringify(entry) + '\n'),
 } = {}) {
@@ -136,19 +146,56 @@ export async function createFrameServer({
     user: session?.user ?? null,
     state: session?.state ?? {},
     engine: Boolean(engine),
+    registrationEnabled,
   });
 
   async function route(req, res, url, path) {
     const { method } = req;
     const client = clientKey(req, trustProxy);
     const session = auth.session(req);
+    checkAccountBinding(req, session);
+    const checkBinding = () => checkAccountBinding(req, auth.session(req));
+    const requireCurrent = (admin = false) => {
+      const active = auth.session(req);
+      checkAccountBinding(req, active);
+      if (!active || active.tokenHash !== session?.tokenHash)
+        throw new HttpError(401, 'Войдите в аккаунт.');
+      return requireAuth(active, admin);
+    };
     if (path === '/session' && method === 'GET') return sendJson(res, 200, sessionView(session));
     if (path === '/login' && method === 'POST') {
       rate(`login:ip:${client}`, 15, 60_000);
       const body = validate(credentialsSchema, await readJson(req, 4096));
-      const loggedIn = await auth.login(req, res, body);
+      const loggedIn = await auth.login(req, res, body, checkBinding);
       if (session) engine?.revoke(session.tokenHash);
       return sendJson(res, 200, sessionView(loggedIn));
+    }
+    if (path === '/register' && method === 'POST') {
+      if (!registrationEnabled) throw new HttpError(403, 'Открытая регистрация отключена.');
+      rate(`register:ip:${client}`, 5, 60_000);
+      const body = validate(credentialsSchema, await readJson(req, 4096));
+      const created = await auth.register(req, res, body, checkBinding);
+      if (session) engine?.revoke(session.tokenHash);
+      return sendJson(res, 201, { ...sessionView(created), recoveryCode: created.recoveryCode });
+    }
+    if (path === '/recover' && method === 'POST') {
+      rate(`recover:ip:${client}`, 5, 15 * 60_000);
+      const body = validate(recoverSchema, await readJson(req, 4096));
+      const recovered = await auth.recover(req, res, body, checkBinding);
+      engine?.revokeAccount(recovered.user.id);
+      if (session) engine?.revoke(session.tokenHash);
+      return sendJson(res, 200, {
+        ...sessionView(recovered),
+        recoveryCode: recovered.recoveryCode,
+      });
+    }
+    if (path === '/recovery-code' && method === 'POST') {
+      const { user } = requireAuth(session);
+      rate(`recovery-code:account:${user.id}`, 5, 60_000);
+      rate(`recovery-code:ip:${client}`, 12, 60_000);
+      const body = validate(recoveryIssueSchema, await readJson(req, 4096));
+      const recoveryCode = await auth.issueRecovery(requireCurrent(), body.password);
+      return sendJson(res, 200, { recoveryCode });
     }
     if (path === '/logout' && method === 'POST') {
       auth.logout(req, res);
@@ -164,7 +211,7 @@ export async function createFrameServer({
         throw new HttpError(409, 'Аккаунт изменился. Войдите заново.');
       }
       const patch = validate(stateSchema, await readJson(req, 4 * 1024 * 1024));
-      return sendJson(res, 200, { state: auth.patchState(user, patch) });
+      return sendJson(res, 200, { state: auth.patchState(requireCurrent().user, patch) });
     }
 
     if (path === '/catalog' && method === 'GET')
@@ -194,6 +241,7 @@ export async function createFrameServer({
       if (path === '/admin/export' && method === 'GET') return sendJson(res, 200, catalog.export());
       if (path === '/admin/import' && method === 'POST') {
         const payload = validate(importSchema, await readJson(req, 8 * 1024 * 1024));
+        requireCurrent(true);
         catalog.import(payload);
         log({ event: 'catalog_import', username: user.username, titles: payload.items.length });
         return sendJson(res, 200, catalog.export());
@@ -202,6 +250,7 @@ export async function createFrameServer({
       if (patchRoute && method === 'PATCH') {
         const id = validate(idSchema, decodeSegment(patchRoute[1]));
         const patch = validate(catalogPatchSchema, await readJson(req, 16384));
+        requireCurrent(true);
         const current = catalog.title(id, true);
         if (!current) throw new HttpError(404, 'Произведение не найдено.');
         const item = { ...current, ...patch };
@@ -213,15 +262,15 @@ export async function createFrameServer({
         return sendJson(res, 200, { users: auth.users() });
       if (path === '/admin/users' && method === 'POST') {
         const body = validate(credentialsSchema, await readJson(req, 4096));
-        const created = await auth.createUser(body);
+        const created = await auth.createUser(body, () => requireCurrent(true));
         log({ event: 'user_created', username: user.username, target: created.username });
         return sendJson(res, 201, { user: created });
       }
       const userRoute = /^\/admin\/users\/([^/]+)$/.exec(path);
       if (userRoute && method === 'DELETE') {
         const target = validate(usernameSchema, decodeSegment(userRoute[1]));
-        auth.deleteUser(target);
-        engine?.revokeUser(target);
+        const targetId = auth.deleteUser(target);
+        engine?.revokeAccount(targetId);
         log({ event: 'user_deleted', username: user.username, target });
         return res.writeHead(204).end();
       }
@@ -231,11 +280,11 @@ export async function createFrameServer({
       const owner = requireAuth(session);
       if (!engine) throw new HttpError(409, 'Серверный режим выключен.');
       if (path === '/engine/sessions' && method === 'POST') {
-        rate(`engine:${owner.user.username}`, 8, 60_000);
+        rate(`engine:${owner.user.id}`, 8, 60_000);
         const input = validate(engineStartSchema, await readJson(req, 8192));
         if (!catalog.containsMagnet(input))
           throw new HttpError(403, 'Источник не разрешён в каталоге.');
-        return engine.begin(owner, input, res);
+        return engine.begin(requireCurrent(), input, res);
       }
       const match = /^\/engine\/sessions\/([A-Za-z0-9_-]{24})(\/video)?$/.exec(path);
       if (match) return engine.session(req, res, owner, match[1], Boolean(match[2]));

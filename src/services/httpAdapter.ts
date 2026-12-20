@@ -1,3 +1,4 @@
+import { session } from './session';
 import { z } from 'zod';
 import {
   catalogResponseSchema,
@@ -77,6 +78,9 @@ export function createHttpAdapter({
         signal: controller.signal,
         headers: {
           Accept: 'application/json',
+          ...(session.user && base.startsWith('/') && path.startsWith('/admin/')
+            ? { 'X-Frame-Account': session.user.id }
+            : {}),
           ...(init.body ? { 'Content-Type': 'application/json' } : {}),
           ...init.headers,
         },

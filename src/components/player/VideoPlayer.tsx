@@ -1,4 +1,6 @@
+import { Timecode } from './Timecode';
 import { t, useLanguage } from '../../i18n';
+import { deviceKey } from '../../services/session';
 import { Patron } from '../Projectionist';
 import { createPortal } from 'react-dom';
 import {
@@ -11,6 +13,10 @@ import {
 } from 'react';
 import {
   ChevronRight,
+  Gauge,
+  AudioLines,
+  MonitorPlay,
+  RotateCw,
   LoaderCircle,
   Maximize,
   Minimize,
@@ -26,10 +32,16 @@ import {
   VolumeX,
   X,
 } from 'lucide-react';
-import { formatPlaybackTime, playbackChoiceLabel, useMediaPlayback } from './useMediaPlayback';
+import { playbackSpeeds, playbackChoiceLabel, useMediaPlayback } from './useMediaPlayback';
 import { SeekBar } from './SeekBar';
 import { SourcePanel, sourceLabel } from './SourcePanel';
 import { TheaterLight } from './TheaterLight';
+import {
+  loadSubtitleStyle,
+  SubtitleStyleEditor,
+  subtitleVariables,
+  useSubtitlePosition,
+} from './SubtitleStyleEditor';
 import './player.css';
 
 type VideoPlayerProps = {
@@ -48,8 +60,16 @@ type VideoPlayerProps = {
   onTheaterChange: () => void;
 };
 
-const compactSettings = '(max-width: 600px), (max-height: 480px)';
-const physicalKeys: Record<string, string> = { KeyF: 'f', KeyK: 'k', KeyM: 'm', KeyT: 't' };
+const compactSettings = '(max-width: 760px) and (orientation:portrait)';
+const physicalKeys: Record<string, string> = {
+  KeyJ: 'j',
+  KeyL: 'l',
+  KeyC: 'c',
+  KeyF: 'f',
+  KeyK: 'k',
+  KeyM: 'm',
+  KeyT: 't',
+};
 function useCompactSettings() {
   const [compact, setCompact] = useState(
     () => window.matchMedia?.(compactSettings).matches ?? false,
@@ -63,25 +83,6 @@ function useCompactSettings() {
   }, []);
   return compact;
 }
-
-const transportLabels = {
-  direct: 'Прямой поток',
-  browser: 'P2P в браузере',
-  local: 'Движок на устройстве',
-  server: 'Движок на сервере',
-};
-
-function subtitleAppearance() {
-  try {
-    const saved = localStorage.getItem('frame:subtitleAppearance');
-    if (saved === 'large' || saved === 'opaque') return saved;
-  } catch {
-    // Playback is available when storage is disabled.
-  }
-  return 'default';
-}
-
-const oldTvKey = 'frame:oldTvEffect';
 
 function controlAt(target: EventTarget | null) {
   if (!(target instanceof HTMLElement) && !(target instanceof SVGElement)) return null;
@@ -119,21 +120,6 @@ function ControlHint({ anchor, frame }: { anchor: HTMLButtonElement; frame: HTML
   );
 }
 
-function loadOldTvEffect() {
-  try {
-    return localStorage.getItem(oldTvKey) === '1';
-  } catch {
-    return false;
-  }
-}
-
-function bitRate(bytesPerSecond: number) {
-  const speed = Math.round((bytesPerSecond * 8) / 1000);
-  return speed >= 1000
-    ? t('{value} Мбит/с', { value: (speed / 1000).toFixed(1) })
-    : t('{value} кбит/с', { value: speed });
-}
-
 export function VideoPlayer({
   showId,
   season,
@@ -157,6 +143,7 @@ export function VideoPlayer({
   const settingsButtonRef = useRef<HTMLButtonElement>(null);
   const hideTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const messageTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const dismissVideoTap = useRef(false);
   const lastTouchTime = useRef(-Infinity);
   const lastTap = useRef<{ time: number; side: number } | undefined>(undefined);
   const nextRef = useRef(onNext);
@@ -177,8 +164,11 @@ export function VideoPlayer({
     setScrubbedTime(time);
     setPreviewing(active);
   }, []);
-  const [captionAppearance, setCaptionAppearance] = useState<string>(subtitleAppearance);
-  const [oldTvEffect, setOldTvEffect] = useState(loadOldTvEffect);
+  const [captionAppearance, setCaptionAppearance] = useState(loadSubtitleStyle);
+  const subtitleScope = deviceKey('frame:subtitleAppearance');
+  useEffect(() => {
+    if (!settingsOpen) setCaptionAppearance(loadSubtitleStyle());
+  }, [settingsOpen, subtitleScope]);
   const video = videoRef.current;
   const videoRatio = video?.videoHeight ? video.videoWidth / video.videoHeight : 0;
   const playing = state.status === 'playing' || state.status === 'buffering';
@@ -278,21 +268,36 @@ export function VideoPlayer({
         return;
       }
       if (target?.closest('input, textarea, select, [contenteditable="true"]')) return;
-      if (target?.closest('button, a') && !/^[fkmt]$/.test(key)) return;
+      if (target?.closest('button, a') && !/^[fkmtjlc]$/.test(key)) return;
       if (
-        ![' ', 'k', 'arrowleft', 'arrowright', 'arrowup', 'arrowdown', 'f', 'm', 't'].includes(key)
+        ![
+          ' ',
+          'k',
+          'j',
+          'l',
+          'c',
+          'arrowleft',
+          'arrowright',
+          'arrowup',
+          'arrowdown',
+          'f',
+          'm',
+          't',
+        ].includes(key)
       )
         return;
       if (
         (key === 't' && (!theaterAvailable || document.fullscreenElement)) ||
+        (key === 'c' && !state.captions.length) ||
         (key === 'f' && !canFullscreen)
       )
         return;
       event.preventDefault();
       revealControls();
       if (key === ' ' || key === 'k') media.togglePlay();
-      if (key === 'arrowleft') media.skip(-10);
-      if (key === 'arrowright') media.skip(10);
+      if (key === 'arrowleft' || key === 'j') media.skip(-10);
+      if (key === 'arrowright' || key === 'l') media.skip(10);
+      if (key === 'c') media.toggleCaptions();
       if (key === 'arrowup') media.setVolume((videoRef.current?.volume ?? 0) + 0.05);
       if (key === 'arrowdown') media.setVolume((videoRef.current?.volume ?? 0) - 0.05);
       if (key === 'm') media.toggleMute();
@@ -306,6 +311,8 @@ export function VideoPlayer({
     media.skip,
     media.setVolume,
     media.toggleMute,
+    media.toggleCaptions,
+    state.captions.length,
     revealControls,
     canFullscreen,
     toggleFullscreen,
@@ -317,16 +324,52 @@ export function VideoPlayer({
     fullscreen,
   ]);
 
+  useLayoutEffect(() => {
+    const player = containerRef.current;
+    const panel = settingsRef.current;
+    if (!settingsInPortal || !settingsOpen || !player || !panel) return;
+    const place = () => {
+      const { bottom } = player.getBoundingClientRect();
+      if (bottom < 0 || bottom > window.innerHeight + 8) {
+        setSettingsOpen(false);
+        return;
+      }
+      panel.style.setProperty(
+        '--player-bottom',
+        Math.max(8, Math.min(window.innerHeight - 164, bottom + 8)) + 'px',
+      );
+    };
+    place();
+    window.addEventListener('scroll', place, { passive: true });
+    window.addEventListener('resize', place);
+    return () => {
+      window.removeEventListener('scroll', place);
+      window.removeEventListener('resize', place);
+    };
+  }, [settingsOpen, settingsInPortal, videoRatio]);
+
   useEffect(() => {
     if (!settingsOpen) return;
-    settingsRef.current?.querySelector<HTMLSelectElement>('select')?.focus();
+    const panelEl = settingsRef.current;
+    if (panelEl) {
+      const keyboard = settingsButtonRef.current?.matches(':focus-visible');
+      const first = panelEl.querySelector<HTMLElement>(
+        '.fp-option select, .fp-rate button[aria-pressed=true]',
+      );
+      if (keyboard || !settingsButtonRef.current?.matches(':focus'))
+        first?.focus({ preventScroll: true });
+      else panelEl.focus({ preventScroll: true });
+    }
     const dismiss = (event: PointerEvent) => {
       if (
         event.target instanceof Node &&
         !settingsRef.current?.contains(event.target) &&
-        !settingsButtonRef.current?.contains(event.target)
-      )
+        !settingsButtonRef.current?.contains(event.target) &&
+        !(event.target instanceof Element && event.target.closest('.fp-bottom'))
+      ) {
+        dismissVideoTap.current = event.target === videoRef.current;
         setSettingsOpen(false);
+      }
     };
     const escape = (event: KeyboardEvent) => {
       if (event.key !== 'Escape') return;
@@ -363,49 +406,13 @@ export function VideoPlayer({
   }, [countdown]);
 
   const hidden = !controlsVisible && !controlsPinned;
-  useEffect(() => {
-    const video = videoRef.current;
-    const controls = containerRef.current?.querySelector('.fp-bottom');
-    if (!oldTvEffect || !state.started || state.caption === 'off' || !video || !controls) return;
-    const tracks = Array.from(video.textTracks);
-    const lifted = new Map<VTTCue, boolean>();
-    const setLayout = () => {
-      if (!video.clientHeight || typeof VTTCue === 'undefined') return;
-      const active = new Set<VTTCue>();
-      const room = video.getBoundingClientRect().bottom - controls.getBoundingClientRect().top;
-      const line = Math.max(20, Math.min(85, 100 - (100 * (room + 12)) / video.clientHeight));
-      for (const track of tracks) {
-        if (track.mode !== 'showing' || (track.kind !== 'captions' && track.kind !== 'subtitles'))
-          continue;
-        for (const cue of Array.from(track.activeCues ?? [])) {
-          if (!(cue instanceof VTTCue) || (cue.line !== 'auto' && !lifted.has(cue))) continue;
-          active.add(cue);
-          if (!lifted.has(cue)) lifted.set(cue, cue.snapToLines);
-          if (cue.snapToLines) cue.snapToLines = false;
-          if (cue.line !== line) cue.line = line;
-        }
-      }
-      for (const [cue, snaps] of lifted) {
-        if (!active.has(cue)) {
-          cue.line = 'auto';
-          cue.snapToLines = snaps;
-          lifted.delete(cue);
-        }
-      }
-    };
-    tracks.forEach((track) => track.addEventListener?.('cuechange', setLayout));
-    const size = new ResizeObserver(setLayout);
-    size.observe(video);
-    setLayout();
-    return () => {
-      tracks.forEach((track) => track.removeEventListener?.('cuechange', setLayout));
-      size.disconnect();
-      for (const [cue, snaps] of lifted) {
-        cue.line = 'auto';
-        cue.snapToLines = snaps;
-      }
-    };
-  }, [oldTvEffect, state.caption, state.started, videoRef]);
+  useSubtitlePosition(
+    videoRef,
+    containerRef,
+    state.caption,
+    state.started,
+    captionAppearance.position,
+  );
   const busy = ['loading', 'buffering', 'connecting'].includes(state.status);
   const needsSource = state.status === 'choose';
   const directIndex =
@@ -416,9 +423,18 @@ export function VideoPlayer({
       : state.status === 'buffering'
         ? t('Ожидаем данные для продолжения')
         : t('Ищем раздающих и загружаем метаданные');
+  const sources = state.manifest?.sources ?? [];
+  const directQuality =
+    sources.length > 1 &&
+    state.qualities.length < 2 &&
+    sources.every(
+      (source) =>
+        source.height && !source.language && ['video/mp4', 'video/webm'].includes(source.type),
+    ) &&
+    new Set(sources.map((source) => source.height)).size === sources.length;
   const closeSettings = () => {
     setSettingsOpen(false);
-    if (document.fullscreenElement) void document.exitFullscreen().catch(() => {});
+    settingsButtonRef.current?.focus();
   };
   const renderSettings = (panel: React.ReactNode) =>
     settingsInPortal ? createPortal(panel, document.body) : panel;
@@ -430,8 +446,8 @@ export function VideoPlayer({
         className={`fp-player fp-world-${showId}${hidden ? ' fp-controls-hidden' : ''}${state.started ? ' fp-started' : ''}${state.status === 'error' ? ' fp-player-message' : ''}`}
         style={
           {
-            '--frame-cue-size': captionAppearance === 'large' ? '135%' : '100%',
-            '--frame-cue-bg': captionAppearance === 'opaque' ? '#000' : '#000d',
+            ...subtitleVariables(captionAppearance),
+            '--film-aspect': Math.max(16 / 9, Math.min(2.08, videoRatio)),
           } as CSSProperties
         }
         tabIndex={0}
@@ -471,7 +487,11 @@ export function VideoPlayer({
           preload="metadata"
           playsInline
           aria-label={state.manifest?.isDemo ? state.manifest.title : title}
+          onPointerDown={() => {
+            dismissVideoTap.current = false;
+          }}
           onClick={(event) => {
+            if (dismissVideoTap.current) return;
             if (
               !(event.nativeEvent instanceof PointerEvent) ||
               event.nativeEvent.pointerType !== 'touch'
@@ -480,7 +500,7 @@ export function VideoPlayer({
             }
           }}
           onPointerUp={(event) => {
-            if (event.pointerType !== 'touch') return;
+            if (event.pointerType !== 'touch' || dismissVideoTap.current) return;
             const rect = event.currentTarget.getBoundingClientRect();
             const position = (event.clientX - rect.left) / rect.width;
             const side = position < 0.35 ? -1 : position > 0.65 ? 1 : 0;
@@ -503,19 +523,9 @@ export function VideoPlayer({
           }}
         >
           {state.manifest?.tracks.map((track) => (
-            <track key={`${track.srcLang}:${track.src}`} {...track} />
+            <track key={`${track.srcLang}:${track.src}`} data-frame-track="true" {...track} />
           ))}
         </video>
-        {oldTvEffect && state.started && state.status !== 'error' && videoRatio > 0 && (
-          <div
-            aria-hidden="true"
-            className="fp-tv-overlay"
-            data-captions={state.caption !== 'off'}
-            style={{ '--media-aspect': videoRatio } as CSSProperties}
-          >
-            <div className="fp-tv-texture" />
-          </div>
-        )}
         {!state.started && state.currentTime === 0 && (
           <img className="fp-cover" src={poster} alt="" />
         )}
@@ -524,8 +534,11 @@ export function VideoPlayer({
           {state.manifest?.isDemo && (
             <span className="fp-playing-title">{state.manifest.title}</span>
           )}
+          {fullscreen && !state.manifest?.isDemo && (
+            <span className="fp-playing-title">{title}</span>
+          )}
           <div className="fp-top-actions">
-            {theaterAvailable && !theater && (
+            {theaterAvailable && !theater && !fullscreen && (
               <button
                 className="fp-icon fp-theater-toggle"
                 aria-label={t('Режим кинотеатра')}
@@ -606,7 +619,9 @@ export function VideoPlayer({
                   (source, index) =>
                     index !== state.sourceIndex && (
                       <option value={index} key={index}>
-                        {sourceLabel(source, index)}
+                        {source.label === 'Локальная копия' && source.height
+                          ? 'Frame · ' + source.height + 'p'
+                          : sourceLabel(source, index)}
                       </option>
                     ),
                 )}
@@ -684,6 +699,26 @@ export function VideoPlayer({
                 <Play size={24} fill="currentColor" />
               )}
             </button>
+            {state.duration > 0 && (
+              <>
+                <button
+                  className="fp-icon fp-jump"
+                  aria-label={t('Назад на 10 секунд')}
+                  onClick={() => media.skip(-10)}
+                >
+                  <RotateCcw size={24} />
+                  <span>10</span>
+                </button>
+                <button
+                  className="fp-icon fp-jump"
+                  aria-label={t('Вперёд на 10 секунд')}
+                  onClick={() => media.skip(10)}
+                >
+                  <RotateCw size={24} />
+                  <span>10</span>
+                </button>
+              </>
+            )}
             <div className="fp-volume">
               <button
                 className="fp-icon"
@@ -706,10 +741,11 @@ export function VideoPlayer({
                 aria-valuetext={`${Math.round((state.muted ? 0 : state.volume) * 100)}%`}
               />
             </div>
-            <span className="fp-time">
-              {formatPlaybackTime(scrubbedTime ?? state.currentTime)}
-              <span> / {formatPlaybackTime(state.duration)}</span>
-            </span>
+            <Timecode
+              current={scrubbedTime ?? state.currentTime}
+              duration={state.duration}
+              seek={media.seek}
+            />
             <div className="fp-control-spacer" />
             {state.captions.length > 0 && (
               <button
@@ -718,9 +754,7 @@ export function VideoPlayer({
                   state.caption === 'off' ? t('Включить субтитры') : t('Выключить субтитры')
                 }
                 aria-pressed={state.caption !== 'off'}
-                onClick={() =>
-                  media.setCaption(state.caption === 'off' ? state.captions[0].id : 'off')
-                }
+                onClick={media.toggleCaptions}
               >
                 <Subtitles size={21} />
               </button>
@@ -736,212 +770,6 @@ export function VideoPlayer({
               >
                 <Settings2 size={21} />
               </button>
-              {settingsOpen &&
-                renderSettings(
-                  <div
-                    ref={settingsRef}
-                    className={settingsInPortal ? 'fp-settings fp-settings-compact' : 'fp-settings'}
-                    id="playback-settings"
-                    role="dialog"
-                    aria-label={t('Настройки воспроизведения')}
-                  >
-                    <div className="fp-settings-heading">
-                      <strong>{t('Настройки')}</strong>
-                      <button
-                        className="fp-icon"
-                        aria-label={t('Закрыть настройки')}
-                        onClick={() => {
-                          setSettingsOpen(false);
-                          settingsButtonRef.current?.focus();
-                        }}
-                      >
-                        <X size={18} />
-                      </button>
-                    </div>
-                    {(state.manifest?.sources.length ?? 0) > 1 && (
-                      <label>
-                        {t('Источник')}
-                        <select
-                          value={state.sourceIndex}
-                          onChange={(event) => {
-                            media.selectSource(Number(event.target.value));
-                            closeSettings();
-                          }}
-                        >
-                          {state.manifest?.sources.map((source, index) => (
-                            <option key={index} value={index}>
-                              {sourceLabel(source, index)}
-                            </option>
-                          ))}
-                        </select>
-                      </label>
-                    )}
-                    <label>
-                      {t('Скорость')}
-                      <select
-                        value={state.speed}
-                        onChange={(event) => media.setSpeed(Number(event.target.value))}
-                      >
-                        {[0.5, 0.75, 1, 1.25, 1.5, 1.75, 2].map((speed) => (
-                          <option key={speed} value={speed}>
-                            {speed === 1 ? t('Обычная') : `${speed}×`}
-                          </option>
-                        ))}
-                      </select>
-                    </label>
-                    {state.qualities.length > 1 && (
-                      <label>
-                        {t('Качество')}
-                        <select
-                          value={state.quality}
-                          onChange={(event) => media.setQuality(event.target.value)}
-                        >
-                          <option value="-1">{t('Автоматически')}</option>
-                          {state.qualities.map((choice) => (
-                            <option key={choice.id} value={choice.id}>
-                              {playbackChoiceLabel(choice)}
-                            </option>
-                          ))}
-                        </select>
-                      </label>
-                    )}
-                    {state.audioTracks.length > 1 && (
-                      <label>
-                        {t('Аудиодорожка')}
-                        <select
-                          value={state.audioTrack}
-                          onChange={(event) => media.setAudioTrack(event.target.value)}
-                        >
-                          {state.audioTracks.map((choice) => (
-                            <option key={choice.id} value={choice.id}>
-                              {playbackChoiceLabel(choice)}
-                            </option>
-                          ))}
-                        </select>
-                      </label>
-                    )}
-                    {state.captions.length > 0 && (
-                      <label>
-                        {t('Субтитры')}
-                        <select
-                          value={state.caption}
-                          onChange={(event) => media.setCaption(event.target.value)}
-                        >
-                          <option value="off">{t('Выключены')}</option>
-                          {state.captions.map((choice) => (
-                            <option key={choice.id} value={choice.id}>
-                              {playbackChoiceLabel(choice)}
-                            </option>
-                          ))}
-                        </select>
-                      </label>
-                    )}
-                    {state.captions.length > 0 && (
-                      <label>
-                        {t('Вид субтитров')}
-                        <select
-                          value={captionAppearance}
-                          onChange={(event) => {
-                            setCaptionAppearance(event.target.value);
-                            try {
-                              localStorage.setItem('frame:subtitleAppearance', event.target.value);
-                            } catch {
-                              /* Optional storage. */
-                            }
-                          }}
-                        >
-                          <option value="default">{t('Обычные')}</option>
-                          <option value="large">{t('Крупные')}</option>
-                          <option value="opaque">{t('Чёрный фон')}</option>
-                        </select>
-                      </label>
-                    )}
-                    <label className="fp-settings-switch">
-                      {t('Эффект старого ТВ')}
-                      <input
-                        type="checkbox"
-                        role="switch"
-                        checked={oldTvEffect}
-                        onChange={(event) => {
-                          const enabled = event.currentTarget.checked;
-                          setOldTvEffect(enabled);
-                          try {
-                            localStorage.setItem(oldTvKey, enabled ? '1' : '0');
-                          } catch {
-                            // The switch still works for this visit without storage.
-                          }
-                        }}
-                      />
-                    </label>
-                    {state.manifest && !needsSource && (
-                      <details className="fp-diagnostics">
-                        <summary>{t('Диагностика воспроизведения')}</summary>
-                        <dl>
-                          <dt>{t('Подключение')}</dt>
-                          <dd>{t(transportLabels[state.transport])}</dd>
-                          <dt>{t('Запас видео')}</dt>
-                          <dd>
-                            {t('{value} с', {
-                              value: Math.max(0, state.buffered - state.currentTime).toFixed(1),
-                            })}
-                          </dd>
-                          {state.manifest.sources[state.sourceIndex]?.bitrate && (
-                            <>
-                              <dt>{t('Битрейт по каталогу')}</dt>
-                              <dd>
-                                {t('{value} Мбит/с', {
-                                  value: (
-                                    state.manifest.sources[state.sourceIndex].bitrate! / 1e6
-                                  ).toFixed(2),
-                                })}
-                              </dd>
-                            </>
-                          )}
-                          {state.stats.file && (
-                            <>
-                              <dt>{t('Файл')}</dt>
-                              <dd>{state.stats.file}</dd>
-                            </>
-                          )}
-                          {state.stats.peers !== undefined && (
-                            <>
-                              <dt>{t('Раздающие')}</dt>
-                              <dd>{state.stats.peers}</dd>
-                            </>
-                          )}
-                          {state.stats.downloadRate !== undefined && (
-                            <>
-                              <dt>{t('Получение')}</dt>
-                              <dd>{bitRate(state.stats.downloadRate)}</dd>
-                            </>
-                          )}
-                          {state.stats.uploadRate !== undefined && (
-                            <>
-                              <dt>{t('Отдача')}</dt>
-                              <dd>{bitRate(state.stats.uploadRate)}</dd>
-                            </>
-                          )}
-                          {state.stats.downloadedBytes !== undefined && (
-                            <>
-                              <dt>{t('Получено')}</dt>
-                              <dd>
-                                {t('{value} МБ', {
-                                  value: (state.stats.downloadedBytes / 1024 ** 2).toFixed(2),
-                                })}
-                              </dd>
-                            </>
-                          )}
-                          {state.error && (
-                            <>
-                              <dt>{t('Ошибка')}</dt>
-                              <dd>{t(state.error ?? '')}</dd>
-                            </>
-                          )}
-                        </dl>
-                      </details>
-                    )}
-                  </div>,
-                )}
             </div>
             {nextTitle && (
               <button
@@ -963,6 +791,179 @@ export function VideoPlayer({
             )}
           </div>
         </div>
+        {settingsOpen &&
+          renderSettings(
+            <div
+              ref={settingsRef}
+              className={settingsInPortal ? 'fp-settings fp-settings-compact' : 'fp-settings'}
+              style={
+                settingsInPortal && containerRef.current
+                  ? ({
+                      '--world-color': getComputedStyle(containerRef.current).getPropertyValue(
+                        '--world-color',
+                      ),
+                    } as CSSProperties)
+                  : undefined
+              }
+              tabIndex={-1}
+              id="playback-settings"
+              role="dialog"
+              aria-label={t('Настройки воспроизведения')}
+            >
+              <div className="fp-settings-heading">
+                <strong>{t('Настройки')}</strong>
+                <button
+                  className="fp-icon"
+                  aria-label={t('Закрыть настройки')}
+                  onClick={closeSettings}
+                >
+                  <X size={18} />
+                </button>
+              </div>
+              {state.audioTracks.length > 1 && (
+                <label className="fp-option">
+                  <AudioLines size={18} />
+                  {t('Аудиодорожка')}
+                  <select
+                    value={state.audioTrack}
+                    onChange={(event) => media.setAudioTrack(event.target.value)}
+                  >
+                    {state.audioTracks.map((choice) => (
+                      <option key={choice.id} value={choice.id}>
+                        {playbackChoiceLabel(choice)}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              )}
+              {state.audioNotice && (
+                <p className="fp-track-notice" role="status">
+                  {state.audioNotice === 'fallback'
+                    ? t('Предпочтительная аудиодорожка недоступна. Включена {track}.', {
+                        track: playbackChoiceLabel(
+                          state.audioTracks.find((item) => item.id === state.audioTrack) ?? {
+                            id: '',
+                            label: '',
+                          },
+                        ),
+                      })
+                    : t('Этот источник не позволяет выбрать аудиодорожку.')}
+                </p>
+              )}
+              {state.captions.length > 0 && (
+                <label className="fp-option">
+                  <Subtitles size={18} />
+                  {t('Субтитры')}
+                  <select
+                    value={state.caption}
+                    onChange={(event) => media.setCaption(event.target.value)}
+                  >
+                    <option value="off">{t('Выключены')}</option>
+                    {state.captions.map((choice) => (
+                      <option key={choice.id} value={choice.id}>
+                        {playbackChoiceLabel(choice)}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              )}
+              {state.captionNotice && (
+                <p className="fp-track-notice" role="status">
+                  {state.captionNotice === 'fallback'
+                    ? t('Предпочтительные субтитры недоступны. Включены {track}.', {
+                        track: playbackChoiceLabel(
+                          state.captions.find((item) => item.id === state.caption) ?? {
+                            id: '',
+                            label: '',
+                          },
+                        ),
+                      })
+                    : t('У этого источника нет субтитров.')}
+                </p>
+              )}
+              {state.qualities.length > 1 && (
+                <label className="fp-option">
+                  <Monitor size={18} />
+                  {t('Качество')}
+                  <select
+                    value={state.quality}
+                    onChange={(event) => media.setQuality(event.target.value)}
+                  >
+                    <option value="-1">
+                      {state.qualityActual
+                        ? t('Автоматически · {quality}', { quality: state.qualityActual })
+                        : t('Автоматически')}
+                    </option>
+                    {state.qualities.map((choice) => (
+                      <option key={choice.id} value={choice.id}>
+                        {playbackChoiceLabel(choice)}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              )}
+              {sources.length > 1 && (
+                <label className="fp-option">
+                  {directQuality ? <Monitor size={18} /> : <MonitorPlay size={18} />}
+                  {directQuality ? t('Качество') : t('Источник')}
+                  <select
+                    value={state.sourceIndex}
+                    onChange={(event) => {
+                      media.selectSource(Number(event.target.value));
+                      closeSettings();
+                    }}
+                  >
+                    {sources.map((source, index) => (
+                      <option key={index} value={index}>
+                        {directQuality
+                          ? source.height + 'p'
+                          : source.label === 'Локальная копия' && source.height
+                            ? 'Frame · ' + source.height + 'p'
+                            : sourceLabel(source, index)}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              )}
+              <div className="fp-rate">
+                <span>
+                  <Gauge size={18} />
+                  {t('Скорость')}
+                </span>
+                <div role="group" aria-label={t('Скорость')}>
+                  {playbackSpeeds.map((rate) => (
+                    <button
+                      key={rate}
+                      type="button"
+                      aria-pressed={state.speed === rate}
+                      aria-label={rate + '×'}
+                      onClick={() => media.setSpeed(rate)}
+                    >
+                      {rate}
+                      {rate === 1 ? '×' : ''}
+                    </button>
+                  ))}
+                </div>
+              </div>
+              {state.captions.length > 0 && (
+                <details
+                  className="fp-style-options"
+                  onToggle={(event) => {
+                    if (event.currentTarget.open)
+                      event.currentTarget.parentElement?.scrollTo?.({
+                        top: event.currentTarget.offsetTop,
+                      });
+                  }}
+                >
+                  <summary>
+                    {t('Вид субтитров')}
+                    <ChevronRight size={17} />
+                  </summary>
+                  <SubtitleStyleEditor value={captionAppearance} onChange={setCaptionAppearance} />
+                </details>
+              )}
+            </div>,
+          )}
       </div>
       {needsSource &&
         (state.files.length ? (

@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
-import { FilmSeekMark } from './TimelineArt';
+import { ScanSearch } from 'lucide-react';
 import { formatPlaybackTime } from './useMediaPlayback';
 
-export type SeekTarget = { time: number; percent: number };
+export type SeekTarget = { time: number; percent: number; fine?: boolean };
 const allowPreview = () => {
   const connection = (
     navigator as Navigator & {
@@ -12,15 +12,7 @@ const allowPreview = () => {
   return !connection?.saveData && !connection?.effectiveType?.includes('2g');
 };
 
-export function SeekPreview({
-  target,
-  src,
-  world,
-}: {
-  target: SeekTarget;
-  src?: string;
-  world: string;
-}) {
+export function SeekPreview({ target, src }: { target: SeekTarget; src?: string }) {
   const [loadPreview, setLoadPreview] = useState(false);
   const [frameReady, setFrameReady] = useState(false);
   const timeRef = useRef(target.time);
@@ -77,8 +69,9 @@ export function SeekPreview({
         />
       )}
       <span className="fp-preview-time">
-        <FilmSeekMark world={world} />
+        {target.fine && <ScanSearch size={13} />}
         {formatPlaybackTime(target.time)}
+        {target.fine ? '.' + Math.floor((target.time % 1) * 10) : ''}
       </span>
     </div>
   );

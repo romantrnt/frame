@@ -83,7 +83,22 @@ export function Projection({ src }: { src: string }) {
       host.removeEventListener('pointermove', move);
     };
   }, [src]);
-  return <canvas key={src} aria-hidden="true" className="contact-light" ref={paper} />;
+  return (
+    <>
+      <canvas key={src} aria-hidden="true" className="contact-light" ref={paper} />
+      <div className="screening-exposure" aria-hidden="true">
+        <img
+          key={src}
+          alt=""
+          src={src}
+          decoding="async"
+          onError={(e) => {
+            e.currentTarget.hidden = true;
+          }}
+        />
+      </div>
+    </>
+  );
 }
 
 export function Lettering({ title }: { title: string }) {

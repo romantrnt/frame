@@ -194,37 +194,16 @@ describe('native playback lifecycle', () => {
 });
 
 describe('real and accessible controls', () => {
-  it('keeps the old TV effect off by default and restores the local switch on reopen', async () => {
-    const startVideo = async () => {
-      const video = await ready();
-      Object.defineProperties(video, {
-        videoWidth: { configurable: true, value: 640 },
-        videoHeight: { configurable: true, value: 360 },
-      });
-      fireEvent.click(screen.getByRole('button', { name: 'Воспроизвести видео' }));
-      fireEvent.click(screen.getByRole('button', { name: 'Настройки плеера' }));
-      return screen.getByRole('switch', { name: 'Эффект старого ТВ' });
-    };
-
-    const initial = render(<VideoPlayer {...props} />);
-    const off = await startVideo();
-    expect(off).not.toBeChecked();
-    expect(initial.container.querySelector('.fp-tv-overlay')).toBeNull();
-    fireEvent.click(off);
-    expect(off).toBeChecked();
-    expect(initial.container.querySelector('.fp-tv-overlay')).toHaveAttribute(
-      'aria-hidden',
-      'true',
-    );
-    initial.unmount();
-
-    const reopened = render(<VideoPlayer {...props} />);
-    const on = await startVideo();
-    expect(on).toBeChecked();
-    expect(reopened.container.querySelector('.fp-tv-overlay')).toBeInTheDocument();
-    fireEvent.click(on);
-    expect(on).not.toBeChecked();
-    expect(reopened.container.querySelector('.fp-tv-overlay')).toBeNull();
+  it('lets a viewer return to normal speed with one click', async () => {
+    render(<VideoPlayer {...props} />);
+    const video = await ready();
+    fireEvent.click(screen.getByRole('button', { name: 'Настройки плеера' }));
+    const panel = screen.getByRole('dialog');
+    fireEvent.click(within(panel).getByRole('button', { name: '2×' }));
+    expect(video.playbackRate).toBe(2);
+    fireEvent.click(within(panel).getByRole('button', { name: '1×' }));
+    expect(video.playbackRate).toBe(1);
+    expect(panel.querySelector('details')).toBeNull();
   });
 
   it('only exposes supported media settings and changes native playback rate', async () => {
@@ -232,13 +211,11 @@ describe('real and accessible controls', () => {
     const video = await ready();
     fireEvent.click(screen.getByRole('button', { name: 'Настройки плеера' }));
     const dialog = screen.getByRole('dialog', { name: 'Настройки воспроизведения' });
-    expect(within(dialog).getByRole('combobox', { name: 'Скорость' })).toHaveFocus();
+    expect(within(dialog).getByRole('button', { name: '1×' })).toHaveFocus();
     expect(within(dialog).queryByText('Качество')).not.toBeInTheDocument();
     expect(within(dialog).queryByText('Аудиодорожка')).not.toBeInTheDocument();
     expect(within(dialog).queryByText('Субтитры')).not.toBeInTheDocument();
-    fireEvent.change(within(dialog).getByRole('combobox', { name: 'Скорость' }), {
-      target: { value: '1.5' },
-    });
+    fireEvent.click(within(dialog).getByRole('button', { name: '1.5×' }));
     expect(video.playbackRate).toBe(1.5);
     fireEvent.keyDown(dialog, { key: 'Escape' });
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
@@ -415,7 +392,7 @@ describe('HLS transport', () => {
     const hls = hlsHarness.instances[0];
     expect(hls.attachMedia).toHaveBeenCalledWith(document.querySelector('video'));
     expect(hls.loadSource).toHaveBeenCalledWith('/stream.m3u8');
-    act(() => {
+    await act(async () => {
       hls.emit('manifest');
       hls.emit('audio');
     });
@@ -451,5 +428,39 @@ describe('HLS transport', () => {
     render(<VideoPlayer {...props} />);
     await ready();
     expect(hlsHarness.instances).toHaveLength(0);
+  });
+});
+
+it('chooses native tracks by interface language and preserves an explicit choice at the same position', async () => {
+  localStorage.setItem('frame:settings', JSON.stringify({ subtitles: true }));
+  tracks.push(
+    { kind: 'subtitles', label: 'English CC', language: 'en', mode: 'disabled' } as TextTrack,
+    { kind: 'subtitles', label: 'Русский текст', language: 'rus', mode: 'disabled' } as TextTrack,
+  );
+  render(<VideoPlayer {...props} />);
+  const video = await ready();
+  const audio = [
+    { enabled: true, label: 'English', language: 'eng' },
+    { enabled: false, label: 'Russian', language: 'ru-RU' },
+  ];
+  Object.defineProperty(video, 'audioTracks', { configurable: true, value: audio });
+  fireEvent.canPlay(video);
+  expect(audio.map((item) => item.enabled)).toEqual([false, true]);
+  expect(tracks.map((item) => item.mode)).toEqual(['disabled', 'showing']);
+  video.currentTime = 18;
+  fireEvent.click(screen.getByRole('button', { name: 'Настройки плеера' }));
+  fireEvent.change(screen.getByRole('combobox', { name: 'Аудиодорожка' }), {
+    target: { value: '0' },
+  });
+  fireEvent.change(screen.getByRole('combobox', { name: 'Субтитры' }), {
+    target: { value: 'text:0' },
+  });
+  expect(audio.map((item) => item.enabled)).toEqual([true, false]);
+  expect(tracks.map((item) => item.mode)).toEqual(['showing', 'disabled']);
+  expect(video.currentTime).toBe(18);
+  const { data } = JSON.parse(localStorage.getItem('frame:settings') ?? '{}');
+  expect(data.trackPreferences).toEqual({
+    audio: { language: 'en', label: 'English' },
+    captions: { language: 'en', label: 'English CC' },
   });
 });

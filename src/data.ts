@@ -1,3 +1,4 @@
+import { deviceKey } from './services/session.ts';
 import type { Show } from './services/contracts';
 import { readRaw, unwrapStored, emitStoreEvent } from './stores/persistence.ts';
 export type { Show, Episode } from './services/contracts';
@@ -348,7 +349,7 @@ export function readStorage<T>(key: string, fallback: T): T {
 /** Legacy compatibility writes retain their shape; domain stores validate and version new writes. */
 export function writeStorage(key: string, value: unknown): void {
   try {
-    localStorage.setItem(key, JSON.stringify(unwrapStored(value)));
+    localStorage.setItem(deviceKey(key), JSON.stringify(unwrapStored(value)));
     emitStoreEvent('frame:storage-updated', { key });
   } catch {
     /* Private browsers may disable persistence. */

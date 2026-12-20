@@ -1,4 +1,4 @@
-import { session, stage, accountField } from '../services/session.ts';
+import { session, stage, accountField, deviceKey } from '../services/session.ts';
 import type { z } from 'zod';
 
 export const STORAGE_VERSION = 2;
@@ -26,7 +26,7 @@ export function readRaw(key: string): unknown {
   try {
     const field = accountField(key);
     if (field) return session.state[field];
-    const raw = globalThis.localStorage?.getItem(key);
+    const raw = globalThis.localStorage?.getItem(deviceKey(key));
     return raw ? unwrapStored(JSON.parse(raw)) : undefined;
   } catch {
     return undefined;
@@ -52,7 +52,10 @@ export function writePersisted<T>(
   else
     try {
       if (!globalThis.localStorage) throw new PersistenceError();
-      globalThis.localStorage.setItem(key, JSON.stringify({ version: STORAGE_VERSION, data }));
+      globalThis.localStorage.setItem(
+        deviceKey(key),
+        JSON.stringify({ version: STORAGE_VERSION, data }),
+      );
     } catch {
       throw new PersistenceError();
     }

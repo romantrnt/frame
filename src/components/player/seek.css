@@ -1,0 +1,188 @@
+.fp-player .fp-seek.fp-themed-seek {
+  --seek-thumb-width: 54px;
+  --seek-thumb-rise: 1px;
+  --seek-trim: 32px;
+  height: 31px;
+}
+
+.fp-player .fp-seek.fp-themed-seek > input {
+  touch-action: none;
+  cursor: ew-resize;
+}
+
+.fp-player .fp-themed-seek > input:disabled {
+  cursor: default;
+}
+
+.fp-player .fp-seek.fp-themed-seek:has(input:focus-visible) {
+  outline: 0;
+}
+
+.fp-themed-seek:has(input:focus-visible)::before,
+.fp-themed-seek:has(input:focus-visible)::after {
+  content: '';
+  position: absolute;
+  inset-block-start: calc(50% - 7px);
+  width: 5px;
+  height: 14px;
+  border-block: 1px solid #fff9;
+  pointer-events: none;
+}
+
+.fp-themed-seek:has(input:focus-visible)::before {
+  inset-inline-start: -5px;
+  border-inline-start: 1px solid #fff9;
+}
+
+.fp-themed-seek:has(input:focus-visible)::after {
+  inset-inline-end: -5px;
+  border-inline-end: 1px solid #fff9;
+}
+
+.fp-theme-art,
+.fp-theme-rail,
+.fp-theme-line {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.fp-theme-rail {
+  inset-block: calc(50% - 8px) auto;
+  height: 16px;
+}
+
+.fp-theme-line {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.fp-theme-bed {
+  stroke: #0808088c;
+  stroke-width: 5px;
+}
+
+.fp-theme-empty {
+  stroke: color-mix(in srgb, var(--timeline-ink) 24%, #777b84);
+  stroke-opacity: 0.7;
+  stroke-width: 2px;
+}
+
+.fp-themed-seek .fp-theme-buffer {
+  background: none;
+  stroke: color-mix(in srgb, var(--timeline-ink) 58%, #e8e6e2);
+  stroke-opacity: 0.62;
+  stroke-width: 2.75px;
+}
+
+.fp-theme-elapsed {
+  stroke: var(--timeline-ink);
+  stroke-width: 3px;
+}
+
+.fp-theme-pin,
+.fp-theme-thumb {
+  position: absolute;
+  inset-block-start: 50%;
+  pointer-events: none;
+}
+
+.fp-theme-pin {
+  z-index: 1;
+  inset-inline-start: var(--progress);
+  width: 15px;
+  height: 15px;
+  transform: translate(-50%, -50%);
+  fill: var(--timeline-ink);
+  stroke: #171513;
+  stroke-width: 1.1;
+  filter: drop-shadow(0 1px 1px #000a);
+}
+
+.fp-theme-thumb {
+  inset-inline-start: clamp(16px, var(--progress), calc(100% - 16px));
+  width: var(--seek-thumb-width);
+  aspect-ratio: 56 / 36;
+  transform: translate(-50%, calc(-100% - var(--seek-thumb-rise)));
+}
+
+.fp-theme-thumb .fp-timeline-mark {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  transform: translateY(2px) rotate(-5deg) scale(0.83);
+  transform-origin: bottom center;
+  filter: drop-shadow(0 2px 1px #000b) drop-shadow(0 3px 5px #000a);
+  transition: transform 170ms cubic-bezier(0.2, 0.8, 0.35, 1.25);
+}
+
+.fp-themed-seek[data-world='charge'] .fp-timeline-mark {
+  transform: translateY(3px) skewX(-5deg) scale(0.78);
+}
+
+.fp-themed-seek[data-world='spring'] .fp-timeline-mark {
+  transform: translateY(2px) rotate(-9deg) scale(0.85);
+}
+
+.fp-themed-seek:is([data-engaged='true'], :has(input:focus-visible), :hover) .fp-timeline-mark {
+  transform: translateY(-3px) scale(1);
+}
+
+.fp-themed-seek[data-world='spring'][data-engaged='true'] .fp-timeline-mark {
+  transform: translateY(-2px) rotate(7deg) scale(1.06);
+}
+
+.fp-themed-seek[data-world='sintel'][data-engaged='true'] .fp-timeline-mark {
+  transform: translateY(-3px) rotate(-7deg) scale(1.07);
+}
+
+.fp-themed-seek[data-engaged='true'] .fp-theme-elapsed {
+  stroke-width: 4.5px;
+}
+
+.fp-themed-seek[data-fine='true'] .fp-theme-pin {
+  stroke: #fff6dd;
+  stroke-width: 1.5;
+}
+
+.fp-themed-seek[data-glide='true'] :is(.fp-theme-thumb, .fp-theme-pin) {
+  transition: inset-inline-start 135ms linear;
+}
+
+.fp-themed-seek[data-glide='true'] .fp-theme-elapsed {
+  transition: clip-path 135ms linear;
+}
+
+.fp-player .fp-themed-seek .fp-seek-preview {
+  bottom: calc(50% + var(--seek-trim));
+  border-color: color-mix(in srgb, var(--timeline-ink) 45%, transparent);
+}
+
+.fp-themed-seek[data-fine='true'] .fp-preview-time {
+  color: var(--timeline-ink);
+}
+
+@media (max-width: 600px) {
+  .fp-player .fp-seek.fp-themed-seek {
+    --seek-thumb-width: 42px;
+    --seek-trim: 26px;
+    height: 32px;
+  }
+
+  .fp-theme-pin {
+    width: 13px;
+    height: 13px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fp-themed-seek :is(.fp-theme-thumb, .fp-theme-pin, .fp-theme-elapsed, .fp-timeline-mark) {
+    transition: none !important;
+  }
+}

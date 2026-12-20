@@ -424,4 +424,76 @@ export const account: Record<string, [string, string]> = {
     'TVmaze 暂无首播年份或单集时长。请手动添加此剧集。',
   ],
   'Проверьте поле «{field}».': ['Check the “{field}” field.', '请检查“{field}”字段。'],
+  'Просмотр на этом устройстве': ['Watching on this device', '在此设备上观看'],
+  'В этой версии аккаунты не нужны. Профиль, коллекция и история сохраняются в этом браузере.': [
+    'This version works without an account. Your profile, collection, and history stay in this browser.',
+    '此版本无需账户。个人资料、收藏和观看记录保存在此浏览器中。',
+  ],
+  Регистрация: ['Create an account', '注册账户'],
+  'Восстановление доступа': ['Recover your account', '恢复账户'],
+  'Смена кода восстановления': ['Replace your recovery code', '更换恢复代码'],
+  'После регистрации вы получите код для восстановления доступа.': [
+    'You’ll get a recovery code after signing up.',
+    '注册后，您会收到一个用于恢复账户的代码。',
+  ],
+  'Введите код восстановления и придумайте новый пароль.': [
+    'Enter your recovery code and choose a new password.',
+    '请输入恢复代码并设置新密码。',
+  ],
+  'Подтвердите пароль. После выпуска нового кода предыдущий перестанет действовать.': [
+    'Confirm your password. A new code invalidates the old one.',
+    '请确认密码。生成新代码后，旧代码将失效。',
+  ],
+  Зарегистрироваться: ['Sign up', '注册'],
+  'Восстановить доступ': ['Recover account', '恢复账户'],
+  'Получить новый код': ['Generate new code', '生成新代码'],
+  'К аккаунту': ['Back to account', '返回账户'],
+  'Ко входу': ['Back to sign-in', '返回登录'],
+  'Сменить код восстановления': ['Replace recovery code', '更换恢复代码'],
+  'Забыли пароль?': ['Forgot password?', '忘记密码？'],
+  'Новый пароль': ['New password', '新密码'],
+  'От 12 до 200 символов': ['12–200 characters', '12 至 200 个字符'],
+  'Укажите логин из 3–40 латинских букв, цифр, точек, подчёркиваний или дефисов. Первый символ — буква или цифра.':
+    [
+      'Use 3–40 Latin letters, digits, periods, underscores, or hyphens for your username. Start with a letter or digit.',
+      '用户名须为 3 至 40 个拉丁字母、数字、句点、下划线或连字符，并以字母或数字开头。',
+    ],
+  'Вставьте код восстановления целиком, включая frame-.': [
+    'Enter the full recovery code, including frame-.',
+    '请输入完整的恢复代码，包括 frame-。',
+  ],
+  'Пароль должен содержать от 12 до 200 символов.': [
+    'Your password must be 12–200 characters.',
+    '密码长度必须为 12 至 200 个字符。',
+  ],
+  'Код восстановления': ['Recovery code', '恢复代码'],
+  'Сохраните этот код в менеджере паролей. Он показывается один раз. Код позволяет сменить пароль.':
+    [
+      'Save this code in your password manager. It’s shown once and lets you reset your password.',
+      '请把此代码保存到密码管理器中。代码仅显示一次，可用于重置密码。',
+    ],
+  'Код не удалось показать. Откройте аккаунт и выпустите новый код, чтобы восстановить доступ в будущем.':
+    [
+      'The code could not be shown. Open your account and generate a new code for future recovery.',
+      '无法显示代码。请在账户中生成新代码，以便日后恢复访问。',
+    ],
+  'Код скопирован.': ['Code copied.', '代码已复制。'],
+  'Скопируйте выделенный код вручную.': [
+    'Copy the selected code manually.',
+    '请手动复制已选中的代码。',
+  ],
+  'Скопировать код': ['Copy code', '复制代码'],
+  Готово: ['Done', '完成'],
+  'Открытая регистрация отключена.': ['Public registration is disabled.', '公开注册已关闭。'],
+  'Код восстановления недействителен или уже использован.': [
+    'This recovery code is invalid or has already been used.',
+    '此恢复代码无效或已被使用。',
+  ],
+  'Не удалось восстановить доступ.': ['Could not recover access.', '无法恢复账户访问。'],
+  'Проверьте пароль или войдите заново.': [
+    'Check your password or sign in again.',
+    '请检查密码或重新登录。',
+  ],
+  Плеер: ['Player', '播放器'],
+  'При наличии дорожки': ['When a subtitle track is available', '有字幕轨道时'],
 };

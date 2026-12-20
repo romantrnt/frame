@@ -1,3 +1,4 @@
+import { FilmCreditLink } from './FilmCredits';
 import { t } from '../i18n';
 import { Moments } from './Moments';
 import { PlayLabel } from '../components/Resume';
@@ -439,6 +440,8 @@ function TitleContent({ show, library, toggleLibrary, notify }: BrowseProps & { 
               aria-keyshortcuts="S"
               data-key="S"
               aria-haspopup="dialog"
+              aria-expanded={chooseList}
+              data-saved={saved || list.includes(show.id)}
               onClick={() => setChooseList(true)}
             >
               <Bookmark
@@ -458,7 +461,12 @@ function TitleContent({ show, library, toggleLibrary, notify }: BrowseProps & { 
           </div>
           <p className="title-description">{show.description}</p>
           {show.trailer && (
-            <button className="film-trailer" onClick={() => setTrailer(true)}>
+            <button
+              className="film-trailer"
+              aria-haspopup="dialog"
+              aria-expanded={trailer}
+              onClick={() => setTrailer(true)}
+            >
               <Play size={16} fill="currentColor" />
               {t('Трейлер')}
             </button>
@@ -479,7 +487,9 @@ function TitleContent({ show, library, toggleLibrary, notify }: BrowseProps & { 
               <button aria-pressed={saved} onClick={() => toggleLibrary(show.id)}>
                 <Heart size={20} />
                 {t('Избранное')}
-                {saved && <Check size={19} />}
+                <span className="list-choice-state" aria-hidden="true">
+                  {saved && <Check size={16} />}
+                </span>
               </button>
               <button
                 aria-pressed={list.includes(show.id)}
@@ -493,7 +503,9 @@ function TitleContent({ show, library, toggleLibrary, notify }: BrowseProps & { 
               >
                 <Clock size={20} />
                 {t('Смотреть позже')}
-                {list.includes(show.id) && <Check size={19} />}
+                <span className="list-choice-state" aria-hidden="true">
+                  {list.includes(show.id) && <Check size={16} />}
+                </span>
               </button>
             </Dialog>
           )}
@@ -616,6 +628,7 @@ function TitleContent({ show, library, toggleLibrary, notify }: BrowseProps & { 
                     </li>
                   ))}
                 </ul>
+                <FilmCreditLink show={show} />
               </div>
               <dl>
                 <div>
@@ -837,6 +850,7 @@ function WatchContent({ show, library, toggleLibrary, notify }: BrowseProps & { 
                   )}
                 </div>
                 <p>{selected.description || show.description}</p>
+                <FilmCreditLink show={show} />
               </div>
               <div className="watch-save-actions">
                 <button

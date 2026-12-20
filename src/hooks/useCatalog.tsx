@@ -1,3 +1,4 @@
+import { demoMode } from '../services/session';
 import { catalogIndex } from '../i18n/search';
 import { useLanguage } from '../i18n';
 import { localizeShow } from '../i18n/catalog';
@@ -27,7 +28,8 @@ function CatalogData({ children }: { children: ReactNode }) {
     queryKey: catalogKey,
     queryFn: async ({ signal }) => {
       const catalog = await listCatalog(signal);
-      const allCatalog = apiMode() === 'local' ? await getAdminCatalog(signal) : catalog;
+      const allCatalog =
+        apiMode() === 'local' && !demoMode ? await getAdminCatalog(signal) : catalog;
       return { catalog, allCatalog };
     },
   });

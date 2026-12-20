@@ -2,6 +2,8 @@ import { t } from '../../i18n';
 import { useEffect, useRef, useState, type CSSProperties, type PointerEvent } from 'react';
 import { SeekPreview, type SeekTarget } from './SeekPreview';
 import { formatPlaybackTime } from './useMediaPlayback';
+import { TimelineArt, timelineInk } from './TimelineArt';
+import './seek.css';
 
 type Intent = SeekTarget & { kind: 'hover' | 'drag' | 'touch' | 'keyboard' };
 
@@ -13,7 +15,16 @@ function pointerPosition(event: PointerEvent<HTMLInputElement>, duration: number
   const rect = event.currentTarget.getBoundingClientRect();
   if (!rect.width || duration <= 0) return undefined;
   const ratio = Math.max(0, Math.min(1, (event.clientX - rect.left) / rect.width));
-  return { time: ratio * duration, percent: ratio * 100 };
+  return {
+    time: ratio * duration,
+    percent: ratio * 100,
+    width: rect.width,
+    inside:
+      event.clientX >= rect.left &&
+      event.clientX <= rect.right &&
+      event.clientY >= rect.top &&
+      event.clientY <= rect.bottom,
+  };
 }
 
 export function SeekBar({
@@ -35,10 +46,38 @@ export function SeekBar({
 }) {
   const [intent, setIntent] = useState<Intent | null>(null);
   const pointer = useRef<number | null>(null);
+  // Lifting the finger above the rail turns a broad scrub into a precise trim.
+  // Follow relative motion at reduced speed to avoid a jump on mode changes.
+  const drag = useRef({ x: 0, y: 0, time: 0, fine: false, trimmed: false });
+  function dragPosition(event: PointerEvent<HTMLInputElement>) {
+    const direct = pointerPosition(event, duration);
+    if (!direct || pointer.current === null) return direct;
+    const previous = drag.current;
+    const fine = previous.y - event.clientY > (previous.fine ? 28 : 46) || event.shiftKey;
+    const trimmed = previous.trimmed || fine;
+    const secondsPerPixel = duration / direct.width;
+    const speed = fine ? Math.min(0.1, secondsPerPixel / 8) : secondsPerPixel;
+    const deltaX = event.clientX - previous.x;
+    const reachedEdge =
+      !fine &&
+      !previous.fine &&
+      ((direct.percent === 0 && deltaX < 0) || (direct.percent === 100 && deltaX > 0));
+    const time = trimmed
+      ? Math.min(duration, Math.max(0, reachedEdge ? direct.time : previous.time + deltaX * speed))
+      : direct.time;
+    drag.current = { x: event.clientX, y: previous.y, time, fine, trimmed };
+    return { time, percent: percent(time, duration), fine, inside: direct.inside };
+  }
   const engaged = intent?.kind === 'drag' || intent?.kind === 'touch';
   const position = engaged ? intent.time : currentTime;
   const active = intent !== null;
   const draft = engaged ? position : null;
+  const previousPosition = useRef(position);
+  const glide =
+    !active && position > previousPosition.current && position - previousPosition.current <= 0.6;
+  useEffect(() => {
+    previousPosition.current = position;
+  }, [position]);
   useEffect(() => onScrub(draft, active), [draft, active, onScrub]);
   useEffect(() => {
     pointer.current = null;
@@ -66,29 +105,20 @@ export function SeekBar({
 
   return (
     <div
-      className="fp-seek"
+      className="fp-seek fp-themed-seek"
       data-engaged={engaged}
       data-previewing={active}
-      style={{ '--progress': `${progress}%` } as CSSProperties}
+      data-fine={intent?.fine === true}
+      data-glide={glide}
+      data-world={world}
+      style={
+        { '--progress': `${progress}%`, '--timeline-ink': timelineInk(world) } as CSSProperties
+      }
     >
       {target && duration > 0 && (
-        <SeekPreview
-          target={target}
-          src={intent?.kind === 'keyboard' ? undefined : previewUrl}
-          world={world}
-        />
+        <SeekPreview target={target} src={intent?.kind === 'keyboard' ? undefined : previewUrl} />
       )}
-      <div className="fp-seek-rail" aria-hidden="true">
-        {buffers.map(({ left, right }, index) => (
-          <span
-            className="fp-seek-buffer"
-            key={index}
-            style={{ left: `${left}%`, width: `${right - left}%` }}
-          />
-        ))}
-        <span className="fp-seek-elapsed" />
-      </div>
-      {duration > 0 && <span className="fp-seek-position" aria-hidden="true" />}
+      <TimelineArt world={world} progress={progress} buffers={buffers} enabled={duration > 0} />
       <input
         type="range"
         min={0}
@@ -103,7 +133,10 @@ export function SeekBar({
           const direction = event.key === 'ArrowLeft' ? -1 : event.key === 'ArrowRight' ? 1 : 0;
           if (!direction || !duration) return;
           event.preventDefault();
-          const time = Math.min(duration, Math.max(0, currentTime + direction * 5));
+          const time = Math.min(
+            duration,
+            Math.max(0, currentTime + direction * (event.shiftKey ? 1 : 5)),
+          );
           onSeek(time);
           setIntent({ kind: 'keyboard', time, percent: percent(time, duration) });
         }}
@@ -122,11 +155,18 @@ export function SeekBar({
         }}
         onBlur={() => setIntent((current) => (current?.kind === 'keyboard' ? null : current))}
         onPointerDown={(event) => {
-          if (event.button !== 0 || !event.isPrimary) return;
+          if (event.button !== 0 || !event.isPrimary || pointer.current !== null) return;
           const next = pointerPosition(event, duration);
           if (!next) return;
           event.preventDefault();
           pointer.current = event.pointerId;
+          drag.current = {
+            x: event.clientX,
+            y: event.clientY,
+            time: next.time,
+            fine: false,
+            trimmed: false,
+          };
           if (event.pointerType !== 'touch') event.currentTarget.focus({ preventScroll: true });
           event.currentTarget.setPointerCapture?.(event.pointerId);
           setIntent({ ...next, kind: event.pointerType === 'touch' ? 'touch' : 'drag' });
@@ -134,7 +174,7 @@ export function SeekBar({
         onPointerMove={(event) => {
           if (pointer.current !== null && pointer.current !== event.pointerId) return;
           if (event.pointerType === 'touch' && pointer.current === null) return;
-          const next = pointerPosition(event, duration);
+          const next = dragPosition(event);
           if (!next) return;
           setIntent({
             ...next,
@@ -144,10 +184,14 @@ export function SeekBar({
         }}
         onPointerUp={(event) => {
           if (pointer.current !== event.pointerId) return;
+          const next = dragPosition(event);
           pointer.current = null;
-          const next = pointerPosition(event, duration);
           if (next) onSeek(next.time);
-          setIntent(next && event.pointerType !== 'touch' ? { ...next, kind: 'hover' } : null);
+          setIntent(
+            next?.inside && event.pointerType !== 'touch'
+              ? { ...next, fine: false, kind: 'hover' }
+              : null,
+          );
         }}
         onPointerCancel={(event) => abort(event.pointerId)}
         onLostPointerCapture={(event) => abort(event.pointerId)}

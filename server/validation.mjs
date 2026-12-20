@@ -7,9 +7,18 @@ export const usernameSchema = z
   .toLowerCase()
   .regex(/^[a-z0-9][a-z0-9_.-]{2,39}$/);
 
+const password = z.string().min(12).max(200);
 export const credentialsSchema = z.strictObject({
   username: usernameSchema,
-  password: z.string().min(12).max(200),
+  password,
+});
+export const recoveryIssueSchema = z.strictObject({ password });
+export const recoverSchema = z.strictObject({
+  recoveryCode: z
+    .string()
+    .trim()
+    .regex(/^frame-[A-Za-z0-9_-]{43}$/),
+  password,
 });
 
 const profile = z.strictObject({
@@ -17,12 +26,39 @@ const profile = z.strictObject({
   avatar: z.enum(['orbit', 'portal', 'ladybug', 'star', 'chemistry', 'moon']),
   bio: z.string().trim().max(160),
 });
+const trackLanguage = z
+  .string()
+  .min(2)
+  .max(35)
+  .refine((value) => {
+    try {
+      return Intl.getCanonicalLocales(value).length === 1;
+    } catch {
+      return false;
+    }
+  }, 'Некорректный языковой тег.');
+const trackPreference = z
+  .strictObject({
+    language: trackLanguage.optional(),
+    label: z.string().trim().min(1).max(160).optional(),
+  })
+  .refine(
+    ({ language, label }) => language !== undefined || label !== undefined,
+    'Укажите язык или название.',
+  );
+
 const preferences = z.strictObject({
   autoplay: z.boolean(),
   subtitles: z.boolean(),
   reduceMotion: z.boolean(),
   spoilerSafe: z.boolean(),
   volume: z.number().min(0).max(100),
+  trackPreferences: z
+    .strictObject({
+      audio: trackPreference.optional(),
+      captions: z.union([z.literal('off'), trackPreference]).optional(),
+    })
+    .optional(),
 });
 const historyEntry = z
   .strictObject({
